@@ -9,6 +9,10 @@ from pathlib import Path
 import sys
 from typing import Any, AsyncGenerator
 
+_SRC_DIR = str(Path(__file__).resolve().parent)
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
 if sys.platform == "win32":
     import asyncio
     try:
