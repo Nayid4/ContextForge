@@ -40,6 +40,7 @@ from presentation.api.v1.rag_chat_router import router as rag_chat_router
 from presentation.api.v1.settings_router import router as settings_router
 from presentation.api.v1.ws_router import router as ws_router
 from presentation.mcp.server import mcp_server
+from presentation.web.features.landing.routes import api_router as playground_router
 from presentation.web.web_router import web_router
 
 logging.basicConfig(level=logging.INFO)
@@ -132,6 +133,11 @@ def create_app() -> FastAPI:
     if static_dir.exists():
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
+    # Visual-manual screenshots (on Vercel the same files are served from the CDN via public/)
+    screenshots_dir = Path(__file__).resolve().parent.parent / "public" / "docs" / "screenshots"
+    if screenshots_dir.exists():
+        app.mount("/docs/screenshots", StaticFiles(directory=str(screenshots_dir)), name="docs-screenshots")
+
     # REST API v1, OpenAI-Compatible Gateway & WebSocket Routers
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(projects_router, prefix="/api/v1")
@@ -146,6 +152,7 @@ def create_app() -> FastAPI:
     app.include_router(integrations_router, prefix="/api/v1")
     app.include_router(ws_router, prefix="/api/v1")
     app.include_router(openai_compat_router)
+    app.include_router(playground_router)
 
     # Universal MCP Server (/mcp)
     app.mount("/mcp", mcp_server.sse_app())

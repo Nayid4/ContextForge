@@ -1,0 +1,56 @@
+{% from "features/landing/components/macros.html" import code %}
+<section id="sandbox" class="cf-section" aria-labelledby="sb-title">
+  <h2 id="sb-title">Sandbox en vivo</h2>
+  <p class="cf-lead">Esto no es una maqueta: cada ejecución llama al componente <code>contextforge</code> real sobre una base de conocimiento de ejemplo. Cambia los parámetros y observa el resultado y el código equivalente.</p>
+  <div class="cf-sandbox">
+    <form id="sandbox-form" class="cf-form" novalidate aria-label="Parámetros del sandbox">
+      <div class="cf-field"><label id="sb-op-label">Operación</label>
+        <div class="cf-seg" data-seg="operation" role="group" aria-labelledby="sb-op-label">
+          <button type="button" data-value="search" aria-pressed="true">search</button>
+          <button type="button" data-value="ask" aria-pressed="false">ask</button>
+          <button type="button" data-value="bundle" aria-pressed="false">bundle</button>
+        </div></div>
+      <div class="cf-field"><label for="sb-query">Consulta</label>
+        <input id="sb-query" name="query" type="text" value="{{ default_query }}" maxlength="300" autocomplete="off" aria-describedby="sb-query-err">
+        <div class="err" id="sb-query-err" role="alert"></div></div>
+      <div class="cf-field" data-for="search ask"><label id="sb-mode-label">Modo de recuperación</label>
+        <div class="cf-seg" data-seg="mode" role="group" aria-labelledby="sb-mode-label">
+          <button type="button" data-value="hybrid" aria-pressed="true">hybrid</button>
+          <button type="button" data-value="lexical" aria-pressed="false">lexical</button>
+          <button type="button" data-value="vector" aria-pressed="false">vector</button>
+        </div></div>
+      <div class="cf-field" data-for="search ask"><label id="sb-rank-label">Fusión (solo híbrido)</label>
+        <div class="cf-seg" data-seg="ranking" role="group" aria-labelledby="sb-rank-label" style="grid-template-columns:repeat(2,1fr)">
+          <button type="button" data-value="rrf" aria-pressed="true">rrf</button>
+          <button type="button" data-value="weighted" aria-pressed="false">weighted</button>
+        </div></div>
+      <div class="cf-field" data-for="search ask"><label for="sb-topk">top_k</label>
+        <input id="sb-topk" type="number" min="1" max="10" value="3" inputmode="numeric" aria-describedby="sb-topk-err">
+        <div class="err" id="sb-topk-err" role="alert"></div></div>
+      <div class="cf-field" data-for="bundle"><label for="sb-tokens">max_tokens</label>
+        <input id="sb-tokens" type="number" min="50" max="4000" step="50" value="400" inputmode="numeric" aria-describedby="sb-tokens-err">
+        <small>El bundle nunca supera este presupuesto.</small><div class="err" id="sb-tokens-err" role="alert"></div></div>
+      <div class="cf-field" data-for="bundle"><label id="sb-fmt-label">export_format</label>
+        <div class="cf-seg" data-seg="export_format" role="group" aria-labelledby="sb-fmt-label">
+          <button type="button" data-value="markdown" aria-pressed="true">markdown</button>
+          <button type="button" data-value="json" aria-pressed="false">json</button>
+          <button type="button" data-value="xml" aria-pressed="false">xml</button>
+        </div></div>
+      <button id="sb-run" type="submit" class="cf-btn cf-btn-primary" style="justify-content:center">{{ icon('play', 15) }} Ejecutar</button>
+    </form>
+    <div class="cf-output">
+      <div id="sb-result" class="cf-result" data-state="idle" aria-live="polite"><p style="margin:0">Pulsa <strong>Ejecutar</strong> para ver el resultado.</p></div>
+      <figure class="cf-code" style="margin:0">
+        <div class="cf-code-head"><span>Código equivalente</span>
+          <button type="button" class="cf-copy" data-copy="#sb-code" aria-label="Copiar código equivalente">{{ icon('copy', 14) }}<span data-copy-label>Copiar</span></button></div>
+        <pre tabindex="0"><code id="sb-code" data-lang="python"></code></pre>
+      </figure>
+    </div>
+  </div>
+  <details class="cf-callout" style="display:block">
+    <summary style="cursor:pointer;font-weight:600">Ver los {{ sample_docs|length }} documentos de ejemplo</summary>
+    <ul style="margin:.7rem 0 0;padding-left:1.1rem;color:var(--fg-muted);font-size:.9rem">
+      {% for d in sample_docs %}<li><code>{{ d.doc_id }}</code> — {{ d.title }}</li>{% endfor %}
+    </ul>
+  </details>
+</section>

@@ -1,0 +1,17 @@
+<aside id="docs-sidebar" class="cf-sidebar" aria-label="Tabla de contenidos">
+  <h2>Documentación</h2>
+  <ul class="cf-toc">
+    {% for item in nav %}
+    <li>
+      <a href="#{{ item.anchor }}">{{ item.label }}</a>
+      {% if item.children %}
+      <ul>{% for anchor, label in item.children %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}</ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="cf-sidebar-cta">
+    <p>¿Quieres verlo funcionando con tus propios documentos?</p>
+    <a class="cf-btn cf-btn-primary" href="{{ app_path }}" style="width:100%;justify-content:center">{{ icon('play', 15) }} Abrir Playground / App</a>
+  </div>
+</aside>

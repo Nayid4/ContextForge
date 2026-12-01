@@ -4,6 +4,8 @@
 
 ContextForge centraliza el conocimiento técnico de los proyectos (*Docs-as-Code* en Markdown) y lo expone con IA verificable para que **cualquier integrante del equipo** o **servicio externo** pueda consultar información e integrar agentes sin depender de otras personas ni acoplarse a un framework o proveedor LLM concreto.
 
+> 📖 **Documentación interactiva:** al levantar la plataforma, la ruta `/` es la landing de documentación (Quick Start, API Reference, sandbox en vivo, manual visual y guía de despliegue) y la aplicación/workspace vive en **`/app`**.
+
 > Adicionalmente, el repositorio incluye de forma opcional la **Plataforma Web Self-Hosted** (`v2.0.0`, FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` + Widget embebible + Docker). El detalle integral del ecosistema está en [Context.md](Context.md).
 
 ---
@@ -54,6 +56,8 @@ pip install -e .
 # 3. Instalar con herramientas de pruebas y tipado estricto
 pip install -e ".[dev]"
 ```
+
+> Plataforma web: `pip install -r requirements.txt` (runtime) o `pip install -r requirements-dev.txt` (runtime + pruebas).
 
 ---
 
@@ -242,7 +246,8 @@ cp .env.example .env
 uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000 --reload
 ```
 
-- **App Web**: http://127.0.0.1:8000
+- **Landing / Documentación**: http://127.0.0.1:8000
+- **App / Workspace**: http://127.0.0.1:8000/app
 - **OpenAPI (Swagger)**: http://127.0.0.1:8000/api/docs
 - **Health check**: http://127.0.0.1:8000/health/ready
 - **Servidor MCP**: `http://127.0.0.1:8000/mcp` (SSE) o `python run_mcp.py` (STDIO)
@@ -264,6 +269,42 @@ docker compose up -d --build
   - PostgreSQL: `docker compose --profile postgres up -d --build` (con `DB_PROVIDER=postgresql` y `DATABASE_URL=postgresql+asyncpg://cfadmin:cfsecret@postgres:5432/contextforge`).
   - Ollama en Docker: `OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile ollama up -d --build`.
 - **Gestión**: `docker compose logs -f contextforge` · `docker compose ps` · `docker compose down` (`-v` para borrar volúmenes).
+
+---
+
+## 7.3 Despliegue en Vercel (cloud-native)
+
+El proyecto queda listo para `vercel --prod`: `api/index.py` (entrada ASGI), `vercel.json`, `.vercelignore` y `requirements.txt` reducido al runtime.
+
+```bash
+npm i -g vercel && vercel login && vercel link
+vercel integration add neon        # PostgreSQL con pooler -> DATABASE_URL / POSTGRES_URL
+vercel blob create-store           # Vercel Blob           -> BLOB_READ_WRITE_TOKEN
+vercel env add JWT_SECRET_KEY production
+vercel env add MASTER_VAULT_KEY production
+vercel env add ANTHROPIC_API_KEY production   # o OPENAI_API_KEY / GEMINI_API_KEY (opcional)
+vercel --prod
+```
+
+| Recurso | Variable | Comportamiento |
+| :--- | :--- | :--- |
+| Base de datos | `DATABASE_URL` / `POSTGRES_URL` | Se normaliza a `postgresql+asyncpg`; en serverless usa `NullPool` (el pooler gestiona conexiones). |
+| Archivos | `BLOB_READ_WRITE_TOKEN` | Activa el adaptador `VercelBlobStorageService`; sin token, `/tmp` efímero. |
+| IA | `AI_PROVIDER`, `<PROV>_API_KEY`, `<PROV>_MODEL` | Solo servidor. Sin claves: `extractive_fallback`. |
+| Seguridad | `JWT_SECRET_KEY`, `MASTER_VAULT_KEY` | Obligatorias en producción (la app no arranca con valores de desarrollo). En Vercel `AUTH_MODE=enterprise_rbac` por defecto. |
+
+Todas las variables están documentadas en [`.env.example`](.env.example). Decisiones y trade-offs: [docs/architecture/adrs/002_vercel_cloud_native.md](docs/architecture/adrs/002_vercel_cloud_native.md).
+
+### Regenerar el manual visual y los diagramas
+
+```bash
+python scripts/capture_docs_screenshots.py --base-url http://127.0.0.1:8000   # capturas -> public/docs/screenshots/
+python scripts/generate_architecture_drawio.py                               # diagramas -> docs/architecture/*.drawio
+```
+
+### Arquitectura (Draw.io + patrones + ADRs)
+
+[`architecture-overview.drawio`](docs/architecture/architecture-overview.drawio) · [`design-patterns.drawio`](docs/architecture/design-patterns.drawio) · [`design-patterns.md`](docs/architecture/design-patterns.md) (por qué, beneficios y costos de cada patrón).
 
 ---
 

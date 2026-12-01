@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+
 from application.common import AuditEventStoreBehavior, LoggingAndTimingBehavior, Mediator
 from domain.documents import AttachmentEntity, DocumentAggregate
 from domain.rag import ChunkVO
+from infrastructure.options.runtime_environment import RuntimeEnvironment, insecure_secrets_in_use
 from infrastructure.config import AppSettings, SettingsFactory
 from infrastructure.integrations import (
     AIStrategyFactory,
@@ -164,9 +167,21 @@ class DependencyContainer:
         return len(chunks)
 
     async def initialize_runtime(self) -> None:
+        self._guard_production_secrets()
         await run_migrations(self.engine)
         if self.settings.env.auto_seed_data:
             await seed_initial_data(self.session_maker, docs_root=self.settings.db.docs_root_path)
+
+    @staticmethod
+    def _guard_production_secrets() -> None:
+        weak = insecure_secrets_in_use()
+        if not weak:
+            return
+        runtime = RuntimeEnvironment.detect()
+        msg = f"SEGURIDAD: {', '.join(weak)} usa(n) valores de desarrollo. Define secretos propios (ver .env.example)."
+        if runtime.is_vercel and runtime.is_production:
+            raise RuntimeError(msg)  # fail fast: a public deployment must not run with forgeable tokens
+        logging.getLogger("contextforge").warning(msg)
 
     async def shutdown(self) -> None:
         await self.engine.dispose()

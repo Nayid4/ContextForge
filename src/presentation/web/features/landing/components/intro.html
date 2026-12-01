@@ -1,0 +1,18 @@
+<section id="intro" class="cf-section" aria-labelledby="intro-title">
+  <h2 id="intro-title">Introducción</h2>
+  <p class="cf-lead">Cuatro operaciones públicas resuelven el ciclo completo: indexar, buscar, responder con evidencia y empaquetar contexto para agentes.</p>
+  <h3 id="features">Capacidades</h3>
+  <div class="cf-grid">
+    {% for f in features %}
+    <article class="cf-card">
+      <span class="cf-card-icon">{{ icon(f.icon, 20) }}</span>
+      <h3>{{ f.title }}</h3>
+      <p>{{ f.body }}</p>
+      <code>{{ f.method }}</code>
+    </article>
+    {% endfor %}
+  </div>
+  <h3 id="install">Instalación</h3>
+  <p>Requiere <strong>Python ≥ 3.11</strong>. El paquete <code>contextforge</code> usa solo la biblioteca estándar: no arrastra dependencias a tu proyecto.</p>
+  <div class="cf-callout"><p>{{ icon('shield', 16) }} La plataforma web opcional (FastAPI) vive en <code>src/</code> junto al componente y se instala con <code>pip install -r requirements.txt</code>.</p></div>
+</section>

@@ -1,0 +1,9 @@
+<section id="platform" class="cf-section" aria-labelledby="platform-title">
+  <h2 id="platform-title">Plataforma web</h2>
+  <p class="cf-lead">Además del componente, el repositorio incluye una plataforma self-hosted (FastAPI) que lo expone a equipos y a otros servicios.</p>
+  <div class="cf-table-wrap" role="region" aria-label="Interfaces de la plataforma" tabindex="0"><table class="cf-table">
+    <thead><tr><th>Interfaz</th><th>Ruta</th><th>Descripción</th></tr></thead>
+    <tbody>{% for name, path, desc in platform_endpoints %}<tr><td>{{ name }}</td><td><code>{{ path }}</code></td><td>{{ desc }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="cf-cta-row"><a class="cf-btn cf-btn-primary" href="{{ app_path }}">{{ icon('play', 16) }} Abrir Playground / App</a>
+    <a class="cf-btn" href="/api/docs">{{ icon('terminal', 16) }} OpenAPI</a></div>
+</section>

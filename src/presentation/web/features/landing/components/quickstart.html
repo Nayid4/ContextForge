@@ -1,0 +1,19 @@
+{% from "features/landing/components/macros.html" import code %}
+<section id="quickstart" class="cf-section" aria-labelledby="qs-title">
+  <h2 id="qs-title">Quick Start</h2>
+  <p class="cf-lead">De cero a una respuesta con citas en cuatro pasos. Todos los ejemplos usan únicamente la API pública <code>from contextforge import …</code>.</p>
+  <ol class="cf-steps">
+    <li><h3 id="qs-ingest" style="margin-top:0">Ingesta e indexación dual</h3>
+      <p>Valida, segmenta por encabezados e indexa en BM25 y en el almacén vectorial.</p>
+      {{ code('qs-code-ingest', 'python', snippets.QS_INGEST, 'ingest.py') }}</li>
+    <li><h3 id="qs-search" style="margin-top:0">Búsqueda híbrida</h3>
+      <p>Elige <code>lexical</code>, <code>vector</code> o <code>hybrid</code>, y fusiona con <code>rrf</code> o <code>weighted</code>.</p>
+      {{ code('qs-code-search', 'python', snippets.QS_SEARCH, 'search.py') }}</li>
+    <li><h3 id="qs-ask" style="margin-top:0">RAG con citas</h3>
+      <p>Sin LLM configurado responde de forma extractiva y determinista: ideal para pruebas y entornos sin red.</p>
+      {{ code('qs-code-ask', 'python', snippets.QS_ASK, 'ask.py') }}</li>
+    <li><h3 id="qs-bundle" style="margin-top:0">Context Bundle con presupuesto de tokens</h3>
+      <p>El resultado nunca excede <code>max_tokens</code>; informa qué documentos entraron y cuáles se omitieron.</p>
+      {{ code('qs-code-bundle', 'python', snippets.QS_BUNDLE, 'bundle.py') }}</li>
+  </ol>
+</section>

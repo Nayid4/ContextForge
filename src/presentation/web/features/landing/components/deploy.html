@@ -1,0 +1,14 @@
+{% from "features/landing/components/macros.html" import code %}
+<section id="deploy" class="cf-section" aria-labelledby="deploy-title">
+  <h2 id="deploy-title">Despliegue en Vercel</h2>
+  <p class="cf-lead">Cloud-native: base de datos, archivos y claves de IA se resuelven por variables de entorno. Sin rutas locales rígidas ni secretos en el cliente.</p>
+  <h3 id="deploy-steps">Pasos</h3>
+  {{ code('deploy-cli', 'bash', snippets.DEPLOY_CLI, 'Terminal') }}
+  {{ code('deploy-json', 'json', snippets.VERCEL_JSON, 'vercel.json') }}
+  <div class="cf-callout warn"><p>{{ icon('alert', 16) }} En Vercel el disco es de solo lectura (<code>/tmp</code> es efímero). Sin <code>DATABASE_URL</code> la app usa SQLite en <code>/tmp</code> solo como demo: los datos se pierden entre despliegues.</p></div>
+  <h3 id="deploy-env">Variables de entorno</h3>
+  <div class="cf-table-wrap" role="region" aria-label="Variables de entorno" tabindex="0"><table class="cf-table">
+    <thead><tr><th>Variable</th><th>Obligatoria</th><th>Origen</th><th>Descripción</th></tr></thead>
+    <tbody>{% for v in env_vars %}<tr><td><code>{{ v.name }}</code></td><td>{{ 'Sí' if v.required else 'Opcional' }}</td><td>{{ 'Integración Vercel' if v.source == 'auto' else 'Manual' }}</td><td>{{ v.description }}</td></tr>{% endfor %}</tbody></table></div>
+  <p>La plantilla completa y comentada está en <a href="{{ github_url }}/blob/main/.env.example" rel="noopener"><code>.env.example</code></a>.</p>
+</section>

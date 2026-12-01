@@ -61,7 +61,8 @@ coverage.xml
 # Local Runtime Data, Databases & Bundles
 # ==========================================
 data/
-bundles/
+/bundles/
+!src/**/bundles/
 *.db
 *.db-journal
 *.db-wal

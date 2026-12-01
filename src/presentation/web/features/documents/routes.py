@@ -16,11 +16,6 @@ from presentation.web.shared.jinja_templates import resolve_active_project_slug,
 router = APIRouter(tags=["Web: Documents"])
 
 
-@router.get("/", response_class=HTMLResponse)
-async def home_redirect(request: Request, c: DependencyContainer = Depends(get_container)) -> HTMLResponse:
-    return await docs_browser_view(request=request, project=None, module=None, q="", page=1, per_page=9, c=c)
-
-
 @router.get("/docs/browser", response_class=HTMLResponse)
 async def docs_browser_view(
     request: Request,

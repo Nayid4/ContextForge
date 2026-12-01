@@ -1,0 +1,39 @@
+/* ContextForge docs landing — code blocks, install tabs, sandbox, visual manual figures. */
+.cf-code { position: relative; margin: 1rem 0 1.4rem; border-radius: var(--radius); background: var(--bg-code); border: 1px solid #26272b; overflow: hidden; }
+.cf-code-head { display: flex; align-items: center; justify-content: space-between; padding: .45rem .6rem .45rem .9rem; border-bottom: 1px solid #1f2024; color: #9aa0a6; font: 600 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.cf-code pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; font: .84rem/1.65 var(--font-mono); color: var(--code-fg); tab-size: 4; }
+.cf-code code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+.cf-copy { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border-radius: 7px; border: 1px solid #34363b; background: #17181b; color: #d4d4d8; font: 600 .74rem var(--font-sans); cursor: pointer; }
+.cf-copy:hover { background: #202226; }
+.cf-copy.done { color: #4ade80; border-color: #1f5c36; background: #0e2418; }
+.tk-kw { color: var(--code-kw); } .tk-str { color: var(--code-str); } .tk-num { color: var(--code-num); } .tk-cm { color: var(--code-comment); font-style: italic; } .tk-fn { color: var(--code-fn); }
+.cf-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--border); margin-bottom: .6rem; }
+.cf-tab { border: 0; background: transparent; padding: .32rem .8rem; border-radius: 7px; font: 600 .84rem var(--font-sans); color: var(--fg-muted); cursor: pointer; }
+.cf-tab[aria-selected="true"] { background: var(--bg-elev); color: var(--fg); box-shadow: var(--shadow); }
+.cf-sandbox { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 1.1rem; margin: 1.4rem 0; }
+.cf-form { display: grid; gap: .85rem; align-content: start; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
+.cf-field label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem; color: var(--fg); }
+.cf-field small { display: block; color: var(--fg-faint); font-size: .76rem; margin-top: .25rem; }
+.cf-field input, .cf-field select, .cf-field textarea { width: 100%; padding: .5rem .65rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--fg); font: inherit; font-size: .92rem; }
+.cf-field input[aria-invalid="true"] { border-color: var(--err); }
+.cf-field .err { color: var(--err); font-size: .78rem; min-height: 1.1em; margin-top: .2rem; }
+.cf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 9px; background: var(--bg-soft); border: 1px solid var(--border); }
+.cf-seg button { border: 0; background: transparent; padding: .38rem; border-radius: 6px; font: 600 .82rem var(--font-sans); color: var(--fg-muted); cursor: pointer; }
+.cf-seg button[aria-pressed="true"] { background: var(--bg-elev); color: var(--brand); box-shadow: var(--shadow); }
+.cf-output { min-width: 0; display: grid; gap: .9rem; align-content: start; }
+.cf-result { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); padding: 1rem; min-height: 190px; }
+.cf-result[data-state="loading"]::after { content: "Ejecutando…"; color: var(--fg-faint); }
+.cf-result .meta { font: .76rem var(--font-mono); color: var(--fg-faint); margin-bottom: .6rem; }
+.cf-hit { padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 9px; margin-bottom: .55rem; background: var(--bg); }
+.cf-hit b { color: var(--fg); } .cf-hit .score { float: right; font: .76rem var(--font-mono); color: var(--brand); }
+.cf-hit p { margin: .3rem 0 0; font-size: .86rem; }
+.cf-result pre { margin: 0; white-space: pre-wrap; font: .8rem/1.6 var(--font-mono); color: var(--fg-muted); }
+.cf-alert { padding: .7rem .9rem; border-radius: 9px; background: var(--err-soft); color: var(--err); font-size: .9rem; }
+.cf-figure { margin: 1.6rem 0 2.4rem; }
+.cf-figure-frame { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); box-shadow: var(--shadow); }
+.cf-figure-frame img { display: block; width: 100%; height: auto; }
+.cf-figure-missing { display: grid; place-items: center; min-height: 220px; color: var(--fg-faint); gap: .4rem; }
+.cf-callouts { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.cf-callouts li { display: flex; gap: .65rem; align-items: baseline; font-size: .92rem; color: var(--fg-muted); }
+.cf-pin { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: var(--brand-fg); font: 700 .74rem var(--font-sans); }
+@media (max-width: 860px) { .cf-sandbox { grid-template-columns: minmax(0, 1fr); } }
