@@ -1,0 +1,24 @@
+# Keep the serverless bundle small (limit: 250 MB unzipped). Only runtime code + seed Markdown docs are needed.
+tests/
+specs/
+project-docs/
+packages/
+deploy/
+examples/
+scripts/
+migrations/
+.agents/
+.opencode/
+.github/
+docs/diagramas/
+docs/entregables/
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.docx
+docs/**/*.drawio
+data/
+*.db
+.env
+.env.*
+!.env.example
+uv.lock

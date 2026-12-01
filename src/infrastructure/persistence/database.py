@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from infrastructure.options import DatabaseOptions
 
@@ -32,7 +33,22 @@ def create_async_db_engine(options: DatabaseOptions) -> AsyncEngine:
 
         return engine
 
-    return create_async_engine(url, echo=False, pool_size=options.pool_size, pool_pre_ping=True)
+    return create_async_engine(url, echo=False, **build_server_engine_kwargs(options))
+
+
+def build_server_engine_kwargs(options: DatabaseOptions) -> dict[str, Any]:
+    """Engine kwargs for client/server databases.
+
+    Serverless (Vercel): every invocation may be a fresh container, so a client-side pool only leaks connections.
+    We use NullPool and delegate pooling to the provider's pooler (Neon / Supabase PgBouncer / Vercel Postgres),
+    and disable asyncpg's prepared-statement cache, which PgBouncer in transaction mode does not support.
+    """
+    if options.serverless:
+        kwargs: dict[str, Any] = {"poolclass": NullPool}
+        if options.database_url.startswith("postgresql+asyncpg"):
+            kwargs["connect_args"] = {"statement_cache_size": 0, "prepared_statement_cache_size": 0}
+        return kwargs
+    return {"pool_size": options.pool_size, "pool_pre_ping": True}
 
 
 def create_session_maker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

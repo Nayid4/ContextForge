@@ -1,0 +1,35 @@
+/* ContextForge docs landing — components: buttons, hero, badges, cards, tables, callouts, toast. */
+.cf-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .62rem 1.1rem; border-radius: 10px; font-weight: 600; font-size: .95rem; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg) !important; cursor: pointer; transition: transform .12s, background .12s; }
+.cf-btn:hover { background: var(--bg-soft); text-decoration: none !important; transform: translateY(-1px); }
+.cf-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-fg) !important; }
+.cf-btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+.cf-btn[disabled] { opacity: .6; cursor: progress; transform: none; }
+.cf-hero { max-width: var(--content-w); padding: 4rem 0 2.5rem; }
+.cf-eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; color: var(--brand); background: var(--brand-soft); padding: .25rem .7rem; border-radius: 999px; }
+.cf-hero h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); margin: 1rem 0 1rem; letter-spacing: -.035em; }
+.cf-hero h1 em { font-style: normal; color: var(--brand); }
+.cf-hero .cf-lead { font-size: 1.15rem; }
+.cf-badges { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1.4rem 0; padding: 0; list-style: none; }
+.cf-badge { display: inline-flex; font-size: .76rem; font-family: var(--font-mono); border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+.cf-badge span { padding: .18rem .5rem; background: var(--bg-soft); color: var(--fg-muted); }
+.cf-badge b { padding: .18rem .5rem; background: var(--brand); color: var(--brand-fg); font-weight: 600; }
+.cf-cta-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.cf-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 1.5rem 0; }
+.cf-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); padding: 1.15rem; box-shadow: var(--shadow); }
+.cf-card h3 { margin: .7rem 0 .35rem; font-size: 1.05rem; }
+.cf-card p { font-size: .92rem; margin: 0 0 .7rem; }
+.cf-card-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.cf-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin: 1rem 0 1.5rem; background: var(--bg-elev); }
+.cf-table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
+.cf-table th { text-align: left; padding: .6rem .85rem; background: var(--bg-soft); color: var(--fg-muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+.cf-table td { padding: .6rem .85rem; border-top: 1px solid var(--border); vertical-align: top; color: var(--fg-muted); }
+.cf-table td:first-child { white-space: nowrap; color: var(--fg); }
+.cf-req { color: var(--err); font-weight: 700; margin-left: .2rem; }
+.cf-callout { display: flex; gap: .75rem; padding: .9rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-soft); margin: 1.2rem 0; font-size: .92rem; }
+.cf-callout.warn { background: var(--err-soft); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.cf-callout p { margin: 0; }
+.cf-steps { counter-reset: step; list-style: none; padding: 0; margin: 1rem 0; }
+.cf-steps > li { counter-increment: step; position: relative; padding: 0 0 1.2rem 2.6rem; }
+.cf-steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .82rem; font-weight: 700; background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand); }
+.cf-toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; display: flex; align-items: center; gap: .55rem; padding: .65rem .95rem; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: .9rem; box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s, transform .18s; }
+.cf-toast.show { opacity: 1; transform: none; }

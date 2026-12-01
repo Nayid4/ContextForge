@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 logger = logging.getLogger("contextforge.bootstrap")
+from infrastructure.options.ai_provider_resolver import resolve_seed_presets
 from infrastructure.persistence.models import (
     AgentORM,
     AgentVersionORM,
@@ -131,7 +132,7 @@ async def seed_initial_data(session_maker: async_sessionmaker[AsyncSession], doc
         # 5. Multi-LLM Presets (+ explicit egress_class + migrate legacy agy cli_args if present)
         from domain.rag import SovereignRoutingPolicy
 
-        for prov, etype, name, url, model, cli_cmd, cli_args, active in SEED_LLM_PROVIDERS:
+        for prov, etype, name, url, model, cli_cmd, cli_args, active in resolve_seed_presets(SEED_LLM_PROVIDERS):
             egress = SovereignRoutingPolicy.classify_egress(
                 provider_engine_type=etype,
                 base_url=cli_cmd if etype == "local_cli" else url,

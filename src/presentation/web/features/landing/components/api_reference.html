@@ -1,0 +1,29 @@
+{% from "features/landing/components/macros.html" import code, params_table %}
+<section id="api-reference" class="cf-section" aria-labelledby="api-title">
+  <h2 id="api-title">API Reference</h2>
+  <p class="cf-lead">Frontera pública estable: todo lo que importas desde <code>contextforge</code>. La implementación interna (<code>_internal/</code>) no forma parte del contrato.</p>
+  <h3 id="api-client">ContextForge</h3>
+  {{ code('api-code-ctor', 'python', 'engine = ContextForge(config=None, llm_provider=None, lexical_store=None, vector_store=None)', 'constructor') }}
+  {{ params_table(client_config) }}
+  {% for m in methods %}
+  <h3 id="{{ m.anchor }}"><code>{{ m.signature.split('(')[0] }}()</code></h3>
+  {{ code(m.anchor ~ '-sig', 'python', m.signature, 'firma') }}
+  <p>{{ m.summary }}</p>
+  {{ params_table(m.params) }}
+  <p><strong>Retorna:</strong> <code>{{ m.returns }}</code>{% if m.raises %} · <strong>Lanza:</strong> {% for r in m.raises %}<code>{{ r }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+  {% endfor %}
+  <h3 id="api-models">Modelos</h3>
+  <div class="cf-table-wrap" role="region" aria-label="Modelos de datos" tabindex="0"><table class="cf-table">
+    <thead><tr><th>Tipo</th><th>Campos</th></tr></thead>
+    <tbody>{% for name, fields in models %}<tr><td><code>{{ name }}</code></td><td>{{ fields }}</td></tr>{% endfor %}</tbody></table></div>
+  <h3 id="api-errors">Errores</h3>
+  <div class="cf-table-wrap" role="region" aria-label="Excepciones" tabindex="0"><table class="cf-table">
+    <thead><tr><th>Excepción</th><th>Cuándo ocurre</th></tr></thead>
+    <tbody>{% for name, when in errors %}<tr><td><code>{{ name }}</code></td><td>{{ when }}</td></tr>{% endfor %}</tbody></table></div>
+  <h3 id="api-extend">Extensión sin tocar el código del componente</h3>
+  <p>Implementa un contrato (OCP/DIP) y regístralo; el motor no cambia.</p>
+  <div class="cf-table-wrap" role="region" aria-label="Contratos de extensión" tabindex="0"><table class="cf-table">
+    <thead><tr><th>Contrato</th><th>Registro</th><th>Uso</th></tr></thead>
+    <tbody>{% for c, reg, use in contracts %}<tr><td><code>{{ c }}</code></td><td><code>{{ reg }}</code></td><td>{{ use }}</td></tr>{% endfor %}</tbody></table></div>
+  {{ code('api-code-extend', 'python', snippets.EXTEND, 'yaml_exporter.py') }}
+</section>

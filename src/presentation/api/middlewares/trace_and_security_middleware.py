@@ -18,7 +18,7 @@ from presentation.api.middlewares.problem_details_middleware import build_proble
 
 logger = logging.getLogger("contextforge.http")
 
-_PUBLIC_WEB_PREFIXES = ("/login", "/change-password", "/static/", "/health", "/api/", "/v1/", "/mcp", "/metrics", "/favicon.ico")
+_PUBLIC_WEB_PREFIXES = ("/login", "/change-password", "/static/", "/health", "/api/", "/v1/", "/mcp", "/metrics", "/favicon.ico", "/docs/screenshots/")
 
 
 class TraceAndSecurityMiddleware(BaseHTTPMiddleware):
@@ -35,6 +35,7 @@ class TraceAndSecurityMiddleware(BaseHTTPMiddleware):
         if (
             container.settings.env.auth_mode == "enterprise_rbac"
             and request.method == "GET"
+            and path != "/"
             and not any(path.startswith(p) for p in _PUBLIC_WEB_PREFIXES)
             and "text/html" in (request.headers.get("accept") or "")
         ):

@@ -1,0 +1,18 @@
+<section id="manual" class="cf-section" aria-labelledby="manual-title">
+  <h2 id="manual-title">Manual visual</h2>
+  <p class="cf-lead">Recorrido por la plataforma web con capturas reales de la aplicación en ejecución. Cada pantalla enumera sus elementos clave.</p>
+  {% for s in manual %}
+  <figure class="cf-figure" id="manual-{{ s.slug }}">
+    <h3 style="margin-top:0">{{ s.step }}. {{ s.title }} <code style="font-size:.7em">{{ s.route }}</code></h3>
+    <p>{{ s.summary }}</p>
+    <div class="cf-figure-frame">
+      <img src="{{ s.image }}" alt="Captura de la pantalla «{{ s.title }}» de ContextForge" loading="lazy" decoding="async"
+           onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+      <div class="cf-figure-missing" hidden>{{ icon('image', 28) }}<span>Captura pendiente: <code>{{ s.image }}</code></span></div>
+    </div>
+    <ol class="cf-callouts" aria-label="Elementos de la pantalla {{ s.title }}">
+      {% for c in s.callouts %}<li><span class="cf-pin" aria-hidden="true">{{ c.number }}</span><span>{{ c.text }}</span></li>{% endfor %}
+    </ol>
+  </figure>
+  {% endfor %}
+</section>

@@ -1,0 +1,30 @@
+{# Reusable UI macros for the docs landing (code blocks with copy feedback, params tables). #}
+{% macro code(id, lang, source, title="") -%}
+<figure class="cf-code" style="margin:1rem 0 1.4rem">
+  <div class="cf-code-head">
+    <span>{{ title or lang }}</span>
+    <button type="button" class="cf-copy" data-copy="#{{ id }}" aria-label="Copiar código {{ title or lang }}">
+      {{ icon('copy', 14) }}<span data-copy-label>Copiar</span>
+    </button>
+  </div>
+  <pre tabindex="0"><code id="{{ id }}" data-lang="{{ lang }}">{{ source }}</code></pre>
+</figure>
+{%- endmacro %}
+
+{% macro params_table(params) -%}
+<div class="cf-table-wrap" role="region" aria-label="Tabla de parámetros" tabindex="0">
+  <table class="cf-table">
+    <thead><tr><th>Parámetro</th><th>Tipo</th><th>Por defecto</th><th>Descripción</th></tr></thead>
+    <tbody>
+    {% for p in params %}
+      <tr>
+        <td><code>{{ p.name }}</code>{% if p.required %}<span class="cf-req" title="Obligatorio" aria-label="obligatorio">*</span>{% endif %}</td>
+        <td><code>{{ p.type }}</code></td>
+        <td>{{ p.default }}</td>
+        <td>{{ p.description }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
