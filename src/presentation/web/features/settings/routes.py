@@ -10,6 +10,7 @@ from domain.rag import SovereignRoutingPolicy
 from infrastructure.config import EnvFileLoader
 from infrastructure.di import DependencyContainer, get_container
 from infrastructure.integrations import HttpMultiLlmAdapter
+from infrastructure.options.db_url import redact_database_url
 from presentation.web.shared.jinja_templates import resolve_active_project_slug, templates
 
 router = APIRouter(tags=["Web: Settings"])
@@ -87,14 +88,45 @@ async def settings_view(request: Request, c: DependencyContainer = Depends(get_c
             }
         )
 
-    # Real supported database & storage adapters only (remediating SET-07)
+    # Real supported database & storage adapters (including Vercel Postgres/Neon & Vercel Blob)
+    safe_db_url = redact_database_url(c.settings.db.database_url)
+    is_pg = c.settings.db.db_provider in {"postgresql", "supabase"}
     db_configs = [
-        {"provider": "sqlite", "name": "SQLite WAL", "connection_url": c.settings.db.database_url, "is_active": c.settings.db.db_provider == "sqlite"},
-        {"provider": "postgresql", "name": "PostgreSQL", "connection_url": "postgresql+asyncpg://user:pass@localhost:5432/contextforge", "is_active": c.settings.db.db_provider == "postgresql"},
+        {
+            "provider": "sqlite",
+            "name": "SQLite WAL",
+            "connection_url": safe_db_url if not is_pg else "sqlite+aiosqlite:///./data/database/contextforge.db",
+            "is_active": not is_pg,
+        },
+        {
+            "provider": "postgresql",
+            "name": "PostgreSQL (Vercel Postgres / Neon / Supabase)",
+            "connection_url": safe_db_url if is_pg else "DATABASE_URL / POSTGRES_URL (no configurada)",
+            "is_active": is_pg,
+        },
     ]
+    is_blob = c.settings.storage.storage_provider == "vercel_blob"
+    blob_store_id = os.getenv("BLOB_STORE_ID", "").strip()
+    blob_label = f"vercel-blob://{blob_store_id or c.settings.storage.blob_prefix} (access={c.settings.storage.blob_access})"
     storage_configs = [
-        {"provider": "local_fs", "name": "Local FS", "base_path": c.settings.storage.local_storage_path, "is_active": c.settings.storage.storage_provider == "local_fs"},
-        {"provider": "s3", "name": "S3 / MinIO / R2", "base_path": "s3://contextforge-bucket", "is_active": c.settings.storage.storage_provider == "s3"},
+        {
+            "provider": "local",
+            "name": "Local FS",
+            "base_path": c.settings.storage.local_storage_path,
+            "is_active": c.settings.storage.storage_provider in {"local", "local_fs"},
+        },
+        {
+            "provider": "vercel_blob",
+            "name": "Vercel Blob (context-forge-blob / BLOB_READ_WRITE_TOKEN)",
+            "base_path": blob_label if is_blob else "BLOB_READ_WRITE_TOKEN (no configurada)",
+            "is_active": is_blob,
+        },
+        {
+            "provider": "s3",
+            "name": "S3 / MinIO / R2",
+            "base_path": c.settings.storage.cloud_bucket_name or "s3://contextforge-bucket",
+            "is_active": c.settings.storage.storage_provider in {"s3", "aws_s3"},
+        },
     ]
 
     return templates.TemplateResponse(

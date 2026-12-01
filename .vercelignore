@@ -22,3 +22,6 @@ data/
 .env.*
 !.env.example
 uv.lock
+# Exclude pyproject.toml on Vercel so the Python runtime installs from requirements.txt
+# (pyproject.toml intentionally declares dependencies = [] for the zero-dependency contextforge package).
+pyproject.toml

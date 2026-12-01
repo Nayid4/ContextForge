@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import os
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+logger = logging.getLogger("contextforge.security")
 
 
 class SecretVaultAesGcm:
@@ -30,9 +34,16 @@ class SecretVaultAesGcm:
             return ""
         if not ciphertext.startswith(self.PREFIX):
             return ciphertext
-        raw = base64.urlsafe_b64decode(ciphertext[len(self.PREFIX) :].encode("ascii"))
-        nonce, ct = raw[:12], raw[12:]
-        return self._aes.decrypt(nonce, ct, None).decode("utf-8")
+        try:
+            raw = base64.urlsafe_b64decode(ciphertext[len(self.PREFIX) :].encode("ascii"))
+            nonce, ct = raw[:12], raw[12:]
+            return self._aes.decrypt(nonce, ct, None).decode("utf-8")
+        except (InvalidTag, ValueError):
+            logger.warning(
+                "No se pudo descifrar un secreto almacenado (posible rotación de MASTER_VAULT_KEY). "
+                "Vuelve a guardarlo en /settings o defínelo en .env."
+            )
+            return ""
 
     def mask(self, secret: str) -> str:
         if not secret:
