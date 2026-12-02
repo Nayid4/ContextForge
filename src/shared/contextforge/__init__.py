@@ -12,6 +12,8 @@ from contextforge.client import ContextForge
 from contextforge.contracts import (
     IBundleExporter,
     IChunkingStrategy,
+    IClock,
+    IDocumentLoader,
     IDocumentRule,
     IHybridRankingStrategy,
     IKnowledgeObserver,
@@ -63,6 +65,8 @@ __all__ = [
     "ILexicalStore",
     "IVectorStore",
     "IKnowledgeObserver",
+    "IDocumentLoader",
+    "IClock",
     "ContextForgeError",
     "DocumentValidationError",
     "UnknownStrategyError",

@@ -6,6 +6,8 @@ from contextforge.client import ContextForge
 from contextforge.contracts import (
     IBundleExporter,
     IChunkingStrategy,
+    IClock,
+    IDocumentLoader,
     IDocumentRule,
     IHybridRankingStrategy,
     IKnowledgeObserver,
@@ -34,6 +36,8 @@ class ContextForgeBuilder:
         self._lexical: ILexicalStore | None = None
         self._vector: IVectorStore | None = None
         self._llm: ILLMProvider | None = None
+        self._loader: IDocumentLoader | None = None
+        self._clock: IClock | None = None
         self._chunkers: list[tuple[IChunkingStrategy, str | None]] = []
         self._rankers: list[tuple[IHybridRankingStrategy, str | None]] = []
         self._exporters: list[tuple[IBundleExporter, str | None]] = []
@@ -61,6 +65,16 @@ class ContextForgeBuilder:
     def with_llm_provider(self, provider: ILLMProvider) -> ContextForgeBuilder:
         """Inject a custom :class:`ILLMProvider` backend."""
         self._llm = provider
+        return self
+
+    def with_document_loader(self, loader: IDocumentLoader) -> ContextForgeBuilder:
+        """Inject a custom :class:`IDocumentLoader` (e.g. fake in tests or remote repository)."""
+        self._loader = loader
+        return self
+
+    def with_clock(self, clock: IClock) -> ContextForgeBuilder:
+        """Inject a deterministic :class:`IClock` for reproducible timestamps and latency."""
+        self._clock = clock
         return self
 
     def with_chunking_strategy(
@@ -110,6 +124,8 @@ class ContextForgeBuilder:
             lexical_store=self._lexical,
             vector_store=self._vector,
             llm_provider=self._llm,
+            document_loader=self._loader,
+            clock=self._clock,
         )
         for chunker, alias in self._chunkers:
             engine.register_chunking_strategy(chunker, alias=alias)

@@ -8,9 +8,9 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from domain.rag.answer_feedback_entity import AnswerFeedbackEntity
-from domain.rag.feedback_and_gap_repository_port import IFeedbackAndGapRepositoryPort
-from domain.rag.knowledge_gap_entity import KnowledgeGapEntity
+from domain.chat.answer_feedback_entity import AnswerFeedbackEntity
+from domain.chat.feedback_and_gap_repository_port import IFeedbackAndGapRepositoryPort
+from domain.chat.knowledge_gap_entity import KnowledgeGapEntity
 from infrastructure.persistence.models import AnswerFeedbackORM, KnowledgeGapORM
 
 _STOPWORDS = frozenset(

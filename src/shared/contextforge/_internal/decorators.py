@@ -1,11 +1,13 @@
-"""GoF Structural Decorators for cross-cutting validation and operational auditing."""
+"""Structural Decorator for cross-cutting operational auditing with injectable IClock."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-import time
 from typing import Callable, Generic, TypeVar
+
+from contextforge._internal.clock import SystemClock
+from contextforge._internal.constants import LATENCY_PRECISION
+from contextforge.contracts import IClock
 
 TResult = TypeVar("TResult")
 
@@ -39,38 +41,36 @@ class AuditingOperationDecorator(OperationExecutor[TResult]):
         self,
         wrapped: OperationExecutor[TResult],
         audit_sink: list[AuditRecord],
+        *,
         enabled: bool = True,
+        clock: IClock | None = None,
     ) -> None:
         self.operation_name = wrapped.operation_name
         self._wrapped = wrapped
         self._audit_sink = audit_sink
         self._enabled = enabled
+        self._clock: IClock = clock or SystemClock()
+
+    def _record(self, started: float, *, succeeded: bool, error_code: str | None = None) -> None:
+        if not self._enabled:
+            return
+        elapsed = round((self._clock.perf_counter() - started) * 1000.0, LATENCY_PRECISION)
+        self._audit_sink.append(
+            AuditRecord(
+                operation=self.operation_name,
+                succeeded=succeeded,
+                latency_ms=elapsed,
+                timestamp=self._clock.now_iso(),
+                error_code=error_code,
+            )
+        )
 
     def execute(self) -> TResult:
-        started = time.perf_counter()
+        started = self._clock.perf_counter()
         try:
             result = self._wrapped.execute()
-            elapsed = round((time.perf_counter() - started) * 1000.0, 2)
-            if self._enabled:
-                self._audit_sink.append(
-                    AuditRecord(
-                        operation=self.operation_name,
-                        succeeded=True,
-                        latency_ms=elapsed,
-                        timestamp=datetime.now(timezone.utc).isoformat(),
-                    )
-                )
+            self._record(started, succeeded=True)
             return result
         except Exception as exc:
-            elapsed = round((time.perf_counter() - started) * 1000.0, 2)
-            if self._enabled:
-                self._audit_sink.append(
-                    AuditRecord(
-                        operation=self.operation_name,
-                        succeeded=False,
-                        latency_ms=elapsed,
-                        timestamp=datetime.now(timezone.utc).isoformat(),
-                        error_code=getattr(exc, "code", type(exc).__name__),
-                    )
-                )
+            self._record(started, succeeded=False, error_code=getattr(exc, "code", type(exc).__name__))
             raise

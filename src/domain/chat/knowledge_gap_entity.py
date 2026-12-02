@@ -20,3 +20,14 @@ class KnowledgeGapEntity:
     resolved_by_doc_path: str = ""
     suggested_module: str = "general"
     last_asked_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == "open"
+
+    @property
+    def is_resolved(self) -> bool:
+        return self.status == "resolved"
+
+    def is_recurring(self, threshold: int = 3) -> bool:
+        return self.occurrences >= max(1, threshold)

@@ -3,8 +3,45 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 import yaml
+
+BlockRenderer = Callable[[dict[str, Any]], list[str]]
+
+
+def _render_heading(b: dict[str, Any]) -> list[str]:
+    lvl = max(1, min(int(b.get("level", 2)), 6))
+    return [f"{'#' * lvl} {b.get('text', '')}", ""]
+
+
+def _render_paragraph(b: dict[str, Any]) -> list[str]:
+    return [str(b.get("text", "")), ""]
+
+
+def _render_code(b: dict[str, Any]) -> list[str]:
+    lang = str(b.get("language", "text") or "text")
+    return [f"```{lang}", str(b.get("code", "")), "```", ""]
+
+
+def _render_mermaid(b: dict[str, Any]) -> list[str]:
+    return ["```mermaid", str(b.get("code", "")), "```", ""]
+
+
+def _render_attachment(b: dict[str, Any]) -> list[str]:
+    caption = str(b.get("caption") or b.get("file_name") or "anexo")
+    fpath = str(b.get("file_path", ""))
+    if b.get("is_image"):
+        return [f"![{caption}]({fpath})", ""]
+    return [f"> **Anexo:** [{caption}]({fpath})", ""]
+
+
+_BLOCK_RENDERERS: dict[str, BlockRenderer] = {
+    "heading": _render_heading,
+    "paragraph": _render_paragraph,
+    "code": _render_code,
+    "mermaid": _render_mermaid,
+    "attachment": _render_attachment,
+}
 
 
 class MarkdownBlockSerializer:
@@ -28,24 +65,9 @@ class MarkdownBlockSerializer:
         fm_yaml = yaml.safe_dump(fm, sort_keys=False, allow_unicode=True).strip()
         lines: list[str] = ["---", fm_yaml, "---", ""]
         for b in blocks:
-            btype = str(b.get("type", "paragraph"))
-            if btype == "heading":
-                lvl = max(1, min(int(b.get("level", 2)), 6))
-                lines.extend([f"{'#' * lvl} {b.get('text', '')}", ""])
-            elif btype == "paragraph":
-                lines.extend([str(b.get("text", "")), ""])
-            elif btype == "code":
-                lang = str(b.get("language", "text") or "text")
-                lines.extend([f"```{lang}", str(b.get("code", "")), "```", ""])
-            elif btype == "mermaid":
-                lines.extend(["```mermaid", str(b.get("code", "")), "```", ""])
-            elif btype == "attachment":
-                caption = str(b.get("caption") or b.get("file_name") or "anexo")
-                fpath = str(b.get("file_path", ""))
-                if b.get("is_image"):
-                    lines.extend([f"![{caption}]({fpath})", ""])
-                else:
-                    lines.extend([f"> **Anexo:** [{caption}]({fpath})", ""])
+            renderer = _BLOCK_RENDERERS.get(str(b.get("type", "paragraph")))
+            if renderer is not None:
+                lines.extend(renderer(b))
         return "\n".join(lines).strip() + "\n"
 
     @staticmethod

@@ -9,9 +9,10 @@ from pathlib import Path
 import sys
 from typing import Any, AsyncGenerator
 
-_SRC_DIR = str(Path(__file__).resolve().parent)
-if _SRC_DIR not in sys.path:
-    sys.path.insert(0, _SRC_DIR)
+_SRC_DIR = Path(__file__).resolve().parent
+for _path in (str(_SRC_DIR), str(_SRC_DIR / "shared")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 if sys.platform == "win32":
     import asyncio

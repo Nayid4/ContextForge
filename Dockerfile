@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /build
 
 COPY pyproject.toml README.md LICENSE requirements.txt ./
-COPY src/contextforge ./src/contextforge
+COPY src/shared/contextforge ./src/shared/contextforge
 
 RUN pip install --no-cache-dir --upgrade pip && \
     pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
@@ -19,7 +19,7 @@ FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app/src \
+    PYTHONPATH=/app/src:/app/src/shared \
     APP_ENV=prod \
     AUTH_MODE=local \
     DB_PROVIDER=sqlite \

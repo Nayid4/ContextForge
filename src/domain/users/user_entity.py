@@ -18,3 +18,14 @@ class UserEntity:
     is_active: bool = True
     must_change_password: bool = False
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def can_authenticate(self) -> bool:
+        return self.is_active and bool(self.password_hash.strip())
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == UserRole.ADMIN
+
+    @property
+    def requires_password_rotation(self) -> bool:
+        return self.must_change_password

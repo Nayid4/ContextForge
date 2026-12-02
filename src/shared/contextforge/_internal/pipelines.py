@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-import time
 from typing import Callable, Sequence
 import uuid
 
+from contextforge._internal.clock import SystemClock
+from contextforge._internal.constants import (
+    BUNDLE_ID_HEX_LENGTH,
+    DEFAULT_EXCERPT_CHARS,
+    LATENCY_PRECISION,
+    MIN_BUNDLE_QUERY_HITS,
+)
 from contextforge._internal.exporters import BundleExporterRegistry
 from contextforge._internal.stores import estimate_tokens
-from contextforge.contracts import ILLMProvider
+from contextforge.contracts import IClock, ILLMProvider
 from contextforge.exceptions import ProviderUnavailableError
 from contextforge.models import (
     ContextBundle,
@@ -16,6 +22,10 @@ from contextforge.models import (
     RagResponse,
     SearchHit,
     SourceCitation,
+)
+
+DEFAULT_RAG_SYSTEM_PROMPT = (
+    "Answer strictly using the provided knowledge context and cite source numbers like [1]."
 )
 
 
@@ -27,16 +37,18 @@ def execute_rag_pipeline(
     retrieval_mode: str,
     ranking_strategy: str,
     system_prompt: str | None = None,
+    clock: IClock | None = None,
 ) -> RagResponse:
     """Assemble grounded context prompt, invoke ILLMProvider, and attach SourceCitations."""
-    started = time.perf_counter()
+    active_clock: IClock = clock or SystemClock()
+    started = active_clock.perf_counter()
     citations = tuple(
         SourceCitation(
             doc_id=h.doc_id,
             title=h.title,
             chunk_id=h.chunk_id,
             score=h.score,
-            excerpt=h.text[:220],
+            excerpt=h.text[:DEFAULT_EXCERPT_CHARS],
             headers=h.headers,
         )
         for h in hits
@@ -50,16 +62,14 @@ def execute_rag_pipeline(
         if context_block
         else f"Question: {question}"
     )
-    sys_msg = system_prompt or (
-        "Answer strictly using the provided knowledge context and cite source numbers like [1]."
-    )
+    sys_msg = system_prompt or DEFAULT_RAG_SYSTEM_PROMPT
 
     try:
         answer = llm_provider.generate(prompt, system_prompt=sys_msg)
     except Exception as exc:
         raise ProviderUnavailableError(llm_provider.provider_name, str(exc)) from exc
 
-    elapsed = round((time.perf_counter() - started) * 1000.0, 2)
+    elapsed = round((active_clock.perf_counter() - started) * 1000.0, LATENCY_PRECISION)
     return RagResponse(
         question=question,
         answer=answer,
@@ -72,6 +82,27 @@ def execute_rag_pipeline(
     )
 
 
+def _select_bundle_candidates(
+    documents_by_id: dict[str, KnowledgeDocument],
+    *,
+    query: str | None,
+    document_ids: Sequence[str] | None,
+    search_fn: Callable[[str, int], list[SearchHit]],
+) -> list[KnowledgeDocument]:
+    if document_ids is not None:
+        return [documents_by_id[did] for did in document_ids if did in documents_by_id]
+    if query and query.strip():
+        hits = search_fn(query, max(MIN_BUNDLE_QUERY_HITS, len(documents_by_id)))
+        seen: set[str] = set()
+        selected: list[KnowledgeDocument] = []
+        for hit in hits:
+            if hit.doc_id not in seen and hit.doc_id in documents_by_id:
+                seen.add(hit.doc_id)
+                selected.append(documents_by_id[hit.doc_id])
+        return selected
+    return list(documents_by_id.values())
+
+
 def execute_bundle_pipeline(
     *,
     name: str,
@@ -82,24 +113,17 @@ def execute_bundle_pipeline(
     query: str | None,
     document_ids: Sequence[str] | None,
     search_fn: Callable[[str, int], list[SearchHit]],
+    clock: IClock | None = None,
 ) -> ContextBundle:
     """Select documents within token budget and serialize via registered IBundleExporter."""
+    active_clock: IClock = clock or SystemClock()
     exporter = exporters.get(export_format)
-
-    ordered_docs: list[KnowledgeDocument] = []
-    if document_ids is not None:
-        for did in document_ids:
-            if did in documents_by_id:
-                ordered_docs.append(documents_by_id[did])
-    elif query and query.strip():
-        hits = search_fn(query, max(5, len(documents_by_id)))
-        seen: set[str] = set()
-        for hit in hits:
-            if hit.doc_id not in seen and hit.doc_id in documents_by_id:
-                seen.add(hit.doc_id)
-                ordered_docs.append(documents_by_id[hit.doc_id])
-    else:
-        ordered_docs = list(documents_by_id.values())
+    ordered_docs = _select_bundle_candidates(
+        documents_by_id,
+        query=query,
+        document_ids=document_ids,
+        search_fn=search_fn,
+    )
 
     included: list[KnowledgeDocument] = []
     omitted: list[str] = []
@@ -119,7 +143,7 @@ def execute_bundle_pipeline(
         max_tokens=max_tokens,
     )
     return ContextBundle(
-        bundle_id=f"bnd-{uuid.uuid4().hex[:10]}",
+        bundle_id=f"bnd-{uuid.uuid4().hex[:BUNDLE_ID_HEX_LENGTH]}",
         name=name,
         export_format=exporter.format_name,
         content=serialized,
@@ -127,4 +151,5 @@ def execute_bundle_pipeline(
         omitted_doc_ids=tuple(omitted),
         estimated_tokens=used_tokens,
         max_tokens=max_tokens,
+        created_at=active_clock.now_iso(),
     )

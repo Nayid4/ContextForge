@@ -60,3 +60,39 @@ class DiscussionThreadEntity:
             comments=[comment],
         )
         return ErrorOr.ok((thread, comment))
+
+    def resolve(self) -> None:
+        self.resolved = True
+        self.updated_at = datetime.now(timezone.utc)
+
+    def reopen(self) -> None:
+        self.resolved = False
+        self.updated_at = datetime.now(timezone.utc)
+
+    def add_reply(
+        self,
+        *,
+        author_name: str,
+        content: str,
+        author_email: str = "",
+        author_id: str | None = None,
+    ) -> ErrorOr[CommentEntity]:
+        clean_body = sanitize_comment_text(content)
+        if not clean_body or len(clean_body) > 2000:
+            return ErrorOr.fail(
+                DomainError.validation("invalid_comment_content", "El comentario debe tener entre 1 y 2000 caracteres.")
+            )
+        reply = CommentEntity(
+            id=str(uuid.uuid4()),
+            thread_id=self.id,
+            book_id=self.book_id,
+            project_slug=self.project_slug,
+            author_name=author_name.strip() or "Colaborador",
+            author_email=author_email.strip(),
+            section_anchor=self.section_anchor,
+            content=clean_body,
+            author_id=author_id,
+        )
+        self.comments.append(reply)
+        self.updated_at = datetime.now(timezone.utc)
+        return ErrorOr.ok(reply)

@@ -40,7 +40,7 @@ Proveer un componente Python reutilizable (`contextforge`) y una capa API opcion
 ## 2. Requisitos e Instalación
 
 - **Python**: `>= 3.11`
-- **Dependencias obligatorias del componente (`src/contextforge/`)**: Ninguna (100% biblioteca estándar de Python).
+- **Dependencias obligatorias del componente (`src/shared/contextforge/`)**: Ninguna (100% biblioteca estándar de Python).
 - **Extras opcionales**:
   - `.[dev]`: `pytest`, `pytest-cov`, `pytest-asyncio`, `mypy`
   - `.[web]`: FastAPI, Uvicorn, Jinja2, ChromaDB, SQLAlchemy, Multi-LLM, MCP
@@ -118,7 +118,7 @@ Demuestra las **4 funcionalidades esenciales** y **4 extensiones externas** (exp
 | **RF-02** | `search()` | `query`, `top_k`, `mode`, `ranking`, `collection` | `list[SearchHit]` | `ValueError`, `UnknownStrategyError` | Soporta `lexical`, `vector`, `hybrid` (`rrf` / `weighted`), filtra por colección y ordena por `score` descendente. |
 | **RF-03** | `ask()` | `question`, `top_k`, `mode`, `ranking`, `system_prompt` | `RagResponse` | `ValueError`, `EmptyKnowledgeBaseError`, `ProviderUnavailableError` | Recupera contexto relevante, retorna citas exactas (`SourceCitation`) y opera sin LLM externo vía `ExtractiveFallbackLLMProvider`. |
 | **RF-04** | `compile_bundle()` | `name`, `query`/`document_ids`, `max_tokens`, `export_format` | `ContextBundle` | `ValueError`, `TokenBudgetExceededError`, `UnknownExportFormatError` | Respeta `estimated_tokens <= max_tokens`, reporta incluidos/omitidos y exporta en `markdown`, `json`, `xml` o formato custom. |
-| **RF-05** | `register_*()` / `ContextForgeBuilder` | Subclases de `contextforge.contracts` | `ContextForge` | `TypeError` / `ValueError` | Permite registrar estrategias, reglas, exportadores, observadores, almacenes y LLMs sin editar `src/contextforge/`. |
+| **RF-05** | `register_*()` / `ContextForgeBuilder` | Subclases de `contextforge.contracts` | `ContextForge` | `TypeError` / `ValueError` | Permite registrar estrategias, reglas, exportadores, observadores, almacenes y LLMs sin editar `src/shared/contextforge/`. |
 
 ### Cómo extender el componente (sin modificar su código)
 
@@ -154,7 +154,7 @@ engine = ContextForgeBuilder().with_exporter(YamlBundleExporter()).build()
 | Característica | Enfoque en ContextForge | Verificación |
 | :--- | :--- | :--- |
 | **Reusabilidad** | Paquete Python independiente (`dependencies = []`, Python `>= 3.11`). | `pip install -e .` + `examples/agent_knowledge_cli.py` |
-| **Modularidad** | Frontera estricta `__all__` (`src/contextforge/`) separada de `src/contextforge/_internal/`. | Pruebas de frontera pública y módulos enfocados |
+| **Modularidad** | Frontera estricta `__all__` (`src/shared/contextforge/`) separada de `src/shared/contextforge/_internal/`. | Pruebas de frontera pública y módulos enfocados |
 | **Capacidad de prueba** | Stores, LLM y observadores inyectables mediante contratos ABC (DIP). | `pytest` con fakes/stubs y **96% de cobertura** |
 | **Facilidad de modificación** | Puntos de extensión abiertos (OCP) sin editar el núcleo. | Pruebas de extensión externa + `mypy --strict` |
 
@@ -184,8 +184,8 @@ Para evitar sobreingeniería, el diseño del componente se apoya en **3 patrones
 
 | Categoría | Patrón GoF | Evidencia en Código | Beneficio Técnico | Costo de Implementación |
 | :--- | :--- | :--- | :--- | :--- |
-| **Creacional** | **Builder** | `ContextForgeBuilder` (`src/contextforge/builder.py`) | Permite ensamblar configuración, almacenes, LLM y extensiones de forma legible sin constructores telescópicos. | Agrega una clase constructora y mantiene sincronía con los parámetros de `ContextForge`. |
-| **Estructural** | **Facade** | `ContextForge` (`src/contextforge/client.py`) | Oculta la complejidad interna tras 4 operaciones públicas simples (`ingest`, `search`, `ask`, `compile_bundle`), facilitando la adopción por otros equipos. | Puede acumular responsabilidades si no delega correctamente en los módulos de `_internal/`. |
+| **Creacional** | **Builder** | `ContextForgeBuilder` (`src/shared/contextforge/builder.py`) | Permite ensamblar configuración, almacenes, LLM y extensiones de forma legible sin constructores telescópicos. | Agrega una clase constructora y mantiene sincronía con los parámetros de `ContextForge`. |
+| **Estructural** | **Facade** | `ContextForge` (`src/shared/contextforge/client.py`) | Oculta la complejidad interna tras 4 operaciones públicas simples (`ingest`, `search`, `ask`, `compile_bundle`), facilitando la adopción por otros equipos. | Puede acumular responsabilidades si no delega correctamente en los módulos de `_internal/`. |
 | **Comportamiento** | **Strategy** | `IChunkingStrategy`, `IHybridRankingStrategy`, `IBundleExporter` (`contracts.py`) | Permite intercambiar o extender algoritmos de fragmentación, fusión híbrida y exportación sin `if/elif` rígidos ni modificar el núcleo (OCP). | Incrementa la cantidad de clases pequeñas cuando un algoritmo es sencillo. |
 
 **Patrones complementarios de soporte:** de forma puntual dentro de `_internal/` también se emplean **Factory / Registry** (`StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry`) para resolver implementaciones por nombre (costo: mantener registro y errores explícitos), **Chain of Responsibility** (`DocumentRuleChain` + `IDocumentRule`) para encadenar validaciones documentales extensibles (costo: el orden de registro importa), **Decorator** (`AuditingOperationDecorator`) para medir latencia sin mezclar telemetría con negocio (costo: una capa extra en depuración) y **Observer** (`KnowledgeEventBus` + `IKnowledgeObserver`) para desacoplar eventos del ciclo de vida (costo: observadores lentos afectan la llamada síncrona).
@@ -213,7 +213,7 @@ Para evitar sobreingeniería, el diseño del componente se apoya en **3 patrones
 pytest tests/unit/test_contextforge_component.py --cov=contextforge --cov-report=term-missing
 
 # Verificación de tipado estricto (0 errores)
-python -m mypy --strict src/contextforge
+python -m mypy --strict src/shared/contextforge
 
 # Empaquetar distribución wheel / sdist en dist/
 pip install build
@@ -316,11 +316,14 @@ python scripts/generate_architecture_drawio.py                               # d
 ├── CHANGELOG.md                           # Historial de versiones (v1.0.0)
 ├── Context.md                             # Contexto integral AS-IS del ecosistema
 ├── Dockerfile / docker-compose.yml        # Despliegue self-hosted opcional
-├── src/
-│   ├── contextforge/                      # COMPONENTE REUTILIZABLE (API Pública __all__)
-│   │   ├── __init__.py, client.py, builder.py, contracts.py, models.py, exceptions.py
-│   │   └── _internal/                     # Implementación privada encapsulada
-│   ├── domain/ · application/ · infrastructure/ · presentation/  # Plataforma web/API opcional
+├── src/                                   # CLEAN ARCHITECTURE (4 capas + shared)
+│   ├── domain/                            # Capa 1: Dominio puro (base de conocimiento, agentes, bundles, RAG, usuarios)
+│   ├── application/                       # Capa 2: Casos de uso CQRS (depende únicamente de domain)
+│   ├── infrastructure/                    # Capa 3: Persistencia SQLite/Postgres, Blob, Multi-LLM, Seguridad, DI
+│   ├── presentation/                      # Capa 4: API REST /api/v1, Gateway OpenAI /v1, MCP /mcp y Screaming Web (web/features/)
+│   ├── shared/
+│   │   └── contextforge/                  # Librería Python autocontenida reutilizable (API Pública __all__ + _internal/)
+│   └── main.py                            # Entrypoint FastAPI
 ├── examples/agent_knowledge_cli.py        # App de consola usando solo la API pública
 ├── tests/unit/test_contextforge_component.py  # Pruebas unitarias + dobles (96% cobertura)
 └── docs/

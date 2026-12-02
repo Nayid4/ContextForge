@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from domain.rag.chat_message_entity import ChatMessageEntity
-from domain.rag.chat_session_entity import ChatSessionEntity
+from domain.chat.chat_message_entity import ChatMessageEntity
+from domain.chat.chat_session_entity import ChatSessionEntity
 
 
 class IChatRepositoryPort(Protocol):

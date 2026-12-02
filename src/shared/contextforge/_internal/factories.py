@@ -1,7 +1,15 @@
-"""GoF Creational Factories for Chunking, Ranking, and Retrieval orchestration."""
+"""Registry factories for Chunking, Ranking, and polymorphic Retrieval modes."""
 
 from __future__ import annotations
 
+from typing import Callable
+
+from contextforge._internal.constants import (
+    DEFAULT_CHUNK_OVERLAP_CHARS,
+    DEFAULT_MAX_CHUNK_CHARS,
+    HYBRID_CANDIDATE_FACTOR,
+    MIN_HYBRID_CANDIDATES,
+)
 from contextforge._internal.strategies import (
     HeadingAwareChunkingStrategy,
     ReciprocalRankFusionStrategy,
@@ -17,11 +25,17 @@ from contextforge.contracts import (
 from contextforge.exceptions import UnknownStrategyError
 from contextforge.models import SearchHit
 
+RetrievalHandler = Callable[[str, int, str], list[SearchHit]]
+
 
 class StrategyFactory:
     """Registry Factory for creating/resolving chunking and hybrid ranking strategies."""
 
-    def __init__(self, max_chunk_chars: int = 800, chunk_overlap_chars: int = 120) -> None:
+    def __init__(
+        self,
+        max_chunk_chars: int = DEFAULT_MAX_CHUNK_CHARS,
+        chunk_overlap_chars: int = DEFAULT_CHUNK_OVERLAP_CHARS,
+    ) -> None:
         self._chunkers: dict[str, IChunkingStrategy] = {}
         self._rankers: dict[str, IHybridRankingStrategy] = {}
 
@@ -62,9 +76,7 @@ class StrategyFactory:
 
 
 class RetrieverFactory:
-    """Creates retrieval execution flows for ``lexical``, ``vector``, and ``hybrid`` modes."""
-
-    VALID_MODES = ("lexical", "vector", "hybrid")
+    """Polymorphic dispatch registry for ``lexical``, ``vector``, and ``hybrid`` retrieval modes."""
 
     def __init__(
         self,
@@ -75,6 +87,24 @@ class RetrieverFactory:
         self._lexical = lexical_store
         self._vector = vector_store
         self._strategies = strategy_factory
+        self._modes: dict[str, RetrievalHandler] = {
+            "lexical": self._retrieve_lexical,
+            "vector": self._retrieve_vector,
+            "hybrid": self._retrieve_hybrid,
+        }
+
+    def _retrieve_lexical(self, query: str, top_k: int, _ranking_strategy: str) -> list[SearchHit]:
+        return self._lexical.search(query, top_k=top_k)
+
+    def _retrieve_vector(self, query: str, top_k: int, _ranking_strategy: str) -> list[SearchHit]:
+        return self._vector.search(query, top_k=top_k)
+
+    def _retrieve_hybrid(self, query: str, top_k: int, ranking_strategy: str) -> list[SearchHit]:
+        candidate_k = max(top_k * HYBRID_CANDIDATE_FACTOR, MIN_HYBRID_CANDIDATES)
+        lex_hits = self._lexical.search(query, top_k=candidate_k)
+        vec_hits = self._vector.search(query, top_k=candidate_k)
+        ranker = self._strategies.get_ranker(ranking_strategy)
+        return ranker.fuse(lex_hits, vec_hits, top_k=top_k)
 
     def retrieve(
         self,
@@ -84,17 +114,7 @@ class RetrieverFactory:
         mode: str,
         ranking_strategy: str,
     ) -> list[SearchHit]:
-        normalized = mode.strip().lower()
-        if normalized not in self.VALID_MODES:
+        handler = self._modes.get(mode.strip().lower())
+        if handler is None:
             raise UnknownStrategyError(mode, kind="retrieval mode")
-
-        if normalized == "lexical":
-            return self._lexical.search(query, top_k=top_k)
-        if normalized == "vector":
-            return self._vector.search(query, top_k=top_k)
-
-        candidate_k = max(top_k * 2, 10)
-        lex_hits = self._lexical.search(query, top_k=candidate_k)
-        vec_hits = self._vector.search(query, top_k=candidate_k)
-        ranker = self._strategies.get_ranker(ranking_strategy)
-        return ranker.fuse(lex_hits, vec_hits, top_k=top_k)
+        return handler(query, top_k, ranking_strategy)

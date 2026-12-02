@@ -3,35 +3,52 @@
 from __future__ import annotations
 
 from pathlib import Path
-import time
 from typing import Callable, Sequence, TypeVar
 
-from contextforge._internal.decorators import AuditRecord, AuditingOperationDecorator, OperationExecutor
-from contextforge._internal.events import ExtractiveFallbackLLMProvider, KnowledgeEventBus
-from contextforge._internal.exporters import BundleExporterRegistry
-from contextforge._internal.factories import RetrieverFactory, StrategyFactory
-from contextforge._internal.pipelines import execute_bundle_pipeline, execute_rag_pipeline
-from contextforge._internal.rules import (
-    DocumentRuleChain, MaxDocumentSizeRule, NonEmptyContentRule, TitleRequiredRule,
+from contextforge._internal.constants import (
+    COLLECTION_OVERSAMPLE_FACTOR,
+    DEFAULT_BUNDLE_MAX_TOKENS,
+    EVENT_BUNDLE_COMPILED,
+    EVENT_INGESTED,
+    EVENT_RAG_ANSWERED,
+    EVENT_SEARCHED,
+    LATENCY_PRECISION,
+    MIN_BUNDLE_TOKENS,
 )
-from contextforge._internal.stores import InMemoryLexicalStore, InMemoryVectorStore, parse_markdown_file
+from contextforge._internal.decorators import AuditRecord, AuditingOperationDecorator, OperationExecutor
+from contextforge._internal.defaults import create_runtime_collaborators
+from contextforge._internal.pipelines import execute_bundle_pipeline, execute_rag_pipeline
 from contextforge.contracts import (
-    IBundleExporter, IChunkingStrategy, IDocumentRule, IHybridRankingStrategy,
-    IKnowledgeObserver, ILexicalStore, ILLMProvider, IVectorStore,
+    IBundleExporter,
+    IChunkingStrategy,
+    IClock,
+    IDocumentLoader,
+    IDocumentRule,
+    IHybridRankingStrategy,
+    IKnowledgeObserver,
+    ILexicalStore,
+    ILLMProvider,
+    IVectorStore,
 )
 from contextforge.exceptions import EmptyKnowledgeBaseError, TokenBudgetExceededError
 from contextforge.models import (
-    ContextBundle, ContextForgeConfig, IngestionReport, KnowledgeDocument, RagResponse, SearchHit,
+    ContextBundle,
+    ContextForgeConfig,
+    IngestionReport,
+    KnowledgeDocument,
+    RagResponse,
+    SearchHit,
 )
 
 TRes = TypeVar("TRes")
 
 
 class ContextForge:
-    """Primary public Facade for local knowledge ingestion, hybrid search, RAG Q&A, and Context Bundles.
+    """Primary public Facade (GoF Structural) for knowledge ingestion, hybrid search, RAG, and bundles.
 
-    All collaborators (stores, LLM provider, chunkers, rankers, exporters, rules, observers)
-    are replaceable via constructor injection, :class:`ContextForgeBuilder`, or ``register_*`` hooks.
+    All collaborators (stores, LLM provider, document loader, clock, chunkers, rankers,
+    exporters, rules, observers) are replaceable via constructor injection,
+    :class:`ContextForgeBuilder`, or ``register_*`` hooks without modifying library code.
     """
 
     def __init__(
@@ -41,32 +58,41 @@ class ContextForge:
         lexical_store: ILexicalStore | None = None,
         vector_store: IVectorStore | None = None,
         llm_provider: ILLMProvider | None = None,
+        document_loader: IDocumentLoader | None = None,
+        clock: IClock | None = None,
         rules: Sequence[IDocumentRule] | None = None,
     ) -> None:
-        self._config = config or ContextForgeConfig()
-        self._lexical: ILexicalStore = lexical_store or InMemoryLexicalStore()
-        self._vector: IVectorStore = vector_store or InMemoryVectorStore()
-        self._llm: ILLMProvider = llm_provider or ExtractiveFallbackLLMProvider()
-        self._strategies = StrategyFactory(
-            max_chunk_chars=self._config.max_chunk_chars,
-            chunk_overlap_chars=self._config.chunk_overlap_chars,
+        runtime = create_runtime_collaborators(
+            config=config,
+            lexical_store=lexical_store,
+            vector_store=vector_store,
+            llm_provider=llm_provider,
+            document_loader=document_loader,
+            clock=clock,
+            rules=rules,
         )
-        self._retriever = RetrieverFactory(self._lexical, self._vector, self._strategies)
-        self._exporters = BundleExporterRegistry()
-        self._events = KnowledgeEventBus()
+        self._config = runtime.config
+        self._lexical = runtime.lexical
+        self._vector = runtime.vector
+        self._llm = runtime.llm
+        self._loader = runtime.loader
+        self._clock = runtime.clock
+        self._strategies = runtime.strategies
+        self._retriever = runtime.retriever
+        self._exporters = runtime.exporters
+        self._events = runtime.events
+        self._rule_chain = runtime.rule_chain
         self._audit_records: list[AuditRecord] = []
         self._documents: dict[str, KnowledgeDocument] = {}
 
-        default_rules: list[IDocumentRule] = (
-            list(rules)
-            if rules is not None
-            else [TitleRequiredRule(), NonEmptyContentRule(), MaxDocumentSizeRule(self._config.max_document_chars)]
-        )
-        self._rule_chain = DocumentRuleChain(default_rules)
-
     def _run_audited(self, operation: str, fn: Callable[[], TRes]) -> TRes:
         executor: OperationExecutor[TRes] = OperationExecutor(operation, fn)
-        decorated = AuditingOperationDecorator(executor, self._audit_records, enabled=self._config.enable_audit_trail)
+        decorated = AuditingOperationDecorator(
+            executor,
+            self._audit_records,
+            enabled=self._config.enable_audit_trail,
+            clock=self._clock,
+        )
         return decorated.execute()
 
     # ── Extension Registration Hooks (OCP) ────────────────────────────────────
@@ -142,7 +168,7 @@ class ContextForge:
         """Validate, chunk, and index documents into lexical and vector stores."""
 
         def _op() -> IngestionReport:
-            started = time.perf_counter()
+            started = self._clock.perf_counter()
             strategy_name = chunking_strategy or self._config.default_chunking_strategy
             chunker = self._strategies.get_chunker(strategy_name)
             total_chunks = 0
@@ -157,7 +183,7 @@ class ContextForge:
                 total_chunks += len(chunks)
                 doc_ids.append(doc.doc_id)
 
-            elapsed = round((time.perf_counter() - started) * 1000.0, 2)
+            elapsed = round((self._clock.perf_counter() - started) * 1000.0, LATENCY_PRECISION)
             report = IngestionReport(
                 documents_indexed=len(doc_ids),
                 chunks_created=total_chunks,
@@ -166,7 +192,7 @@ class ContextForge:
                 latency_ms=elapsed,
             )
             self._events.publish(
-                "knowledge.ingested",
+                EVENT_INGESTED,
                 {"documents_indexed": report.documents_indexed, "chunks_created": report.chunks_created},
             )
             return report
@@ -180,21 +206,23 @@ class ContextForge:
         pattern: str = "*.md",
         chunking_strategy: str | None = None,
     ) -> IngestionReport:
-        """Recursively parse Markdown files from ``directory`` and index them."""
-        root = Path(directory).resolve()
-        if not root.exists() or not root.is_dir():
-            raise FileNotFoundError(f"Knowledge directory not found: {root}")
-        docs = [parse_markdown_file(p, root) for p in sorted(root.rglob(pattern)) if p.is_file()]
+        """Load documents from ``directory`` via the injected :class:`IDocumentLoader` and index them."""
+        docs = self._loader.load_directory(Path(directory), pattern=pattern)
         return self.ingest(docs, chunking_strategy=chunking_strategy)
 
     def _retrieve(
-        self, query: str, *, top_k: int, mode: str | None = None, ranking: str | None = None, collection: str | None = None
+        self,
+        query: str,
+        *,
+        top_k: int,
+        mode: str | None = None,
+        ranking: str | None = None,
+        collection: str | None = None,
     ) -> tuple[list[SearchHit], str, str]:
         use_mode = mode or self._config.default_retrieval_mode
         use_ranking = ranking or self._config.default_ranking_strategy
-        hits = self._retriever.retrieve(
-            query.strip(), top_k=top_k * 2 if collection else top_k, mode=use_mode, ranking_strategy=use_ranking
-        )
+        fetch_k = top_k * COLLECTION_OVERSAMPLE_FACTOR if collection else top_k
+        hits = self._retriever.retrieve(query.strip(), top_k=fetch_k, mode=use_mode, ranking_strategy=use_ranking)
         if collection:
             target = collection.strip().lower()
             hits = [h for h in hits if h.collection.lower() == target][:top_k]
@@ -219,7 +247,7 @@ class ContextForge:
 
         def _op() -> list[SearchHit]:
             hits, use_mode, _ = self._retrieve(query, top_k=top_k, mode=mode, ranking=ranking, collection=collection)
-            self._events.publish("knowledge.searched", {"query": query.strip(), "mode": use_mode, "hits": len(hits)})
+            self._events.publish(EVENT_SEARCHED, {"query": query.strip(), "mode": use_mode, "hits": len(hits)})
             return hits
 
         return self._run_audited("search", _op)
@@ -250,9 +278,10 @@ class ContextForge:
                 retrieval_mode=use_mode,
                 ranking_strategy=use_ranking,
                 system_prompt=system_prompt,
+                clock=self._clock,
             )
             self._events.publish(
-                "knowledge.rag_answered",
+                EVENT_RAG_ANSWERED,
                 {"provider": self._llm.provider_name, "citations": len(response.citations)},
             )
             return response
@@ -267,14 +296,16 @@ class ContextForge:
         *,
         query: str | None = None,
         document_ids: Sequence[str] | None = None,
-        max_tokens: int = 4000,
+        max_tokens: int = DEFAULT_BUNDLE_MAX_TOKENS,
         export_format: str | None = None,
     ) -> ContextBundle:
         """Compile a token-budgeted Context Bundle for AI agents in a pluggable format."""
         if not name or not name.strip():
             raise ValueError("Bundle name cannot be empty.")
-        if max_tokens < 50:
-            raise TokenBudgetExceededError(f"max_tokens must be >= 50 (received {max_tokens}).")
+        if max_tokens < MIN_BUNDLE_TOKENS:
+            raise TokenBudgetExceededError(
+                f"max_tokens must be >= {MIN_BUNDLE_TOKENS} (received {max_tokens})."
+            )
         if not self._documents:
             raise EmptyKnowledgeBaseError()
 
@@ -288,9 +319,10 @@ class ContextForge:
                 query=query,
                 document_ids=document_ids,
                 search_fn=lambda q, k: self._retrieve(q, top_k=k)[0],
+                clock=self._clock,
             )
             self._events.publish(
-                "knowledge.bundle_compiled",
+                EVENT_BUNDLE_COMPILED,
                 {"bundle_id": bundle.bundle_id, "format": bundle.export_format, "tokens": bundle.estimated_tokens},
             )
             return bundle

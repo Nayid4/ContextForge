@@ -8,6 +8,7 @@ contracts and registering or injecting them via :class:`ContextForge` or
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Sequence
 
 from contextforge.models import (
@@ -132,3 +133,23 @@ class IKnowledgeObserver(ABC):
     @abstractmethod
     def on_event(self, event: KnowledgeEvent) -> None:
         """Handle an emitted :class:`KnowledgeEvent` (e.g. logging, telemetry, WebSocket)."""
+
+
+class IDocumentLoader(ABC):
+    """Replaceable port for loading :class:`KnowledgeDocument` items from a source directory (DIP)."""
+
+    @abstractmethod
+    def load_directory(self, directory: Path, *, pattern: str = "*.md") -> list[KnowledgeDocument]:
+        """Read and parse documents matching ``pattern`` under ``directory``."""
+
+
+class IClock(ABC):
+    """Replaceable time provider eliminating hidden wall-clock dependencies in tests (DIP)."""
+
+    @abstractmethod
+    def now_iso(self) -> str:
+        """Return current UTC timestamp in ISO-8601 format."""
+
+    @abstractmethod
+    def perf_counter(self) -> float:
+        """Return monotonic high-resolution timer value in seconds."""

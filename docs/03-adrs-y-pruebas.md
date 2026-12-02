@@ -4,7 +4,7 @@
 
 ### ADR-001: Separación Estricta entre API Pública (`contextforge`) e Implementación Privada (`_internal`)
 - **Contexto**: Los consumidores y equipos pares (Parte II) deben reutilizar y extender el componente sin depender de detalles internos susceptibles de cambiar.
-- **Decisión**: Exponer únicamente `ContextForge`, `ContextForgeBuilder`, DTOs inmutables (`models.py`), contratos (`contracts.py`) y excepciones (`exceptions.py`) mediante `__all__` en `src/contextforge/__init__.py`. Toda implementación concreta reside en `src/contextforge/_internal/`.
+- **Decisión**: Exponer únicamente `ContextForge`, `ContextForgeBuilder`, DTOs inmutables (`models.py`), contratos (`contracts.py`) y excepciones (`exceptions.py`) mediante `__all__` en `src/shared/contextforge/__init__.py`. Toda implementación concreta reside en `src/shared/contextforge/_internal/`.
 - **Alternativas consideradas**: Exponer todos los módulos del proyecto FastAPI directamente; descartado por alto acoplamiento y fuga de dependencias web/ORM.
 - **Consecuencias**: Contratos estables y superficie de aprendizaje pequeña; obliga a mantener sincronizado `__all__` cuando se incorporan nuevos contratos públicos.
 
@@ -67,7 +67,7 @@ pytest tests/unit/test_contextforge_component.py --cov=contextforge --cov-report
 ### 2.4 Ejecutar verificación de tipado estricto (`mypy --strict`)
 
 ```bash
-python -m mypy --strict src/contextforge
+python -m mypy --strict src/shared/contextforge
 ```
 
 ### 2.5 Empaquetar distribución (wheel / sdist)

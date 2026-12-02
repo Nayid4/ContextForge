@@ -115,3 +115,38 @@ class AgentEntity:
     @property
     def includes_drafts(self) -> bool:
         return any(s in {"draft", "in_review"} for s in self.allowed_statuses)
+
+    @property
+    def is_public(self) -> bool:
+        return self.visibility == "public"
+
+    def allows_document(
+        self,
+        *,
+        module_name: str = "",
+        tags: tuple[str, ...] = (),
+        status: str = "published",
+    ) -> bool:
+        norm_status = (status or "published").strip().lower()
+        if self.is_public and norm_status != "published":
+            return False
+        if self.allowed_statuses and norm_status not in self.allowed_statuses:
+            return False
+        if self.allowed_modules and (module_name or "general") not in self.allowed_modules:
+            return False
+        if self.allowed_tags and not any(t in self.allowed_tags for t in tags):
+            return False
+        return True
+
+    def bump_version(self) -> int:
+        self.current_version += 1
+        self.updated_at = datetime.now(timezone.utc)
+        return self.current_version
+
+    def deactivate(self) -> None:
+        self.is_active = False
+        self.updated_at = datetime.now(timezone.utc)
+
+    def activate(self) -> None:
+        self.is_active = True
+        self.updated_at = datetime.now(timezone.utc)

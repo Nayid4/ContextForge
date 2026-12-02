@@ -1,7 +1,8 @@
-"""Built-in GoF Chain of Responsibility rules for document ingestion governance."""
+"""Built-in Chain of Responsibility rules for document ingestion governance."""
 
 from __future__ import annotations
 
+from contextforge._internal.constants import DEFAULT_MAX_DOCUMENT_CHARS, MIN_DOCUMENT_MAX_CHARS
 from contextforge.contracts import IDocumentRule
 from contextforge.exceptions import DocumentValidationError
 from contextforge.models import KnowledgeDocument
@@ -42,8 +43,8 @@ class NonEmptyContentRule(IDocumentRule):
 class MaxDocumentSizeRule(IDocumentRule):
     """Guards against oversized payloads exceeding configured character limits."""
 
-    def __init__(self, max_chars: int = 250_000) -> None:
-        self._max_chars = max(100, max_chars)
+    def __init__(self, max_chars: int = DEFAULT_MAX_DOCUMENT_CHARS) -> None:
+        self._max_chars = max(MIN_DOCUMENT_MAX_CHARS, max_chars)
 
     @property
     def rule_name(self) -> str:

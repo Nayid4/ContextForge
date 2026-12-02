@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from domain.rag.answer_feedback_entity import AnswerFeedbackEntity
-from domain.rag.knowledge_gap_entity import KnowledgeGapEntity
+from domain.chat.answer_feedback_entity import AnswerFeedbackEntity
+from domain.chat.knowledge_gap_entity import KnowledgeGapEntity
 
 
 class IFeedbackAndGapRepositoryPort(Protocol):

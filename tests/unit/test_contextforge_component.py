@@ -19,6 +19,8 @@ from contextforge import (
     EmptyKnowledgeBaseError,
     IBundleExporter,
     IChunkingStrategy,
+    IClock,
+    IDocumentLoader,
     IDocumentRule,
     IHybridRankingStrategy,
     IKnowledgeObserver,
@@ -383,3 +385,78 @@ def test_mock_llm_provider_and_exact_one_to_one_audit_events() -> None:
         "ask",
         "compile_bundle",
     ]
+
+
+class _FakeClock(IClock):
+    def __init__(self, iso_time: str = "2026-12-01T12:00:00+00:00", step_sec: float = 0.01) -> None:
+        self._iso = iso_time
+        self._step = step_sec
+        self._ticks = 0.0
+
+    def now_iso(self) -> str:
+        return self._iso
+
+    def perf_counter(self) -> float:
+        current = self._ticks
+        self._ticks += self._step
+        return current
+
+
+class _FakeDocumentLoader(IDocumentLoader):
+    def __init__(self, docs: list[KnowledgeDocument]) -> None:
+        self._docs = docs
+        self.requested_patterns: list[str] = []
+
+    def load_directory(self, directory: Path, *, pattern: str = "*.md") -> list[KnowledgeDocument]:
+        self.requested_patterns.append(pattern)
+        return list(self._docs)
+
+
+def test_deterministic_clock_and_fake_document_loader_dip_seams() -> None:
+    fake_clock = _FakeClock(iso_time="2026-12-02T10:00:00+00:00", step_sec=0.005)
+    fake_loader = _FakeDocumentLoader(_sample_docs())
+    spy = _SpyObserver()
+
+    engine = (
+        ContextForgeBuilder()
+        .with_clock(fake_clock)
+        .with_document_loader(fake_loader)
+        .with_observer(spy)
+        .build()
+    )
+
+    report = engine.ingest_directory("/virtual/non-existent/path", pattern="*.markdown")
+    assert report.documents_indexed == 2
+    assert report.latency_ms == 5.0
+    assert fake_loader.requested_patterns == ["*.markdown"]
+
+    bundle = engine.compile_bundle("Deterministic Bundle", max_tokens=500)
+    assert bundle.created_at == "2026-12-02T10:00:00+00:00"
+    assert all(ev.occurred_at == "2026-12-02T10:00:00+00:00" for ev in spy.events)
+    assert all(rec["timestamp"] == "2026-12-02T10:00:00+00:00" for rec in engine.audit_trail)
+
+
+def test_liskov_substitution_across_builtin_and_custom_strategies() -> None:
+    docs = _sample_docs()
+    engine = (
+        ContextForgeBuilder()
+        .with_chunking_strategy(_SingleParagraphChunker())
+        .with_ranking_strategy(_FixedBoostRanker())
+        .with_exporter(_CsvBundleExporter())
+        .build()
+    )
+
+    for chunker_name in engine.available_chunkers:
+        rep = engine.ingest(docs, chunking_strategy=chunker_name)
+        assert rep.documents_indexed == len(docs)
+        assert rep.chunks_created >= len(docs)
+
+    for ranker_name in engine.available_rankers:
+        hits = engine.search("webhooks", top_k=2, mode="hybrid", ranking=ranker_name)
+        assert len(hits) <= 2
+        assert all(isinstance(h, SearchHit) for h in hits)
+
+    for fmt in engine.available_export_formats:
+        bnd = engine.compile_bundle("LSP Pack", max_tokens=500, export_format=fmt)
+        assert bnd.export_format == fmt
+        assert bnd.content.strip() != ""

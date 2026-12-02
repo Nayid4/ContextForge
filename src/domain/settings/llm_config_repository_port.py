@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from domain.users.llm_provider_config_entity import LlmProviderConfigEntity
+from domain.settings.llm_provider_config_entity import LlmProviderConfigEntity
 
 
 class ILlmConfigRepositoryPort(Protocol):

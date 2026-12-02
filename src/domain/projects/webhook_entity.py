@@ -16,3 +16,12 @@ class WebhookEntity:
     secret_encrypted: str = ""
     is_active: bool = True
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def subscribes_to(self, event_name: str) -> bool:
+        if not self.is_active:
+            return False
+        return "*" in self.events or event_name in self.events
+
+    @property
+    def has_signing_secret(self) -> bool:
+        return bool(self.secret or self.secret_encrypted)

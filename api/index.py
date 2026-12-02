@@ -10,8 +10,9 @@ from pathlib import Path
 import sys
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
+for _p in (str(_SRC), str(_SRC / "shared")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from main import app  # noqa: E402  (sys.path must be prepared first)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from domain.users.system_settings_entity import SystemSettingsEntity
+from domain.settings.system_settings_entity import SystemSettingsEntity
 
 
 class ISettingsRepositoryPort(Protocol):

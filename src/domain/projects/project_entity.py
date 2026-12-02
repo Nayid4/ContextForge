@@ -73,3 +73,29 @@ class ProjectEntity(AggregateRoot):
         )
         proj.record_event(ProjectCreatedEvent(project_slug=proj.slug, path=proj.path, sovereign_only=sovereign_only))
         return ErrorOr.ok(proj)
+
+    def activate(self) -> None:
+        self.is_active = True
+        self.updated_at = datetime.now(timezone.utc)
+
+    def deactivate(self) -> None:
+        self.is_active = False
+        self.updated_at = datetime.now(timezone.utc)
+
+    def update_policy(
+        self,
+        *,
+        sovereign_only: bool | None = None,
+        max_quota_mb: int | None = None,
+    ) -> ErrorOr[None]:
+        if max_quota_mb is not None:
+            if max_quota_mb < 10:
+                return ErrorOr.fail(DomainError.validation("invalid_quota", "La cuota mínima del proyecto es 10 MB."))
+            self.max_quota_mb = max_quota_mb
+        if sovereign_only is not None:
+            self.sovereign_only = sovereign_only
+        self.updated_at = datetime.now(timezone.utc)
+        return ErrorOr.ok(None)
+
+    def is_owned_by(self, user_id: str) -> bool:
+        return bool(self.owner_id and user_id and self.owner_id == user_id)
