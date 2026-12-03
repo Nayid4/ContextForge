@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
 
@@ -18,3 +18,10 @@ class SystemSettingsEntity:
     enable_dlp_redaction: bool = True
     enable_extractive_fallback: bool = True
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def with_active_llm_model(self, model: str) -> SystemSettingsEntity:
+        return replace(
+            self,
+            active_llm_model=(model or self.active_llm_model).strip() or self.active_llm_model,
+            updated_at=datetime.now(timezone.utc),
+        )

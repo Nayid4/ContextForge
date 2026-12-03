@@ -73,3 +73,7 @@ def test_agent_thread_attachment_user_and_gap_rich_behaviors() -> None:
 
     gap = KnowledgeGapEntity("g1", "core", "arch", "¿Cómo desplegar?", "deploy", occurrences=4, status="open")
     assert gap.is_open is True and gap.is_resolved is False and gap.is_recurring(3) is True
+
+    settings = SystemSettingsEntity()
+    updated = settings.with_active_llm_model("gemini-2.5-flash")
+    assert updated.active_llm_model == "gemini-2.5-flash" and settings.active_llm_model == "llama3.1:8b"

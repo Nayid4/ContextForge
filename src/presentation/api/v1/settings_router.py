@@ -103,8 +103,8 @@ async def activate_llm_provider(
     if res is None:
         return {"status": "error", "detail": f"Proveedor '{payload.provider}' no encontrado."}
     st = await c.settings_repo.get_settings()
-    st.active_llm_model = res.default_model or st.active_llm_model
-    await c.settings_repo.save_settings(st)
+    updated_st = st.with_active_llm_model(res.default_model)
+    await c.settings_repo.save_settings(updated_st)
     return {"status": "success", "message": f"Motor '{res.name}' activado.", "provider": res.provider, "model": res.default_model}
 
 
