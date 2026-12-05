@@ -159,6 +159,15 @@
             <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold {% if doc.status.value == 'published' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20{% elif doc.status.value == 'draft' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20{% elif doc.status.value == 'in_review' %}bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20{% else %}bg-slate-200 dark:bg-slate-800 text-slate-500{% endif %}">
               {{ doc.status.value | editorial_status_label }} · v{{ doc.current_version }}
             </span>
+            {% if doc.published_version %}
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20" title="{% if doc.current_version > doc.published_version %}Versión v{{ doc.published_version }} indexada para IA; hay un borrador v{{ doc.current_version }} en curso{% else %}Versión v{{ doc.published_version }} indexada y disponible para la IA{% endif %}">
+              IA: v{{ doc.published_version }}{% if doc.current_version > doc.published_version %} (+borrador){% endif %}
+            </span>
+            {% else %}
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[var(--surface-soft)] text-[var(--text-muted)] border border-[var(--border)]" title="Aún no publicado; los agentes públicos no ven este documento">
+              Sin publicar
+            </span>
+            {% endif %}
           </div>
           <span class="font-mono text-slate-400 dark:text-slate-500 text-[11px] truncate max-w-[125px]" title="{{ doc.path }}">
             {{ doc.path.split('/')[-1] }}

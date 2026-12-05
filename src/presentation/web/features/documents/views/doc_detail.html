@@ -57,13 +57,42 @@
 
       <a
         href="/books/editor?path={{ doc.path }}&project={{ doc.project_slug }}"
-        class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm shadow-emerald-600/25 transition cursor-pointer"
+        class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs transition cursor-pointer"
         title="Abrir en el editor"
       >
-        <i class="fa-solid fa-pen-to-square text-[11px]"></i>
-        <span>Editar</span>
+        <i class="fa-solid fa-pen-to-square text-[11px] text-[var(--accent)]"></i>
+        <span>Editar documento</span>
       </a>
     </div>
+  </div>
+
+  <!-- Editorial & AI Indexing Availability Strip (F9: published_version vs current_version) -->
+  {% set pub_v = doc.published_version %}
+  <div
+    role="status"
+    class="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3 {% if pub_v and doc.current_version > pub_v %}border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200{% elif pub_v or doc.status.value == 'published' %}border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200{% else %}border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]{% endif %}"
+  >
+    <div class="flex items-center gap-2">
+      {% if pub_v and doc.current_version > pub_v %}
+        <i class="fa-solid fa-code-branch text-amber-500"></i>
+        <span><strong>Disponible para la IA: versión publicada v{{ pub_v }}.</strong> Hay un borrador en curso (v{{ doc.current_version }}) que aún no ven los agentes públicos.</span>
+      {% elif pub_v or doc.status.value == 'published' %}
+        <i class="fa-solid fa-circle-check text-emerald-500"></i>
+        <span><strong>Disponible para la IA: versión publicada v{{ pub_v or doc.current_version }}.</strong> Indexado para búsqueda híbrida, chat y agentes.</span>
+      {% else %}
+        <i class="fa-solid fa-eye-slash text-[var(--text-muted)]"></i>
+        <span><strong>No disponible para agentes públicos</strong> ({{ doc.status.value | editorial_status_label }} v{{ doc.current_version }}). Publícalo para que la IA pueda citarlo.</span>
+      {% endif %}
+    </div>
+    {% if doc.status.value != 'published' %}
+    <button
+      type="button"
+      onclick="transitionDocState('published')"
+      class="px-3 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-[11px] transition cursor-pointer"
+    >
+      Publicar documento
+    </button>
+    {% endif %}
   </div>
 
   <!-- Main Layout: Article + Auto TOC Sidebar -->
@@ -87,11 +116,11 @@
           <!-- Editorial State Workflow Controls (BR-04, BR-05) -->
           <div class="flex items-center gap-1.5 text-[11px]">
             <span class="text-slate-400">Estado:</span>
-            <select onchange="transitionDocState(this.value)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
-              <option value="draft" {% if doc.status.value == 'draft' %}selected{% endif %}>draft</option>
-              <option value="in_review" {% if doc.status.value == 'in_review' %}selected{% endif %}>in_review</option>
-              <option value="published" {% if doc.status.value == 'published' %}selected{% endif %}>published</option>
-              <option value="deprecated" {% if doc.status.value == 'deprecated' %}selected{% endif %}>deprecated</option>
+            <select aria-label="Cambiar estado editorial" onchange="transitionDocState(this.value)" class="px-2 py-1 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] text-[11px] text-[var(--text-primary)] cursor-pointer">
+              <option value="draft" {% if doc.status.value == 'draft' %}selected{% endif %}>Borrador</option>
+              <option value="in_review" {% if doc.status.value == 'in_review' %}selected{% endif %}>En revisión</option>
+              <option value="published" {% if doc.status.value == 'published' %}selected{% endif %}>Publicado</option>
+              <option value="deprecated" {% if doc.status.value == 'deprecated' %}selected{% endif %}>Obsoleto</option>
             </select>
           </div>
         </div>
