@@ -12,6 +12,7 @@ from application.collaboration.commands.RateDocument import RateDocumentCommand
 from application.collaboration.commands.ResolveCommentThread import ResolveCommentThreadCommand
 from application.collaboration.queries.ListAuditLogs import ListAuditLogsQuery
 from domain.common import DomainError, DomainException, PageParams
+from domain.documents import EditorialStatus
 from domain.users import AuthPrincipal, PermissionAction, UserRole
 from infrastructure.di import DependencyContainer, get_container
 from presentation.api.dependencies import build_cqrs_context, require_permission
@@ -30,6 +31,13 @@ async def list_threads(
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.doc_repo.get_by_path(doc_path, project_slug=project)
+    if doc is not None and doc.status != EditorialStatus.PUBLISHED and principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=project).is_error:
+        raise DomainException(
+            DomainError.forbidden(
+                "draft_access_forbidden",
+                "Solo roles con permiso de escritura pueden leer comentarios de documentos no publicados (BR-05).",
+            )
+        )
     if doc is None:
         return {
             "page": page,
