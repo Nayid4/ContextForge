@@ -15,7 +15,7 @@ from domain.common import DomainError, DomainException, PageParams
 from domain.documents import EditorialStatus
 from domain.users import AuthPrincipal, PermissionAction, UserRole
 from infrastructure.di import DependencyContainer, get_container
-from presentation.api.dependencies import build_cqrs_context, require_permission
+from presentation.api.dependencies import build_cqrs_context, enforce_project_permission, require_permission
 from presentation.api.v1.schemas import CommentPayload, RatingPayload, ResolvePayload
 
 router = APIRouter(tags=["Realtime Collaboration & Immutable Audit (COL)"])
@@ -89,7 +89,7 @@ async def list_threads(
 async def post_comment(
     payload: CommentPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     t = await c.mediator.execute_or_raise(
@@ -121,11 +121,12 @@ async def delete_comment(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
-    """Only the comment's original author_id or an Admin may delete a comment."""
+    """Only the comment's original author_id or an Admin may delete a comment, within project scope."""
     comment = await c.collab_repo.get_comment(comment_id)
     if comment is None:
         raise DomainException(DomainError.not_found("comment_not_found", f"Comentario '{comment_id}' no encontrado."))
-    if principal.role != UserRole.ADMIN and comment.author_id != principal.subject_id:
+    effective = await enforce_project_permission(principal, PermissionAction.COLLABORATE, comment.project_slug, c)
+    if effective.role != UserRole.ADMIN and comment.author_id != effective.subject_id:
         raise DomainException(
             DomainError.forbidden(
                 "comment_delete_forbidden",
@@ -141,7 +142,7 @@ async def resolve_thread(
     thread_id: str,
     payload: ResolvePayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     t = await c.mediator.execute_or_raise(
@@ -155,7 +156,7 @@ async def resolve_thread(
 async def rate_document(
     payload: RatingPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COLLABORATE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     summary = await c.mediator.execute_or_raise(

@@ -84,7 +84,7 @@ async def hybrid_search(
 async def ask_rag_json(
     payload: RagAskPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.SEARCH_AND_ASK, project_slug=payload.project_slug)
@@ -111,7 +111,7 @@ async def ask_rag_json(
 async def ask_rag_sse_stream_post(
     payload: RagAskPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> StreamingResponse:
     chk = principal.can_perform(PermissionAction.SEARCH_AND_ASK, project_slug=payload.project_slug)
@@ -161,7 +161,7 @@ async def ask_rag_sse_stream_get(
 async def ask_scoped_document(
     payload: ScopedChatPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     res: dict[str, Any] = await c.mediator.execute_or_raise(
@@ -205,7 +205,7 @@ async def list_indexing_jobs(
     status: str | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project", default_project=None)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     st_enum = IndexingJobStatus(status) if status in {s.value for s in IndexingJobStatus} else None

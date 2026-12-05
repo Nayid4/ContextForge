@@ -167,7 +167,7 @@ async def create_document(
     payload: DocumentWritePayload,
     request: Request,
     response: Response,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
@@ -197,7 +197,7 @@ async def update_document(
     request: Request,
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match"),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
@@ -228,7 +228,7 @@ async def update_document(
 async def transition_editorial_state(
     payload: TransitionPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.PUBLISH_EDITORIAL)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.PUBLISH_EDITORIAL, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.mediator.execute_or_raise(
@@ -320,7 +320,7 @@ async def diff_versions(
 async def rollback_version(
     payload: RollbackPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.mediator.execute_or_raise(
@@ -342,7 +342,7 @@ async def upload_attachment(
     book_path: str = Form(...),
     project_slug: str = Form("default"),
     file: UploadFile = File(...),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     raw = await file.read()
@@ -376,7 +376,7 @@ async def create_draft_revision_from_published(
     request: Request,
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match"),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     """BR-04 & BR-03: Creates a new draft revision of a published document with optimistic concurrency and tag preservation."""
@@ -414,7 +414,7 @@ async def create_draft_revision_from_published(
 async def resolve_document_sync_conflict(
     payload: SyncResolvePayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     """Retired in 100% DB-only Markdown mode (BR-20): disk conflict resolution is permanently disabled."""

@@ -11,7 +11,7 @@ from application.bundles.queries.GetContextBundleById import GetContextBundleByI
 from domain.common import DomainException, PageParams
 from domain.users import AuthPrincipal, PermissionAction
 from infrastructure.di import DependencyContainer, get_container
-from presentation.api.dependencies import build_cqrs_context, require_permission
+from presentation.api.dependencies import build_cqrs_context, enforce_project_permission, require_permission
 from presentation.api.v1.schemas import CompileBundlePayload, ExportAgentRulesPayload
 
 router = APIRouter(prefix="/bundles", tags=["Context Bundles & Manifests (BND)"])
@@ -22,7 +22,7 @@ async def compile_bundle(
     payload: CompileBundlePayload,
     request: Request,
     response: Response,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COMPILE_BUNDLE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COMPILE_BUNDLE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.COMPILE_BUNDLE, project_slug=payload.project_slug)
@@ -59,7 +59,7 @@ async def compile_bundle(
 async def export_agent_rules(
     payload: ExportAgentRulesPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COMPILE_BUNDLE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.COMPILE_BUNDLE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     files = await c.mediator.execute_or_raise(
@@ -114,7 +114,10 @@ async def export_bundle_file(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.COMPILE_BUNDLE)),
     c: DependencyContainer = Depends(get_container),
 ) -> Response:
+    if project:
+        await enforce_project_permission(principal, PermissionAction.COMPILE_BUNDLE, project, c)
     b = await c.mediator.execute_or_raise(GetContextBundleByIdQuery(bundle_id=bundle_id, project_slug=project))
+    await enforce_project_permission(principal, PermissionAction.COMPILE_BUNDLE, b.project_slug, c)
     mime = {
         "markdown": "text/markdown; charset=utf-8",
         "cursorrules": "text/plain; charset=utf-8",

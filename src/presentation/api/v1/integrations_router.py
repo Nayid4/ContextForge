@@ -53,7 +53,7 @@ async def command_palette_hybrid_search(
 async def chat_project_alias(
     payload: RagAskPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.SEARCH_AND_ASK, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     ans = await c.mediator.execute_or_raise(

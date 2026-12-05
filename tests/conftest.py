@@ -21,6 +21,7 @@ def configure_test_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Non
     os.environ["DOCS_ROOT_PATH"] = docs_dir
     os.environ["AUTO_SEED_DATA"] = "true"
     os.environ["ALLOW_PUBLIC_CLI_AGENTS"] = "false"
+    os.environ.setdefault("RATE_LIMIT_READ_PER_MINUTE", "2000")
 
     from domain.documents import DocumentAggregate, EditorialStatus
     from infrastructure.di import get_container, reset_container

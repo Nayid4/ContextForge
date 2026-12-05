@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
+import json
 from typing import Any, Callable, Sequence
 from fastapi import Depends, Request
+
+_MAX_JSON_GUARD_BYTES = 2 * 1024 * 1024
+_MAX_FORM_GUARD_BYTES = 30 * 1024 * 1024
 
 from domain.common import DomainError, DomainException
 from domain.users import AuthPrincipal, PermissionAction, UserRole
@@ -136,39 +140,151 @@ async def get_current_user(
     return await resolve_principal_from_headers(request, container)
 
 
-def require_permission(action: PermissionAction, project_param: str | None = None) -> Callable[..., Any]:
+def _parse_content_length(request: Request) -> int | None:
+    raw_len = request.headers.get("content-length")
+    if not raw_len:
+        return None
+    try:
+        val = int(raw_len.strip())
+        return val if val >= 0 else -1
+    except ValueError:
+        return -1
+
+
+async def _extract_project_slug(request: Request, project_param: str) -> tuple[str | None, bool]:
+    """Resolves project slug from path, query, JSON body or multipart/urlencoded form with strict size caps."""
+    direct = request.path_params.get(project_param) or request.query_params.get(project_param)
+    if isinstance(direct, str) and direct.strip():
+        return direct.strip(), False
+
+    if request.method.upper() not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None, False
+
+    content_type = (request.headers.get("content-type") or "").lower()
+    declared_len = _parse_content_length(request)
+    if declared_len is not None and declared_len < 0:
+        return None, True
+
+    if "multipart/form-data" in content_type or "application/x-www-form-urlencoded" in content_type:
+        if declared_len is not None and declared_len > _MAX_FORM_GUARD_BYTES:
+            return None, True
+        try:
+            form = await request.form()
+            raw_val = form.get(project_param)
+            if raw_val is None:
+                return None, False
+            if isinstance(raw_val, str) and raw_val.strip():
+                return raw_val.strip(), False
+            return None, True
+        except Exception:
+            return None, True
+
+    if declared_len is not None and declared_len > _MAX_JSON_GUARD_BYTES:
+        return None, True
+    try:
+        raw_body = await request.body()
+    except Exception:
+        return None, True
+    if len(raw_body) > _MAX_JSON_GUARD_BYTES:
+        return None, True
+    if not raw_body.strip():
+        return None, False
+    try:
+        parsed = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, True
+    if not isinstance(parsed, dict):
+        return None, True
+    val = parsed.get(project_param)
+    if val is None:
+        return None, False
+    if isinstance(val, str) and val.strip():
+        return val.strip(), False
+    return None, True
+
+
+async def enforce_project_permission(
+    principal: AuthPrincipal,
+    action: PermissionAction,
+    project_slug: str,
+    container: DependencyContainer,
+) -> AuthPrincipal:
+    """Applies BR-12 member-role precedence and BR-10 allowed_projects scope for a resolved project_slug."""
+    effective_principal = principal
+    if project_slug and principal.role != UserRole.ADMIN and principal.auth_scheme == "jwt":
+        member_role_raw = await container.project_repo.get_member_role(project_slug, principal.subject_id)
+        if member_role_raw:
+            parsed_role = UserRole.parse(member_role_raw)
+            if not parsed_role.is_error:
+                effective_principal = AuthPrincipal(
+                    subject_id=principal.subject_id,
+                    display_name=principal.display_name,
+                    email=principal.email,
+                    role=parsed_role.value,
+                    allowed_projects=principal.allowed_projects,
+                    allowed_agents=principal.allowed_agents,
+                    token_scope=principal.token_scope,
+                    key_id=principal.key_id,
+                    auth_scheme=principal.auth_scheme,
+                    must_change_password=principal.must_change_password,
+                )
+
+    perm = effective_principal.can_perform(action, project_slug=project_slug)
+    if perm.is_error:
+        raise DomainException(perm.first_error)
+    return effective_principal
+
+
+def require_permission(
+    action: PermissionAction,
+    project_param: str | None = None,
+    *,
+    default_project: str | None = "default",
+) -> Callable[..., Any]:
     async def _guard(
         request: Request,
         principal: AuthPrincipal = Depends(get_current_user),
         container: DependencyContainer = Depends(get_container),
     ) -> AuthPrincipal:
-        project_slug: str | None = None
-        if project_param:
-            project_slug = request.path_params.get(project_param) or request.query_params.get(project_param)
+        if not project_param:
+            perm = principal.can_perform(action, project_slug=None)
+            if perm.is_error:
+                raise DomainException(perm.first_error)
+            return principal
 
-        effective_principal = principal
-        if project_slug and principal.role != UserRole.ADMIN and principal.auth_scheme == "jwt":
-            member_role_raw = await container.project_repo.get_member_role(project_slug, principal.subject_id)
-            if member_role_raw:
-                parsed_role = UserRole.parse(member_role_raw)
-                if not parsed_role.is_error:
-                    effective_principal = AuthPrincipal(
-                        subject_id=principal.subject_id,
-                        display_name=principal.display_name,
-                        email=principal.email,
-                        role=parsed_role.value,
-                        allowed_projects=principal.allowed_projects,
-                        allowed_agents=principal.allowed_agents,
-                        token_scope=principal.token_scope,
-                        key_id=principal.key_id,
-                        auth_scheme=principal.auth_scheme,
-                        must_change_password=principal.must_change_password,
+        project_slug, body_unparseable = await _extract_project_slug(request, project_param)
+        is_scoped_principal = principal.role != UserRole.ADMIN or "*" not in principal.allowed_projects
+
+        if body_unparseable:
+            if is_scoped_principal:
+                raise DomainException(
+                    DomainError.forbidden(
+                        "project_scope_undetermined",
+                        "No se pudo determinar el proyecto objetivo de la solicitud; acceso denegado (BR-10, BR-12).",
                     )
+                )
+            perm = principal.can_perform(action, project_slug=None)
+            if perm.is_error:
+                raise DomainException(perm.first_error)
+            return principal
 
-        perm = effective_principal.can_perform(action, project_slug=project_slug)
-        if perm.is_error:
-            raise DomainException(perm.first_error)
-        return effective_principal
+        if project_slug is None:
+            if default_project is not None:
+                project_slug = default_project
+            else:
+                if is_scoped_principal:
+                    raise DomainException(
+                        DomainError.forbidden(
+                            "project_scope_required",
+                            "Debes indicar explícitamente un proyecto autorizado para esta operación (BR-10, BR-12).",
+                        )
+                    )
+                perm = principal.can_perform(action, project_slug=None)
+                if perm.is_error:
+                    raise DomainException(perm.first_error)
+                return principal
+
+        return await enforce_project_permission(principal, action, project_slug, container)
 
     return _guard
 
