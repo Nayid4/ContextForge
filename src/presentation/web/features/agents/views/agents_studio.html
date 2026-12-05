@@ -3,206 +3,175 @@
 
 {% block title %}Agentes | ContextForge{% endblock %}
 {% block page_crumb %}Agentes{% endblock %}
+{% block header_cta %}{% endblock %}
 
 {% block content %}
-<div class="space-y-6" x-data="agentsStudioApp()">
+<div class="space-y-5 pb-10" x-data="agentsStudioApp()">
 
   {% call page_header(
-    'fa-solid fa-robot',
+    '',
     'Agentes',
-    'Crea, prueba, evalúa y versiona agentes por proyecto con su propio prompt, modelo de IA, filtros de documentos y API compatible con OpenAI.',
+    'Define, prueba, evalúa, versiona y conecta agentes por proyecto con su propio alcance documental y API OpenAI.',
     active_project
   ) %}
-    <button
-      type="button"
-      @click="startNewAgent()"
-      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 cursor-pointer transition"
-    >
-      <i class="fa-solid fa-plus text-[10px]"></i><span>Crear agente</span>
+    <button type="button" @click="startNewAgent()" class="cf-btn-secondary">
+      {{ icon('plus', 13) }}
+      <span>Nuevo agente</span>
+    </button>
+    <button type="button" @click="saveAgent()" :disabled="saving" class="cf-btn-primary">
+      {{ icon('save', 13) }}
+      <span x-text="saving ? 'Guardando...' : (isNew ? 'Crear agente' : 'Guardar versión')"></span>
     </button>
   {% endcall %}
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-    <!-- Left Rail: Project Agents List -->
-    <aside class="lg:col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 space-y-3 shadow-xs">
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-800 dark:text-white">Agentes (<span x-text="agents.length"></span>)</span>
-        <span class="font-mono text-[10px] text-slate-400" x-text="projectSlug"></span>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Rail: Flat Plane-Style Project Agents List -->
+    <aside class="lg:col-span-3 space-y-2">
+      <div class="flex items-center justify-between px-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <span>Agentes (<span class="cf-mono-meta" x-text="agents.length"></span>)</span>
+        <span class="cf-mono-meta" x-text="projectSlug"></span>
       </div>
-      <div class="space-y-1.5 max-h-[520px] overflow-y-auto custom-scrollbar">
+      <div class="cf-list max-h-[560px] overflow-y-auto custom-scrollbar">
         <template x-for="a in agents" :key="a.slug">
           <button
             type="button"
             @click="selectAgent(a)"
-            :class="!isNew && form.slug === a.slug ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/35 ring-1 ring-indigo-500/30' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400/50 bg-slate-50 dark:bg-slate-950/50'"
-            class="w-full text-left p-3 rounded-xl border transition cursor-pointer space-y-1"
+            :class="!isNew && form.slug === a.slug ? 'bg-[var(--surface-soft)]' : 'hover:bg-[var(--surface-soft)]/70'"
+            class="w-full text-left px-3 py-2.5 border-b border-[var(--border)] last:border-b-0 transition cursor-pointer space-y-0.5"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="a.name"></span>
-              <span class="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-800 font-mono text-[9px] text-slate-500" x-text="`v${a.current_version}`"></span>
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                <span class="cf-status-dot" :class="!isNew && form.slug === a.slug ? 'cf-status-dot--published' : 'cf-status-dot--draft'"></span>
+                <span class="text-xs font-medium text-[var(--text-primary)] truncate" x-text="a.name"></span>
+              </span>
+              <span class="cf-mono-meta text-[10px] text-[var(--text-muted)] shrink-0" x-text="`v${a.current_version}`"></span>
             </div>
-            <div class="font-mono text-[10px] text-indigo-600 dark:text-indigo-400 truncate" x-text="a.openai_model_id"></div>
-            <div class="text-[10px] text-slate-500 truncate" x-text="a.llm_provider ? `${a.llm_provider} · ${a.llm_model || 'default'}` : 'Motor global activo'"></div>
+            <div class="cf-mono-meta text-[11px] text-[var(--text-secondary)] truncate pl-3" x-text="a.openai_model_id"></div>
+            <div class="text-[10px] text-[var(--text-muted)] truncate pl-3" x-text="a.llm_provider ? `${a.llm_provider} · ${a.llm_model || 'default'}` : 'Motor global activo'"></div>
           </button>
         </template>
       </div>
     </aside>
 
-    <!-- Main Studio Workspace -->
-    <section class="lg:col-span-9 space-y-4">
-      <!-- Studio Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 gap-1">
-          <button type="button" @click="tab = 'config'" :class="tab === 'config' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-sliders mr-1.5 text-[10px]"></i>Configurar
+    <!-- Main Studio Workspace (Single Unified 1.5px Underline Tab Bar — ZERO Double Navigation) -->
+    <section class="lg:col-span-9 space-y-4 min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]">
+        <div class="cf-tabs border-b-0" role="tablist" aria-label="Flujo del agente">
+          <button type="button" role="tab" @click="tab = 'config'" :aria-selected="String(tab === 'config')" class="cf-tab">
+            <span>Definir</span>
           </button>
-          <button type="button" @click="tab = 'playground'" :disabled="isNew" :class="tab === 'playground' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 disabled:opacity-40'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-flask mr-1.5 text-[10px]"></i>Probar e Inspector
+          <button type="button" role="tab" @click="tab = 'playground'" :disabled="isNew" :aria-selected="String(tab === 'playground')" class="cf-tab disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Probar</span>
           </button>
-          <button type="button" @click="tab = 'deploy'" :disabled="isNew" :class="tab === 'deploy' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 disabled:opacity-40'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-code mr-1.5 text-[10px]"></i>Desplegar API / OpenAI
+          <button type="button" role="tab" @click="tab = 'evals'; loadEvals()" :disabled="isNew" :aria-selected="String(tab === 'evals')" class="cf-tab disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Evaluar</span>
           </button>
-          <button type="button" @click="tab = 'versions'; loadVersions()" :disabled="isNew" :class="tab === 'versions' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 disabled:opacity-40'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-clock-rotate-left mr-1.5 text-[10px]"></i>Versiones
+          <button type="button" role="tab" @click="tab = 'deploy'" :disabled="isNew" :aria-selected="String(tab === 'deploy')" class="cf-tab disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Conectar</span>
           </button>
-          <button type="button" @click="tab = 'evals'; loadEvals()" :disabled="isNew" :class="tab === 'evals' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 disabled:opacity-40'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-check-double mr-1.5 text-[10px]"></i>Evaluación
+          <button type="button" role="tab" @click="tab = 'versions'; loadVersions()" :disabled="isNew" :aria-selected="String(tab === 'versions')" class="cf-tab disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Versiones</span>
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Live Egress Chip (BR-21) -->
+        <!-- Quiet 6px Status Indicators -->
+        <div class="flex items-center gap-3 pb-2 text-[11px] text-[var(--text-muted)]">
           <span
-            :class="resolvedEgress === 'local' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-semibold"
-            :title="resolvedEgress === 'local' ? 'Los datos permanecen estrictamente en el servidor local (BR-21)' : 'Este motor envía fragmentos de documentos hacia servidores externos en la nube (DLP activo)'"
+            class="cf-status text-[11px]"
+            :title="resolvedEgress === 'local' ? 'Los datos permanecen estrictamente en el servidor local (BR-21)' : 'Este motor envía fragmentos hacia servidores externos en la nube (DLP activo)'"
           >
-            <i :class="resolvedEgress === 'local' ? 'fa-solid fa-shield-halved' : 'fa-solid fa-cloud-arrow-up'" class="text-[10px]"></i>
-            <span x-text="resolvedEgress === 'local' ? 'Egreso: Local Soberano' : 'Egreso: Nube Externa (DLP)'"></span>
+            <span class="cf-status-dot" :class="resolvedEgress === 'local' ? 'cf-status-dot--local' : 'cf-status-dot--cloud'"></span>
+            <span x-text="resolvedEgress === 'local' ? 'IA local' : 'IA nube (DLP)'"></span>
           </span>
-          <!-- Live Visible Document Count -->
-          <span
-            :class="docCount > 0 ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-semibold"
-          >
-            <i :class="docCount > 0 ? 'fa-solid fa-book-open' : 'fa-solid fa-triangle-exclamation'" class="text-[10px]"></i>
-            <span x-text="docCount > 0 ? `Ve ${docCount} documento(s)` : 'Sin documentos visibles (0)'"></span>
+          <span aria-hidden="true">·</span>
+          <span class="cf-status text-[11px] cf-mono-meta">
+            <span class="cf-status-dot" :class="docCount > 0 ? 'cf-status-dot--published' : 'cf-status-dot--expired'"></span>
+            <span x-text="`${docCount} doc(s)`"></span>
           </span>
-          <button type="button" @click="saveAgent()" :disabled="saving" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i><span x-text="saving ? 'Guardando...' : (isNew ? 'Crear agente' : 'Guardar versión')"></span>
-          </button>
         </div>
       </div>
 
-      <!-- Guided 4-step Workflow Bar (Definir -> Probar -> Evaluar -> Conectar) -->
-      <ol aria-label="Flujo de creación de agente" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-        <li>
-          <button type="button" @click="tab = 'config'" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer" :class="tab === 'config' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
-            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">1</span>
-            <span>Definir</span>
-          </button>
-        </li>
-        <li>
-          <button type="button" @click="tab = 'playground'" :disabled="isNew" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer disabled:opacity-45" :class="tab === 'playground' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
-            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">2</span>
-            <span>Probar</span>
-          </button>
-        </li>
-        <li>
-          <button type="button" @click="tab = 'evals'; loadEvals()" :disabled="isNew" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer disabled:opacity-45" :class="tab === 'evals' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
-            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">3</span>
-            <span>Evaluar</span>
-          </button>
-        </li>
-        <li>
-          <a :href="`/docs/integration-guide?project=${encodeURIComponent(projectSlug)}&agent=${encodeURIComponent(form.slug || '')}`" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] transition flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">4</span>
-            <span>Conectar</span>
-          </a>
-        </li>
-      </ol>
-
-      <!-- TAB 1: CONFIGURE AGENT (Simple default / Advanced toggle) -->
-      <div x-show="tab === 'config'" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 space-y-5 shadow-xs text-xs">
+      <!-- TAB 1: DEFINIR (Simple default / Progressive Disclosure Advanced Mode) -->
+      <div x-show="tab === 'config'" class="cf-surface p-5 space-y-5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
           <div class="space-y-0.5">
-            <h3 class="text-xs font-bold text-[var(--text-primary)]" x-text="advancedMode ? 'Configuración avanzada del agente' : 'Configuración simple del agente'"></h3>
-            <p class="text-[11px] text-[var(--text-secondary)]" x-text="advancedMode ? 'Ajusta prompt del sistema, modelo, temperatura, top-k, respaldo documental y cuota diaria.' : 'Define lo esencial para poner a funcionar tu agente; los hiperparámetros usan valores seguros por defecto.'"></p>
+            <h2 class="text-xs font-semibold text-[var(--text-primary)]" x-text="advancedMode ? 'Configuración avanzada del agente' : 'Configuración esencial del agente'"></h2>
+            <p class="text-[11px] text-[var(--text-muted)]" x-text="advancedMode ? 'Ajusta system prompt, proveedor/modelo, temperatura, top-k, respaldo documental y cuota diaria.' : 'Define lo esencial para activar el agente; los parámetros avanzados usan valores seguros por defecto.'"></p>
           </div>
-          <div class="inline-flex p-0.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)]" role="group" aria-label="Nivel de configuración">
-            <button type="button" @click="advancedMode = false" :aria-pressed="String(!advancedMode)" :class="!advancedMode ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Modo simple</button>
-            <button type="button" @click="advancedMode = true" :aria-pressed="String(advancedMode)" :class="advancedMode ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Modo avanzado</button>
+          <div class="inline-flex p-0.5 rounded-md bg-[var(--surface-soft)] border border-[var(--border)]" role="group" aria-label="Nivel de configuración">
+            <button type="button" @click="advancedMode = false" :aria-pressed="String(!advancedMode)" :class="!advancedMode ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] font-medium shadow-2xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'" class="px-2.5 py-1 rounded text-[11px] transition cursor-pointer">Modo simple</button>
+            <button type="button" @click="advancedMode = true" :aria-pressed="String(advancedMode)" :class="advancedMode ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] font-medium shadow-2xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'" class="px-2.5 py-1 rounded text-[11px] transition cursor-pointer">Modo avanzado</button>
           </div>
         </div>
 
-        <div x-show="isNew && templatesCatalog.length" class="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
-          <span class="font-semibold text-[var(--text-secondary)]">Plantillas rápidas:</span>
+        <div x-show="isNew && templatesCatalog.length" class="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--border)]">
+          <span class="text-[11px] font-medium text-[var(--text-muted)] mr-1">Plantillas:</span>
           <template x-for="tpl in templatesCatalog" :key="tpl.template_id">
-            <button type="button" @click="applyTemplate(tpl)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-medium cursor-pointer transition" x-text="tpl.name"></button>
+            <button type="button" @click="applyTemplate(tpl)" class="cf-btn-secondary h-7 px-2.5 text-[11px]" x-text="tpl.name"></button>
           </template>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">Nombre del agente *</label>
-            <input type="text" x-model="form.name" placeholder="ej. Arquitecto Backend" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nombre del agente *</label>
+            <input type="text" x-model="form.name" placeholder="ej. Arquitecto Backend" class="cf-input">
           </div>
           <div>
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">Identificador (slug)</label>
-            <input type="text" x-model="form.slug" :disabled="!isNew" placeholder="arquitecto-backend" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono disabled:opacity-60">
-            <p class="text-[10px] font-mono text-[var(--text-muted)] mt-1">Modelo OpenAI: <strong x-text="`${projectSlug}/${form.slug || 'slug'}`"></strong></p>
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Identificador (slug)</label>
+            <input type="text" x-model="form.slug" :disabled="!isNew" placeholder="arquitecto-backend" class="cf-input font-mono disabled:opacity-55">
+            <p class="text-[10px] cf-mono-meta text-[var(--text-muted)] mt-1">Modelo OpenAI: <strong class="text-[var(--text-primary)]" x-text="`${projectSlug}/${form.slug || 'slug'}`"></strong></p>
           </div>
           <div>
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">Visibilidad y alcance de acceso (BR-18)</label>
-            <select x-model="form.visibility" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Visibilidad y alcance (BR-18)</label>
+            <select x-model="form.visibility" class="cf-select">
               <option value="private">private — Solo Curator / Admin</option>
               <option value="internal">internal — Equipo autenticado del proyecto</option>
               <option value="public">public — Habilitado para Widget externo (solo publicados, sin CLI)</option>
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">Límites de tema</label>
-            <input type="text" x-model="form.topic_boundaries" placeholder="ej. Solo arquitectura y pagos" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Límites de tema</label>
+            <input type="text" x-model="form.topic_boundaries" placeholder="ej. Solo arquitectura y pagos" class="cf-input">
           </div>
           <div class="md:col-span-2">
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">Mensaje de bienvenida</label>
-            <input type="text" x-model="form.welcome_message" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Mensaje de bienvenida</label>
+            <input type="text" x-model="form.welcome_message" class="cf-input">
           </div>
         </div>
 
-        <div x-show="resolvedEngineType === 'cloud_api' && selectedProviderHasKey" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
-          <i class="fa-solid fa-key"></i>
-          <span>API Key verificada para <strong x-text="selectedProviderMeta?.name"></strong> (<span class="font-mono" x-text="selectedProviderKeySource"></span>).</span>
+        <div x-show="resolvedEngineType === 'cloud_api' && selectedProviderHasKey" class="px-3.5 py-2.5 rounded-md border border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)] text-xs flex items-center gap-2">
+          <span class="cf-status-dot cf-status-dot--published"></span>
+          <span>API Key verificada para <strong x-text="selectedProviderMeta?.name"></strong> (<span class="cf-mono-meta" x-text="selectedProviderKeySource"></span>).</span>
         </div>
 
-        <div x-show="resolvedEngineType === 'cloud_api' && !selectedProviderHasKey" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div x-show="resolvedEngineType === 'cloud_api' && !selectedProviderHasKey" class="px-3.5 py-2.5 rounded-md border border-[var(--danger)]/35 bg-[var(--danger-soft)] text-[var(--danger-text)] text-xs flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>Falta API Key para <strong x-text="selectedProviderMeta?.name"></strong>. Configúrala en <strong>/settings</strong> o en <code>.env</code> antes de guardar este agente.</span>
+            <span class="cf-status-dot cf-status-dot--danger"></span>
+            <span>Falta API Key para <strong x-text="selectedProviderMeta?.name"></strong>. Configúrala en <strong>/settings</strong> o en <code>.env</code> antes de guardar.</span>
           </div>
-          <a href="/settings" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold">Ir a Ajustes</a>
+          <a href="/settings" class="cf-btn-secondary h-7 px-2.5 text-[11px]">Ir a Ajustes</a>
         </div>
 
-        <div x-show="form.visibility === 'public' && resolvedEngineType === 'local_cli' && !allowPublicCliAgents" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-          <i class="fa-solid fa-ban"></i>
-          <span>Seguridad BR-17/BR-18: Los agentes <strong>public</strong> bloquean motores CLI por defecto. Activa <code>ALLOW_PUBLIC_CLI_AGENTS=true</code> en <code>.env</code> para pruebas locales o usa un motor HTTP/API Cloud.</span>
+        <div x-show="form.visibility === 'public' && resolvedEngineType === 'local_cli' && !allowPublicCliAgents" class="px-3.5 py-2.5 rounded-md border border-[var(--danger)]/35 bg-[var(--danger-soft)] text-[var(--danger-text)] text-xs flex items-center gap-2">
+          <span class="cf-status-dot cf-status-dot--danger"></span>
+          <span>Seguridad BR-17/BR-18: Los agentes <strong>public</strong> bloquean motores CLI por defecto. Activa <code>ALLOW_PUBLIC_CLI_AGENTS=true</code> en <code>.env</code> o usa un motor HTTP/API Cloud.</span>
         </div>
 
-        <div x-show="form.visibility === 'public' && resolvedEngineType === 'local_cli' && allowPublicCliAgents" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2">
-          <i class="fa-solid fa-terminal"></i>
+        <div x-show="form.visibility === 'public' && resolvedEngineType === 'local_cli' && allowPublicCliAgents" class="px-3.5 py-2.5 rounded-md border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning-text)] text-xs flex items-center gap-2">
+          <span class="cf-status-dot cf-status-dot--review"></span>
           <span>CLI en sandbox habilitado para pruebas en agente <strong>public</strong> (<code>ALLOW_PUBLIC_CLI_AGENTS=true</code>). En producción multiusuario se recomienda motor HTTP/API Cloud.</span>
         </div>
 
-        <!-- Advanced Mode Parameters (hidden in Modo simple) -->
+        <!-- Progressive Disclosure: Advanced Parameters -->
         <div x-show="advancedMode" style="display: none;" class="space-y-4 pt-4 border-t border-[var(--border)]">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Cuota diaria máxima (solicitudes/día)</label>
-              <input type="number" min="10" max="100000" x-model.number="form.daily_quota_requests" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Cuota diaria (req/día)</label>
+              <input type="number" min="10" max="100000" x-model.number="form.daily_quota_requests" class="cf-input font-mono">
             </div>
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Proveedor LLM del agente</label>
-              <select x-model="form.llm_provider" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Proveedor LLM del agente</label>
+              <select x-model="form.llm_provider" class="cf-select font-mono text-xs">
                 <option value="">(Heredar motor global activo)</option>
                 <template x-for="p in providers" :key="p.provider">
                   <option :value="p.provider" x-text="`${p.name} [${p.egress === 'local' ? 'LOCAL' : 'CLOUD'}] (${p.provider})`"></option>
@@ -210,139 +179,162 @@
               </select>
             </div>
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Modelo específico (opcional)</label>
-              <input type="text" x-model="form.llm_model" placeholder="ej. gemini-3.8-flash-low, gpt-4o-mini, llama3.1:8b" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Modelo específico (opcional)</label>
+              <input type="text" x-model="form.llm_model" placeholder="ej. gpt-4o-mini, llama3.1:8b" class="cf-input font-mono">
             </div>
           </div>
 
           <div>
-            <label class="block font-semibold text-[var(--text-primary)] mb-1">System Prompt (Personalidad e instrucciones)</label>
-            <textarea x-model="form.system_prompt" rows="4" class="w-full p-3 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono text-xs"></textarea>
+            <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">System Prompt (Personalidad e instrucciones)</label>
+            <textarea x-model="form.system_prompt" rows="4" class="cf-textarea font-mono text-xs"></textarea>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Top-K fragmentos (<span x-text="form.top_k"></span>)</label>
-              <input type="range" min="1" max="15" x-model.number="form.top_k" class="w-full accent-indigo-600">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Top-K fragmentos (<span class="cf-mono-meta text-[var(--text-primary)]" x-text="form.top_k"></span>)</label>
+              <input type="range" min="1" max="15" x-model.number="form.top_k" class="w-full accent-[var(--brand-accent)]">
             </div>
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Respaldo en documentos (<span x-text="form.min_grounding_score"></span>)</label>
-              <input type="range" min="0" max="0.8" step="0.05" x-model.number="form.min_grounding_score" class="w-full accent-indigo-600">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Respaldo mínimo (<span class="cf-mono-meta text-[var(--text-primary)]" x-text="form.min_grounding_score"></span>)</label>
+              <input type="range" min="0" max="0.8" step="0.05" x-model.number="form.min_grounding_score" class="w-full accent-[var(--brand-accent)]">
             </div>
             <div>
-              <label class="block font-semibold text-[var(--text-primary)] mb-1">Temperatura (<span x-text="form.temperature"></span>)</label>
-              <input type="range" min="0" max="1" step="0.05" x-model.number="form.temperature" class="w-full accent-indigo-600">
+              <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Temperatura (<span class="cf-mono-meta text-[var(--text-primary)]" x-text="form.temperature"></span>)</label>
+              <input type="range" min="0" max="1" step="0.05" x-model.number="form.temperature" class="w-full accent-[var(--brand-accent)]">
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--border)]">
-            <span class="font-semibold text-[var(--text-secondary)]">Estados permitidos (BR-04):</span>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="published" x-model="form.allowed_statuses" @change="refreshDocCount()"><span>Publicado</span></label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="in_review" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>En revisión</span></label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="draft" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>Borrador</span></label>
+          <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--border)] text-xs text-[var(--text-secondary)]">
+            <span class="font-medium text-[var(--text-muted)]">Estados permitidos (BR-04):</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="published" x-model="form.allowed_statuses" @change="refreshDocCount()" class="accent-[var(--brand-accent)]"><span>Publicado</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="in_review" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()" class="accent-[var(--brand-accent)]"><span>En revisión</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="draft" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()" class="accent-[var(--brand-accent)]"><span>Borrador</span></label>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: PLAYGROUND + RETRIEVAL INSPECTOR -->
+      <!-- TAB 2: PROBAR (Playground + Retrieval Inspector) -->
       <div x-show="tab === 'playground'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 space-y-4 shadow-xs">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Playground del Agente</h3>
+        <div class="lg:col-span-7 cf-surface p-5 space-y-4">
+          <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Playground del Agente</h3>
           <form @submit.prevent="askPlayground()" class="flex gap-2">
-            <input type="text" x-model="playQuestion" placeholder="Prueba una pregunta para este agente..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
-            <button type="submit" :disabled="playLoading" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">
+            <input type="text" x-model="playQuestion" placeholder="Prueba una pregunta para este agente..." class="cf-input flex-1">
+            <button type="submit" :disabled="playLoading" class="cf-btn-primary">
               <span x-text="playLoading ? 'Consultando...' : 'Probar'"></span>
             </button>
           </form>
 
           <template x-if="playResult">
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" x-text="`${playResult.provider_name} · ${playResult.model_name}`"></span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500" x-text="`${playResult.latency_ms} ms`"></span>
-                <span class="px-2 py-0.5 rounded" :class="playResult.grounded ? 'bg-indigo-500/15 text-indigo-500' : 'bg-amber-500/15 text-amber-500'" x-text="playResult.grounded ? 'Grounded' : 'Abstención BR-08'"></span>
+            <div class="space-y-3 pt-2 border-t border-[var(--border)]">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] cf-mono-meta text-[var(--text-muted)]">
+                <span class="cf-status">
+                  <span class="cf-status-dot" :class="playResult.grounded ? 'cf-status-dot--published' : 'cf-status-dot--review'"></span>
+                  <span class="text-[var(--text-primary)]" x-text="playResult.grounded ? 'Grounded' : 'Abstención BR-08'"></span>
+                </span>
+                <span>·</span>
+                <span x-text="`${playResult.provider_name} · ${playResult.model_name}`"></span>
+                <span>·</span>
+                <span x-text="`${playResult.latency_ms} ms`"></span>
               </div>
-              <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d0f15] border border-slate-200 dark:border-[#232738] chat-markdown text-xs" x-html="window.renderMarkdown ? window.renderMarkdown(playResult.answer) : playResult.answer"></div>
+              <div class="chat-markdown text-xs leading-relaxed text-[var(--text-primary)]" x-html="window.renderMarkdown ? window.renderMarkdown(playResult.answer) : playResult.answer"></div>
             </div>
           </template>
         </div>
 
-        <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 space-y-3 shadow-xs">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Inspector de Recuperación</h3>
+        <div class="lg:col-span-5 cf-surface p-5 space-y-3">
+          <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Inspector de Recuperación</h3>
           <template x-if="playResult && playResult.retrieved_chunks && playResult.retrieved_chunks.length">
-            <div class="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar">
+            <div class="cf-list max-h-[380px] overflow-y-auto custom-scrollbar">
               <template x-for="ch in playResult.retrieved_chunks" :key="ch.chunk_id">
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
-                  <div class="flex items-center justify-between font-mono">
-                    <span class="text-indigo-600 dark:text-indigo-400 font-semibold truncate" x-text="ch.path"></span>
-                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0" x-text="`score ${ch.score} · ${ch.source_type}`"></span>
+                <div class="px-3 py-2.5 border-b border-[var(--border)] last:border-b-0 text-[11px] space-y-1">
+                  <div class="flex items-center justify-between gap-2 cf-mono-meta">
+                    <span class="text-[var(--brand-accent-text)] font-medium truncate" x-text="ch.path"></span>
+                    <span class="text-[var(--text-muted)] shrink-0" x-text="`${ch.score} · ${ch.source_type}`"></span>
                   </div>
-                  <p class="text-slate-600 dark:text-slate-400 line-clamp-3" x-text="ch.excerpt"></p>
+                  <p class="text-[var(--text-secondary)] line-clamp-3" x-text="ch.excerpt"></p>
                 </div>
               </template>
             </div>
           </template>
           <template x-if="!playResult || !playResult.retrieved_chunks || playResult.retrieved_chunks.length === 0">
-            <p class="text-xs text-slate-400 italic">Ejecuta una consulta en el playground para inspeccionar chunks recuperados y puntajes.</p>
+            <p class="text-xs text-[var(--text-muted)]">Ejecuta una consulta en el playground para inspeccionar chunks recuperados y puntajes.</p>
           </template>
         </div>
       </div>
 
-      <!-- TAB 3: DEPLOY SNIPPETS (OpenAI SDK + REST + Publishable Widget) -->
-      <div x-show="tab === 'deploy'" style="display: none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-xs text-xs">
-        <div>
-          <h3 class="font-bold text-slate-900 dark:text-white mb-1">1. Compatible con SDK de OpenAI (`base_url` + `model`)</h3>
-          <pre class="p-3.5 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`from openai import OpenAI\n\nclient = OpenAI(base_url='${baseUrl}/v1', api_key='TU_API_KEY')\nresp = client.chat.completions.create(\n    model='${projectSlug}/${form.slug}',\n    messages=[{'role': 'user', 'content': '¿Cuáles son las reglas clave?'}],\n)\nprint(resp.choices[0].message.content)`"></pre>
-        </div>
-        <div>
-          <h3 class="font-bold text-slate-900 dark:text-white mb-1">2. API REST directa del Agente</h3>
-          <pre class="p-3.5 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`curl -X POST ${baseUrl}/api/v1/projects/${projectSlug}/agents/${form.slug}/chat \\\n  -H 'Content-Type: application/json' \\\n  -d '${JSON.stringify({ question: 'Resume la arquitectura del proyecto' })}'`"></pre>
-        </div>
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-bold text-slate-900 dark:text-white">3. Widget embebible seguro (clave publicable `cf_pub_*` ligada al agente + JWT efímero)</h3>
-            <span x-show="form.visibility !== 'public'" class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">En sitios externos requiere visibility='public'</span>
+      <!-- TAB 3: CONECTAR (OpenAI SDK + REST + Publishable Widget + Hub link) -->
+      <div x-show="tab === 'deploy'" style="display: none;" class="cf-surface p-5 space-y-5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <div>
+            <h3 class="font-semibold text-[var(--text-primary)]">Conectar este agente</h3>
+            <p class="text-[11px] text-[var(--text-muted)]">Usa el SDK de OpenAI, API REST o el widget embebible seguro.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              <span>Color del widget:</span>
-              <input type="color" x-model="widgetColor" class="w-7 h-7 rounded cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent">
+          <a :href="`/docs/integration-guide?project=${encodeURIComponent(projectSlug)}&agent=${encodeURIComponent(form.slug || '')}`" class="cf-btn-secondary">
+            <span>Abrir guía completa Conectar</span>
+            {{ icon('arrow-right', 12) }}
+          </a>
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="font-medium text-[var(--text-primary)]">1. SDK compatible con OpenAI (<code class="cf-mono-meta">base_url</code> + <code class="cf-mono-meta">model</code>)</h4>
+          <pre class="p-3.5 rounded-lg bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`from openai import OpenAI\n\nclient = OpenAI(base_url='${baseUrl}/v1', api_key='TU_API_KEY')\nresp = client.chat.completions.create(\n    model='${projectSlug}/${form.slug}',\n    messages=[{'role': 'user', 'content': '¿Cuáles son las reglas clave?'}],\n)\nprint(resp.choices[0].message.content)`"></pre>
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="font-medium text-[var(--text-primary)]">2. API REST directa del Agente</h4>
+          <pre class="p-3.5 rounded-lg bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`curl -X POST ${baseUrl}/api/v1/projects/${projectSlug}/agents/${form.slug}/chat \\\n  -H 'Content-Type: application/json' \\\n  -d '${JSON.stringify({ question: 'Resume la arquitectura del proyecto' })}'`"></pre>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t border-[var(--border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-medium text-[var(--text-primary)]">3. Widget embebible seguro (clave publicable <code class="cf-mono-meta">cf_pub_*</code> + JWT efímero)</h4>
+            <span x-show="form.visibility !== 'public'" class="cf-status text-[11px] text-[var(--warning-text)]">
+              <span class="cf-status-dot cf-status-dot--review"></span>
+              <span>Requiere visibility='public'</span>
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+              <span>Color:</span>
+              <input type="color" x-model="widgetColor" class="w-7 h-7 rounded cursor-pointer border border-[var(--border-strong)] bg-transparent">
             </label>
-            <input type="text" x-model="widgetOriginInput" placeholder="https://tu-sitio.com" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
+            <input type="text" x-model="widgetOriginInput" placeholder="https://tu-sitio.com" class="cf-input flex-1 min-w-[200px] font-mono text-[11px]">
             <button
               type="button"
               @click="issueWidgetPublishableKey()"
               :disabled="!canIssueApiKeys"
               :title="canIssueApiKeys ? 'Emitir una clave publicable cf_pub_* restringida a este agente y origen' : 'Solo un Administrador puede emitir claves cf_pub_*'"
-              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[11px] font-semibold cursor-pointer"
+              class="cf-btn-secondary disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              <i class="fa-solid fa-key mr-1"></i>Generar clave `cf_pub_*`
+              {{ icon('key', 12) }}
+              <span>Generar clave cf_pub_*</span>
             </button>
-            <button type="button" @click="launchWidgetPreview()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold cursor-pointer shadow-xs">
-              <i class="fa-solid fa-comments mr-1.5"></i>Probar widget en vivo
+            <button type="button" @click="launchWidgetPreview()" class="cf-btn-primary">
+              {{ icon('chat', 12) }}
+              <span>Probar widget en vivo</span>
             </button>
           </div>
-          <div x-show="currentUserRole && !canIssueApiKeys" style="display: none;" role="note" class="flex items-start gap-2 p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-[11px]">
-            <i class="fa-solid fa-shield-halved mt-0.5 shrink-0"></i>
+          <div x-show="currentUserRole && !canIssueApiKeys" style="display: none;" role="note" class="flex items-start gap-2 px-3 py-2 rounded-md border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning-text)] text-[11px]">
+            <span class="mt-0.5 shrink-0">{{ icon('shield', 12) }}</span>
             <span>Solo el rol <strong>Admin</strong> puede emitir claves publicables <code class="font-mono">cf_pub_*</code>. Solicita a tu administrador una clave ligada a este agente y a tus orígenes permitidos.</span>
           </div>
-          <pre class="p-3.5 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`<script\n  src='${baseUrl}/static/js/contextforge-chat-widget.js'\n  data-project='${projectSlug}'\n  data-agent='${form.slug}'\n  data-endpoint='${baseUrl}'\n  data-color='${widgetColor}'\n  data-publishable-key='${issuedPubKey || 'cf_pub_REEMPLAZAR'}'\n  data-title='${form.name}'\n  defer></script>`"></pre>
+          <pre class="p-3.5 rounded-lg bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-x-auto" x-text="`<script\n  src='${baseUrl}/static/js/contextforge-chat-widget.js'\n  data-project='${projectSlug}'\n  data-agent='${form.slug}'\n  data-endpoint='${baseUrl}'\n  data-color='${widgetColor}'\n  data-publishable-key='${issuedPubKey || 'cf_pub_REEMPLAZAR'}'\n  data-title='${form.name}'\n  defer></script>`"></pre>
         </div>
       </div>
 
-      <!-- TAB 4: AGENT VERSIONS, VISUAL DIFF & ROLLBACK -->
-      <div x-show="tab === 'versions'" style="display: none;" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 space-y-4 shadow-xs text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold text-[var(--text-primary)]">Historial inmutable y comparador visual de versiones</h3>
+      <!-- TAB 4: VERSIONES, VISUAL DIFF & ROLLBACK -->
+      <div x-show="tab === 'versions'" style="display: none;" class="cf-surface p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <h3 class="font-semibold text-[var(--text-primary)]">Historial inmutable y comparador visual de versiones</h3>
           <div x-show="versions.length >= 2" class="flex flex-wrap items-center gap-2 text-[11px]">
             <label class="text-[var(--text-muted)]">Comparar:</label>
-            <select x-model="compareFrom" aria-label="Versión base a comparar" class="px-2.5 py-1 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] font-mono text-[var(--text-primary)]">
+            <select x-model="compareFrom" aria-label="Versión base a comparar" class="cf-select w-auto h-7 font-mono text-[11px]">
               <template x-for="v in versions" :key="'from-' + v.version_id">
                 <option :value="String(v.version_number)" x-text="`v${v.version_number}`"></option>
               </template>
             </select>
             <span class="text-[var(--text-muted)]">frente a</span>
-            <select x-model="compareTo" aria-label="Versión destino a comparar" class="px-2.5 py-1 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] font-mono text-[var(--text-primary)]">
+            <select x-model="compareTo" aria-label="Versión destino a comparar" class="cf-select w-auto h-7 font-mono text-[11px]">
               <template x-for="v in versions" :key="'to-' + v.version_id">
                 <option :value="String(v.version_number)" x-text="`v${v.version_number}`"></option>
               </template>
@@ -350,26 +342,25 @@
           </div>
         </div>
 
-        <!-- Side-by-side visual diff table -->
         <template x-if="versions.length >= 2 && compareFrom && compareTo">
-          <div class="overflow-x-auto rounded-xl border border-[var(--border)]">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead class="bg-[var(--surface-soft)] text-[var(--text-muted)] uppercase tracking-wider text-[10px]">
+          <div class="cf-list overflow-x-auto">
+            <table class="cf-data-table text-[11px]">
+              <thead>
                 <tr>
-                  <th class="px-3 py-2">Campo</th>
-                  <th class="px-3 py-2 font-mono" x-text="`v${compareFrom}`"></th>
-                  <th class="px-3 py-2 font-mono" x-text="`v${compareTo}`"></th>
+                  <th>Campo</th>
+                  <th class="cf-mono-meta" x-text="`v${compareFrom}`"></th>
+                  <th class="cf-mono-meta" x-text="`v${compareTo}`"></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[var(--border)]">
+              <tbody>
                 <template x-for="row in versionDiffRows()" :key="row.label">
-                  <tr :class="row.changed ? 'bg-amber-500/10' : ''">
-                    <td class="px-3 py-2 font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                  <tr :class="row.changed ? 'bg-[var(--warning-soft)]' : ''">
+                    <td class="font-medium text-[var(--text-primary)] whitespace-nowrap">
                       <span x-text="row.label"></span>
-                      <span x-show="row.changed" class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px]">Cambió</span>
+                      <span x-show="row.changed" class="ml-1.5 cf-status-dot cf-status-dot--review inline-block align-middle" title="Cambió"></span>
                     </td>
-                    <td class="px-3 py-2 font-mono text-[var(--text-secondary)] break-words max-w-[260px]" x-text="row.before"></td>
-                    <td class="px-3 py-2 font-mono text-[var(--text-primary)] break-words max-w-[260px]" x-text="row.after"></td>
+                    <td class="cf-mono-meta text-[var(--text-secondary)] break-words max-w-[260px]" x-text="row.before"></td>
+                    <td class="cf-mono-meta text-[var(--text-primary)] break-words max-w-[260px]" x-text="row.after"></td>
                   </tr>
                 </template>
               </tbody>
@@ -377,48 +368,58 @@
           </div>
         </template>
 
-        <div class="space-y-2">
+        <div class="cf-list">
           <template x-for="v in versions" :key="v.version_id">
-            <div class="p-3 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] flex items-center justify-between gap-2">
-              <div>
-                <span class="font-mono font-bold text-[var(--accent)]" x-text="`v${v.version_number}`"></span>
-                <span class="ml-2 text-[var(--text-primary)]" x-text="v.change_summary"></span>
-                <span class="ml-2 font-mono text-[10px] text-[var(--text-muted)]" x-text="v.author_id"></span>
+            <div class="cf-list-row">
+              <div class="min-w-0">
+                <span class="cf-mono-meta font-semibold text-[var(--text-primary)]" x-text="`v${v.version_number}`"></span>
+                <span class="ml-2 text-[var(--text-secondary)]" x-text="v.change_summary"></span>
+                <span class="ml-2 cf-mono-meta text-[10px] text-[var(--text-muted)]" x-text="v.author_id"></span>
               </div>
-              <button type="button" x-show="v.version_number !== form.current_version" @click="rollbackAgent(v.version_number)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer">
+              <button type="button" x-show="v.version_number !== form.current_version" @click="rollbackAgent(v.version_number)" class="cf-btn-secondary h-7 px-2.5 text-[11px] shrink-0">
                 Restaurar versión
               </button>
             </div>
           </template>
         </div>
       </div>
-      <!-- TAB 5: CONTINUOUS AGENT EVALUATION -->
-      <div x-show="tab === 'evals'" style="display: none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-xs text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold text-slate-900 dark:text-white">Suite de Evaluación Continua (Pruebas de Regresión del Agente)</h3>
-          <button type="button" @click="runEvals()" :disabled="evalRunning" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer">
-            <i class="fa-solid fa-play mr-1.5 text-[10px]"></i><span x-text="evalRunning ? 'Ejecutando...' : 'Ejecutar suite'"></span>
+
+      <!-- TAB 5: EVALUAR (Continuous Agent Evaluation) -->
+      <div x-show="tab === 'evals'" style="display: none;" class="cf-surface p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <h3 class="font-semibold text-[var(--text-primary)]">Suite de Evaluación Continua</h3>
+          <button type="button" @click="runEvals()" :disabled="evalRunning" class="cf-btn-primary">
+            {{ icon('play', 12) }}
+            <span x-text="evalRunning ? 'Ejecutando...' : 'Ejecutar suite'"></span>
           </button>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <input type="text" x-model="newEval.question" placeholder="Pregunta de prueba..." class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
-          <input type="text" x-model="newEval.expected_citation_path" placeholder="Ruta citada esperada (ej. guides/sla.md)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
+          <input type="text" x-model="newEval.question" placeholder="Pregunta de prueba..." class="cf-input">
+          <input type="text" x-model="newEval.expected_citation_path" placeholder="Ruta citada esperada (ej. guides/sla.md)" class="cf-input font-mono">
           <div class="flex gap-2">
-            <input type="text" x-model="newEval.expected_substring" placeholder="Texto esperado..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
-            <button type="button" @click="addEvalCase()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">Agregar</button>
+            <input type="text" x-model="newEval.expected_substring" placeholder="Texto esperado..." class="cf-input flex-1">
+            <button type="button" @click="addEvalCase()" class="cf-btn-secondary shrink-0">Agregar</button>
           </div>
         </div>
+
         <template x-if="evalReport">
-          <div class="p-3 rounded-xl border text-xs font-mono" :class="evalReport.pass_rate === 100 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'" x-text="`Resultado v${evalReport.agent_version}: ${evalReport.passed}/${evalReport.total} aprobados (${evalReport.pass_rate}%)`"></div>
+          <div class="px-3.5 py-2.5 rounded-md border cf-mono-meta text-xs flex items-center gap-2" :class="evalReport.pass_rate === 100 ? 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' : 'border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning-text)]'">
+            <span class="cf-status-dot" :class="evalReport.pass_rate === 100 ? 'cf-status-dot--published' : 'cf-status-dot--review'"></span>
+            <span x-text="`Resultado v${evalReport.agent_version}: ${evalReport.passed}/${evalReport.total} aprobados (${evalReport.pass_rate}%)`"></span>
+          </div>
         </template>
-        <div class="space-y-2">
+
+        <div class="cf-list">
           <template x-for="ev in evalCases" :key="ev.case_id">
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-              <div class="space-y-0.5">
-                <div class="font-semibold text-slate-800 dark:text-white" x-text="ev.question"></div>
-                <div class="font-mono text-[10px] text-slate-400" x-text="`Cita: ${ev.expected_citation_path || '*'} · Contiene: ${ev.expected_substring || '*'}`"></div>
+            <div class="cf-list-row">
+              <div class="min-w-0 space-y-0.5">
+                <div class="font-medium text-[var(--text-primary)]" x-text="ev.question"></div>
+                <div class="cf-mono-meta text-[10px] text-[var(--text-muted)]" x-text="`Cita: ${ev.expected_citation_path || '*'} · Contiene: ${ev.expected_substring || '*'}`"></div>
               </div>
-              <button type="button" @click="deleteEvalCase(ev.case_id)" class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 cursor-pointer"><i class="fa-solid fa-trash text-[10px]"></i></button>
+              <button type="button" @click="deleteEvalCase(ev.case_id)" class="cf-btn-ghost h-7 px-2 hover:text-[var(--danger-text)] shrink-0" aria-label="Eliminar caso">
+                {{ icon('x', 12) }}
+              </button>
             </div>
           </template>
         </div>

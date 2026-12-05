@@ -338,6 +338,12 @@
   gap: 1.25rem;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.cf-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .cf-tab {
@@ -345,12 +351,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.6rem 0.1rem;
+  padding: 0.55rem 0.1rem;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-muted);
   border-bottom: 1.5px solid transparent;
-  margin-bottom: -1px;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--motion-fast) ease, border-color var(--motion-fast) ease;

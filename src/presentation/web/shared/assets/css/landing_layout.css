@@ -1,14 +1,14 @@
 /* ContextForge Landing — clean full-width layout (no desktop anchor sidebar), hero demo, trust bar, 4 paths, mobile drawer. */
-.cf-topbar { position: sticky; top: 0; z-index: 50; height: var(--topbar-h); display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem;
-  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid var(--border); transition: box-shadow var(--motion-fast) ease; }
-.cf-brand { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; letter-spacing: -.02em; color: var(--fg) !important; text-decoration: none !important; }
-.cf-brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--brand); color: var(--brand-fg); }
-.cf-topnav { display: flex; gap: .25rem; margin-left: 1rem; }
-.cf-topnav a { padding: .4rem .72rem; border-radius: 8px; color: var(--fg-muted); font-size: .92rem; font-weight: 500; }
+.cf-topbar { position: sticky; top: 0; z-index: 50; height: 52px; display: flex; align-items: center; gap: .85rem; padding: 0 1.5rem;
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.cf-brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 600; font-size: .92rem; letter-spacing: var(--tracking-tight); color: var(--fg) !important; text-decoration: none !important; }
+.cf-brand-mark { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; background: var(--primary-bg); color: var(--primary-fg); }
+.cf-topnav { display: flex; gap: .2rem; margin-left: .85rem; }
+.cf-topnav a { padding: .35rem .65rem; border-radius: var(--radius-sm); color: var(--fg-muted); font-size: .86rem; font-weight: 500; }
 .cf-topnav a:hover { background: var(--bg-soft); color: var(--fg); text-decoration: none; }
 .cf-spacer { flex: 1; }
-.cf-iconbtn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--fg); cursor: pointer; }
-.cf-iconbtn:hover { border-color: var(--border-strong); background: var(--bg-soft); }
+.cf-iconbtn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-elev); color: var(--fg-muted); cursor: pointer; }
+.cf-iconbtn:hover { border-color: var(--border-strong); background: var(--bg-soft); color: var(--fg); }
 .cf-menu-btn { display: none; }
 
 .cf-landing-main { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem 4rem; }
@@ -24,31 +24,31 @@
 .cf-hero-copy h1 em { font-style: normal; color: var(--brand); }
 .cf-hero-copy .cf-cta-row { align-items: center; }
 
-.cf-hero-demo { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); box-shadow: var(--shadow); overflow: hidden; display: grid; }
-.cf-demo-head { display: flex; align-items: center; gap: .5rem; padding: .65rem 1rem; background: var(--bg-soft); border-bottom: 1px solid var(--border); font-size: .78rem; font-family: var(--font-mono); color: var(--fg-muted); }
-.cf-demo-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
-.cf-demo-q { padding: .9rem 1rem; border-bottom: 1px solid var(--border); font-size: .9rem; color: var(--fg); background: var(--bg-elev); }
-.cf-demo-a { padding: 1rem; display: grid; gap: .75rem; font-size: .9rem; animation: cfDemoFade var(--motion-slow) ease-out both; }
+.cf-hero-demo { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); overflow: hidden; display: grid; }
+.cf-demo-head { display: flex; align-items: center; gap: .5rem; padding: .55rem .9rem; background: var(--bg-soft); border-bottom: 1px solid var(--border); font-size: .75rem; font-family: var(--font-mono); color: var(--fg-muted); }
+.cf-demo-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand-accent); }
+.cf-demo-q { padding: .85rem .95rem; border-bottom: 1px solid var(--border); font-size: .88rem; color: var(--fg); background: var(--bg-elev); }
+.cf-demo-a { padding: .95rem; display: grid; gap: .7rem; font-size: .88rem; animation: cfDemoFade var(--motion-slow) ease-out both; }
 .cf-demo-a p { margin: 0; color: var(--fg-muted); }
 .cf-demo-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.cf-demo-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .55rem; border-radius: 7px; border: 1px solid var(--border); background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: .75rem; font-weight: 600; }
-.cf-demo-seal { display: flex; align-items: center; gap: .45rem; padding: .48rem .7rem; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--border)); background: var(--ok-soft); font-size: .78rem; font-weight: 600; color: var(--fg); }
-.cf-demo-seal-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); flex-shrink: 0; }
-@keyframes cfDemoFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cf-demo-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .18rem .5rem; border-radius: var(--radius-xs); border: 1px solid var(--brand-accent-border); background: var(--brand-accent-soft); color: var(--brand-accent-text); font-family: var(--font-mono); font-size: .72rem; font-weight: 500; }
+.cf-demo-seal { display: flex; align-items: center; gap: .45rem; padding: .45rem .65rem; border-radius: var(--radius-sm); border: 1px solid var(--brand-accent-border); background: var(--brand-accent-soft); font-size: .76rem; font-weight: 500; color: var(--fg); }
+.cf-demo-seal-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--brand-accent); flex-shrink: 0; }
+@keyframes cfDemoFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* Trust Bar */
-.cf-trust-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.2rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-elev); margin-bottom: 1rem; font-size: .88rem; }
-.cf-trust-items { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; color: var(--fg-muted); }
-.cf-trust-items strong { color: var(--fg); }
+/* Trust Bar (Flat Editorial Strip — Zero Box Clutter) */
+.cf-trust-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; padding: .9rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: .75rem; font-size: .84rem; }
+.cf-trust-items { display: flex; flex-wrap: wrap; gap: .65rem 1.4rem; color: var(--fg-muted); }
+.cf-trust-items strong { color: var(--fg); font-weight: 600; }
 
 /* 4 Paths & Business Cycle */
 .cf-paths-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.cf-path-card { display: flex; flex-direction: column; justify-content: space-between; transition: transform var(--motion-fast) ease, border-color var(--motion-fast) ease; }
-.cf-path-card:hover { transform: translateY(-2px); border-color: var(--brand); }
-.cf-path-card a { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; font-size: .88rem; margin-top: .5rem; }
+.cf-path-card { display: flex; flex-direction: column; justify-content: space-between; transition: border-color var(--motion-fast) ease; }
+.cf-path-card:hover { border-color: var(--border-strong); }
+.cf-path-card a { display: inline-flex; align-items: center; gap: .35rem; font-weight: 500; font-size: .84rem; margin-top: .5rem; }
 
-.cf-cycle-grid { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-.cf-cycle-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: .84rem; border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); }
+.cf-cycle-grid { list-style: none; padding: 0; margin: 1.1rem 0 0; display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.cf-cycle-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--bg-soft); color: var(--fg); font-family: var(--font-mono); font-weight: 600; font-size: .76rem; border: 1px solid var(--border-strong); }
 
 /* Sandbox chips & advanced drawer */
 .cf-example-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1rem 0; }

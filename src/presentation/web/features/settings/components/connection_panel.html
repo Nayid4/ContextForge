@@ -1,46 +1,37 @@
-<div class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 space-y-5 shadow-xs">
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-    <div>
+<div class="cf-surface p-5 space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border)]">
+    <div class="space-y-1 min-w-0">
       <div class="flex items-center gap-2 flex-wrap">
-        <h3 class="text-sm font-bold text-[var(--text-primary)]" x-text="getCurrentConfig().name || 'Proveedor LLM'"></h3>
-        <span
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
-          :class="getCurrentConfig().egress_class === 'local' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'"
-        >
-          <span x-show="getCurrentConfig().egress_class === 'local'">{{ icon('lock', 10) }}</span>
-          <span x-show="getCurrentConfig().egress_class !== 'local'">{{ icon('cloud', 10) }}</span>
-          <span x-text="getCurrentConfig().egress_class === 'local' ? 'Egreso Local (sin salida a internet)' : 'Egreso Nube (aplica redacción DLP)'"></span>
+        <h3 class="text-sm font-semibold tracking-tight text-[var(--text-primary)]" x-text="getCurrentConfig().name || 'Proveedor LLM'"></h3>
+        <span class="cf-status text-[11px]">
+          <span class="cf-status-dot" :class="getCurrentConfig().egress_class === 'local' ? 'cf-status-dot--local' : 'cf-status-dot--cloud'"></span>
+          <span x-text="getCurrentConfig().egress_class === 'local' ? 'Egreso local' : 'Egreso nube (DLP)'"></span>
         </span>
         <template x-if="getCurrentConfig().env_configured">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-            {{ icon('shield', 10) }}
-            <span x-text="`Secreto activo vía .env (${getCurrentConfig().env_var_name})`"></span>
-          </span>
+          <span class="cf-badge-quiet cf-mono-meta" x-text="`.env: ${getCurrentConfig().env_var_name}`"></span>
         </template>
       </div>
       <template x-if="getCurrentConfig().egress_class === 'cloud'">
-        <p class="text-[11px] text-amber-700 dark:text-amber-300 mt-1 flex items-center gap-1.5">
-          {{ icon('alert', 12) }}
-          <span>
-            Este motor tiene <strong>egreso a la nube</strong> (bloqueado en proyectos con <code class="font-mono">sovereign_only</code>).
-            <span x-show="getCurrentConfig().engine_type === 'local_cli'"> Además, los motores CLI no pueden usarse en agentes con visibilidad <code class="font-mono">public</code> (BR-17/BR-18).</span>
-          </span>
+        <p class="text-[11px] text-[var(--warning-text)]">
+          Motor con egreso a la nube (bloqueado en proyectos <code class="cf-mono-meta">sovereign_only</code>).
+          <span x-show="getCurrentConfig().engine_type === 'local_cli'"> Los motores CLI no pueden usarse en agentes <code class="cf-mono-meta">public</code> (BR-17/BR-18).</span>
         </p>
       </template>
-      <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-        Al probar conexión se envía un prompt real (<code class="font-mono">OK</code>) al modelo seleccionado. Las claves en UI se cifran con AES-256-GCM o pueden quedarse ocultas en <code class="font-mono">.env</code>.
+      <p class="text-xs text-[var(--text-muted)]">
+        Al probar se envía un prompt real (<code class="cf-mono-meta">OK</code>). Las claves en UI se cifran con AES-256-GCM o se leen desde <code class="cf-mono-meta">.env</code>.
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="button" @click="testConnection(getCurrentConfig())" :disabled="testing" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] text-[var(--text-primary)] text-xs font-semibold cursor-pointer transition disabled:opacity-50">
-        <span class="text-[var(--accent)]" :class="testing ? 'animate-spin inline-flex' : 'inline-flex'">{{ icon('plug', 13) }}</span>
+
+    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+      <button type="button" @click="testConnection(getCurrentConfig())" :disabled="testing" class="cf-btn-secondary disabled:opacity-50">
+        <span :class="testing ? 'animate-spin inline-flex' : 'inline-flex'">{{ icon('plug', 13) }}</span>
         <span x-text="testing ? 'Probando...' : 'Probar modelo'"></span>
       </button>
-      <button type="button" @click="saveConfig(getCurrentConfig())" :disabled="saving" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-raised)] hover:bg-[var(--surface-soft)] text-[var(--text-primary)] text-xs font-semibold cursor-pointer transition disabled:opacity-50">
+      <button type="button" @click="saveConfig(getCurrentConfig())" :disabled="saving" class="cf-btn-secondary disabled:opacity-50">
         {{ icon('save', 13) }}
-        <span>Guardar cambios</span>
+        <span>Guardar</span>
       </button>
-      <button type="button" @click="activateProvider(getCurrentConfig().provider)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer transition shadow-xs">
+      <button type="button" @click="activateProvider(getCurrentConfig().provider)" class="cf-btn-primary">
         {{ icon('check', 13) }}
         <span>Activar motor</span>
       </button>
@@ -51,29 +42,29 @@
     <!-- Base URL (HTTP / Cloud providers) -->
     <template x-if="getCurrentConfig().engine_type !== 'local_cli'">
       <div>
-        <label class="block font-medium text-[var(--text-secondary)] mb-1">Endpoint / Base URL</label>
-        <input type="text" x-model="getCurrentConfig().base_url" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] font-mono text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Endpoint / Base URL</label>
+        <input type="text" x-model="getCurrentConfig().base_url" class="cf-input font-mono text-xs">
       </div>
     </template>
 
-    <!-- CLI Command & Args (Local CLI providers like Antigravity agy, Claude Code, Gemini CLI) -->
+    <!-- CLI Command -->
     <template x-if="getCurrentConfig().engine_type === 'local_cli'">
       <div>
-        <label class="block font-medium text-[var(--text-secondary)] mb-1">Comando binario CLI</label>
-        <input type="text" x-model="getCurrentConfig().cli_command" placeholder="ej. agy, claude, gemini, codex" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] font-mono text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Comando binario CLI</label>
+        <input type="text" x-model="getCurrentConfig().cli_command" placeholder="ej. agy, claude, gemini, codex" class="cf-input font-mono text-xs">
       </div>
     </template>
 
-    <!-- Searchable Model Combobox + Live Model Detection -->
+    <!-- Searchable Model Combobox (teleported to body) -->
     <div class="relative" @keydown.escape.window="modelComboOpen = false">
       <div class="flex items-center justify-between gap-2 mb-1">
-        <label class="block font-medium text-[var(--text-secondary)]">Modelo a utilizar (buscable o personalizado)</label>
+        <label class="block text-[11px] font-medium text-[var(--text-secondary)]">Modelo</label>
         <button
           type="button"
           @click="discoverModelsForCurrent(false)"
           :disabled="discoveringModels"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] hover:opacity-90 text-[var(--accent)] border border-[var(--accent)]/30 text-[10px] font-semibold cursor-pointer transition disabled:opacity-50"
-          title="Consultar los modelos disponibles en vivo para este proveedor (CLI, HTTP o Cloud API)"
+          class="text-[11px] font-medium text-[var(--brand-accent-text)] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          title="Consultar los modelos disponibles en vivo para este proveedor"
         >
           <span :class="discoveringModels ? 'animate-spin inline-flex' : 'inline-flex'">{{ icon('refresh', 11) }}</span>
           <span x-text="discoveringModels ? 'Buscando...' : 'Detectar modelos'"></span>
@@ -83,7 +74,7 @@
         type="button"
         x-ref="modelComboTrigger"
         @click="openModelCombo($event)"
-        class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] hover:border-[var(--accent)]/60 font-mono text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 cursor-pointer transition"
+        class="w-full h-[34px] px-2.5 rounded-md bg-[var(--surface-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] font-mono text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 cursor-pointer transition"
       >
         <span class="truncate" x-text="getCurrentConfig().default_model || 'Seleccionar modelo...'"></span>
         <span class="text-[var(--text-muted)] transition-transform shrink-0" :class="{ 'rotate-180': modelComboOpen }">{{ icon('chevron-down', 12) }}</span>
@@ -96,7 +87,7 @@
           @click.outside="if (!$refs.modelComboTrigger || !$refs.modelComboTrigger.contains($event.target)) modelComboOpen = false"
           :style="modelComboPos"
           style="display: none;"
-          class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
+          class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1.5 space-y-1"
         >
           <div class="relative">
             <input
@@ -104,38 +95,38 @@
               x-ref="modelSearchInput"
               x-model="modelSearch"
               @keydown.enter.prevent="if (modelSearch.trim()) { getCurrentConfig().default_model = modelSearch.trim(); modelSearch = ''; modelComboOpen = false; }"
-              placeholder="Buscar por nombre o escribir ID del modelo..."
-              class="w-full pl-7 pr-2.5 py-1.5 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] font-mono text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              placeholder="Buscar o escribir ID del modelo..."
+              class="cf-input h-8 pl-7 pr-2.5 font-mono text-xs"
             >
-            <span class="absolute left-2.5 top-2 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 12) }}</span>
+            <span class="absolute left-2.5 top-2.5 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 12) }}</span>
           </div>
-          <div x-show="modelDiscoveryNote" class="px-2 py-1 rounded-lg bg-[var(--surface-soft)] text-[10px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
+          <div x-show="modelDiscoveryNote" class="px-2 py-1 rounded bg-[var(--surface-soft)] text-[10px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
             <span class="truncate" x-text="modelDiscoveryNote"></span>
-            <span x-show="modelDiscoverySource === 'live'" class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold shrink-0">En vivo</span>
+            <span x-show="modelDiscoverySource === 'live'" class="cf-mono-meta text-[var(--brand-accent-text)] font-medium shrink-0">En vivo</span>
           </div>
           <div class="max-h-52 overflow-y-auto space-y-0.5 custom-scrollbar">
             <template x-for="m in filteredModels()" :key="m.id">
               <button
                 type="button"
                 @click="getCurrentConfig().default_model = m.id; modelSearch = ''; modelComboOpen = false"
-                :class="getCurrentConfig().default_model === m.id ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
-                class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer"
+                :class="getCurrentConfig().default_model === m.id ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
+                class="w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer"
               >
                 <div class="min-w-0">
-                  <div class="font-mono text-[11px] truncate" x-text="m.id"></div>
+                  <div class="cf-mono-meta text-[11px] truncate" x-text="m.id"></div>
                   <div x-show="m.label && m.label !== m.id" class="text-[10px] text-[var(--text-muted)] truncate" x-text="m.label"></div>
                 </div>
-                <span x-show="getCurrentConfig().default_model === m.id" class="text-[var(--accent)] shrink-0">{{ icon('check', 12) }}</span>
+                <span x-show="getCurrentConfig().default_model === m.id" class="text-[var(--brand-accent-text)] shrink-0">{{ icon('check', 12) }}</span>
               </button>
             </template>
             <template x-if="modelSearch.trim() && !filteredModels().some(m => m.id === modelSearch.trim())">
               <button
                 type="button"
                 @click="getCurrentConfig().default_model = modelSearch.trim(); modelSearch = ''; modelComboOpen = false"
-                class="w-full text-left px-2.5 py-1.5 rounded-lg font-mono text-xs text-[var(--accent)] border border-dashed border-[var(--accent)]/50 hover:bg-[var(--accent-soft)] cursor-pointer inline-flex items-center gap-1"
+                class="w-full text-left px-2.5 py-1.5 rounded-md font-mono text-xs text-[var(--brand-accent-text)] border border-dashed border-[var(--brand-accent-border)] hover:bg-[var(--brand-accent-soft)] cursor-pointer inline-flex items-center gap-1"
               >
                 <span>{{ icon('plus', 11) }}</span>
-                <span>Usar modelo "<strong x-text="modelSearch.trim()"></strong>"</span>
+                <span>Usar «<strong x-text="modelSearch.trim()"></strong>»</span>
               </button>
             </template>
           </div>
@@ -145,35 +136,35 @@
 
     <template x-if="getCurrentConfig().engine_type === 'local_cli'">
       <div class="md:col-span-2">
-        <label class="block font-medium text-[var(--text-secondary)] mb-1">Argumentos CLI</label>
-        <input type="text" x-model="getCurrentConfig().cli_args" placeholder="ej. chat -p" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] font-mono text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Argumentos CLI</label>
+        <input type="text" x-model="getCurrentConfig().cli_args" placeholder="ej. chat -p" class="cf-input font-mono text-xs">
       </div>
     </template>
 
     <template x-if="getCurrentConfig().engine_type !== 'local_cli' && getCurrentConfig().engine_type !== 'extractive_fallback'">
       <div class="md:col-span-2">
-        <label class="block font-medium text-[var(--text-secondary)] mb-1">
+        <label class="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
           API Key (AES-256-GCM en reposo)
-          <span x-show="getCurrentConfig().env_var_name" class="font-mono text-[11px] text-[var(--text-muted)]" x-text="`· Opcional si defines ${getCurrentConfig().env_var_name} en .env`"></span>
+          <span x-show="getCurrentConfig().env_var_name" class="cf-mono-meta text-[10px] text-[var(--text-muted)]" x-text="`· Opcional con ${getCurrentConfig().env_var_name} en .env`"></span>
         </label>
         <input
           type="password"
           x-model="getCurrentConfig().api_key"
-          :placeholder="getCurrentConfig().env_configured ? 'Secreto provisto automáticamente desde .env (dejar vacío para usar .env)' : 'Dejar vacío para conservar clave actual o si es motor local'"
-          class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] font-mono text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          :placeholder="getCurrentConfig().env_configured ? 'Secreto provisto automáticamente desde .env' : 'Dejar vacío para conservar clave actual o si es motor local'"
+          class="cf-input font-mono text-xs"
         >
       </div>
     </template>
   </div>
 
   <template x-if="testResult">
-    <div class="p-3.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2" :class="testResult.healthy ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'">
+    <div class="px-3.5 py-2.5 rounded-md border text-xs flex flex-wrap items-center justify-between gap-2" :class="testResult.healthy ? 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' : 'border-[var(--danger)]/35 bg-[var(--danger-soft)] text-[var(--danger-text)]'">
       <div class="flex items-center gap-2">
-        <i class="fa-solid" :class="testResult.healthy ? 'fa-circle-check text-emerald-500' : 'fa-circle-xmark text-rose-500'"></i>
+        <span class="cf-status-dot" :class="testResult.healthy ? 'cf-status-dot--published' : 'cf-status-dot--danger'"></span>
         <span class="font-medium" x-text="testResult.message"></span>
       </div>
-      <div class="flex items-center gap-2 font-mono text-[11px]">
-        <span x-show="testResult.key_source === 'env'" class="px-1.5 py-0.5 rounded bg-emerald-500/15">vía .env</span>
+      <div class="flex items-center gap-2 cf-mono-meta text-[11px]">
+        <span x-show="testResult.key_source === 'env'" class="cf-badge-quiet">vía .env</span>
         <span x-text="`${testResult.latency_ms} ms`"></span>
       </div>
     </div>

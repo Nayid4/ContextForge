@@ -1,24 +1,24 @@
 /* ContextForge docs landing — components: buttons, hero, badges, cards, tables, callouts, toast. */
-.cf-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .62rem 1.1rem; border-radius: 10px; font-weight: 600; font-size: .95rem; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg) !important; cursor: pointer; transition: transform .12s, background .12s; }
-.cf-btn:hover { background: var(--bg-soft); text-decoration: none !important; transform: translateY(-1px); }
+.cf-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .52rem .95rem; border-radius: var(--radius-sm); font-weight: 500; font-size: .88rem; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg) !important; cursor: pointer; transition: background var(--motion-fast), border-color var(--motion-fast); }
+.cf-btn:hover { background: var(--bg-soft); text-decoration: none !important; }
 .cf-btn-primary { background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-fg) !important; }
 .cf-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-.cf-btn[disabled] { opacity: .6; cursor: progress; transform: none; }
-.cf-hero { max-width: var(--content-w); padding: 4rem 0 2.5rem; }
-.cf-eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; color: var(--brand); background: var(--brand-soft); padding: .25rem .7rem; border-radius: 999px; }
-.cf-hero h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); margin: 1rem 0 1rem; letter-spacing: -.035em; }
+.cf-btn[disabled] { opacity: .55; cursor: progress; }
+.cf-hero { max-width: var(--content-w); padding: 3.5rem 0 2rem; }
+.cf-eyebrow { display: inline-flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 500; color: var(--fg-muted); background: var(--bg-elev); border: 1px solid var(--border); padding: .22rem .65rem; border-radius: 999px; }
+.cf-hero h1 { font-size: clamp(2.1rem, 4.8vw, 3.3rem); margin: 1rem 0 1rem; letter-spacing: -.03em; }
 .cf-hero h1 em { font-style: normal; color: var(--brand); }
-.cf-hero .cf-lead { font-size: 1.15rem; }
-.cf-badges { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1.4rem 0; padding: 0; list-style: none; }
-.cf-badge { display: inline-flex; font-size: .76rem; font-family: var(--font-mono); border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+.cf-hero .cf-lead { font-size: 1.08rem; }
+.cf-badges { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+.cf-badge { display: inline-flex; font-size: .74rem; font-family: var(--font-mono); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 .cf-badge span { padding: .18rem .5rem; background: var(--bg-soft); color: var(--fg-muted); }
-.cf-badge b { padding: .18rem .5rem; background: var(--brand); color: var(--brand-fg); font-weight: 600; }
-.cf-cta-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
-.cf-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 1.5rem 0; }
-.cf-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); padding: 1.15rem; box-shadow: var(--shadow); }
-.cf-card h3 { margin: .7rem 0 .35rem; font-size: 1.05rem; }
-.cf-card p { font-size: .92rem; margin: 0 0 .7rem; }
-.cf-card-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.cf-badge b { padding: .18rem .5rem; background: var(--primary-bg); color: var(--primary-fg); font-weight: 600; }
+.cf-cta-row { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
+.cf-grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 1.25rem 0; }
+.cf-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); padding: 1.1rem; }
+.cf-card h3 { margin: .6rem 0 .3rem; font-size: 1rem; letter-spacing: var(--tracking-tight); }
+.cf-card p { font-size: .88rem; margin: 0 0 .6rem; }
+.cf-card-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--bg-soft); border: 1px solid var(--border); color: var(--fg); }
 .cf-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin: 1rem 0 1.5rem; background: var(--bg-elev); }
 .cf-table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
 .cf-table th { text-align: left; padding: .6rem .85rem; background: var(--bg-soft); color: var(--fg-muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
