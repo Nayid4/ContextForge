@@ -93,14 +93,14 @@ def test_bundle_entity_respects_budget() -> None:
 
 
 @pytest.mark.asyncio
-async def test_landing_is_public_root_and_app_redirects_to_workspace() -> None:
+async def test_landing_is_public_root_and_app_serves_workspace_home() -> None:
     from main import app
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         home = await client.get("/", headers={"accept": "text/html"})
-        assert home.status_code == 200 and "Quick Start" in home.text and "API Reference" in home.text and 'id="sandbox"' in home.text
+        assert home.status_code == 200 and 'id="sandbox"' in home.text and 'id="caminos"' in home.text and 'href="/docs"' in home.text
         app_resp = await client.get("/app", follow_redirects=False)
-        assert app_resp.status_code == 307 and app_resp.headers["location"] == "/docs/browser"
+        assert app_resp.status_code == 200 and "Primeros pasos en ContextForge" in app_resp.text
         api = await client.post("/api/v1/playground/run", json={"operation": "search", "query": "tokens jwt"})
         assert api.status_code == 200 and api.json()["ok"] is True
         bad = await client.post("/api/v1/playground/run", json={"operation": "bundle", "query": "x", "max_tokens": 5})

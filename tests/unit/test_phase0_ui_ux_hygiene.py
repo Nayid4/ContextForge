@@ -98,7 +98,7 @@ def test_no_broken_internal_links_across_modified_views() -> None:
                     target_resp = client.get(href, follow_redirects=True)
                     assert target_resp.status_code == 200, f"Broken internal link {href} on {route} -> {target_resp.status_code}"
                 checked_targets.add(href)
-        assert "/app" in checked_targets or client.get("/app", follow_redirects=False).status_code == 307
+        assert "/app" in checked_targets or client.get("/app", follow_redirects=False).status_code == 200
 
 
 def test_zero_emojis_in_web_templates_and_primary_docs() -> None:
