@@ -135,3 +135,6 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
   .cf-p-topbar a.cf-p-btn { padding: .38rem .55rem; font-size: .74rem; }
   .cf-p-topbar a.cf-p-btn svg { display: none; }
 }
+@media (max-width: 640px) {
+  .cf-p-github-btn { display: none; }
+}
