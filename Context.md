@@ -1,9 +1,10 @@
 # ContextForge — Informe Técnico Integral y Contexto del Sistema (`Context.md`)
 
-> **Versiones del ecosistema:**
+> **Versiones y repositorio del ecosistema:**
+> - **Repositorio oficial:** `https://github.com/Nayid4/ContextForge.git`
 > - **Componente reutilizable (`contextforge`, `pyproject.toml`):** `v1.0.0` (paquete Python independiente con `0` dependencias externas obligatorias).
-> - **Plataforma Self-Hosted (`ContextForge Platform`, `src/`):** `v2.0.0` (servidor FastAPI, Web UI, Agent Studio, Gateway OpenAI-compatible `/v1/*`, Servidor MCP y Widget).
-> - **Historial de entregas:** Consultar [CHANGELOG.md](CHANGELOG.md).
+> - **Plataforma Self-Hosted (`ContextForge Platform`, `src/`):** `v2.0.0` (servidor FastAPI, Landing + Portal de Documentación `/docs`, Workspace `/app`, Agent Studio, Gateway OpenAI-compatible `/v1/*`, Servidor MCP y Widget).
+> - **Documentación complementaria:** [README.md](README.md) · [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md) (UML Dominio + UML GoF + Beneficios/Costos) · [docs/architecture/design-patterns.md](docs/architecture/design-patterns.md) · [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md) · [docs/propuesta-alineacion-ui-ux.md](docs/propuesta-alineacion-ui-ux.md) · [CHANGELOG.md](CHANGELOG.md).
 >
 > **Regla editorial de este documento (verificada automáticamente en CI por `scripts/verify_context_drift.py`):** Las secciones **1 a 14** describen **exclusivamente el Estado Actual Verificado (AS-IS)** presente y ejecutable en el código fuente. Toda mejora aún NO implementada o deuda técnica vigente se separa estrictamente en la **Sección 15 (Deuda Técnica y Roadmap TO-BE)**.
 
@@ -19,7 +20,7 @@
    - **Servidor Universal MCP** (`/mcp/sse` + STDIO `run_mcp.py`) con autenticación en modo `enterprise_rbac`.
    - **Widget Chatbot flotante embebible** (`contextforge-chat-widget.js`) con intercambio seguro de **clave publicable (`cf_pub_*`) restringida por origen y agente** hacia un JWT efímero (`POST /api/v1/widget/session`), botón de feedback *Útil / No útil* y vista previa interactiva en vivo desde Agent Studio.
    - **Context Bundler & Exportador de Reglas** (`CLAUDE.md`, `.cursorrules`, `AGENTS.md`, `.windsurfrules`).
-4. **Interfaz Web (Modo Claro/Oscuro):** Explorador documental, **Editor Tri-Modal sincronizado** (`Markdown` ↔ `Visual WYSIWYG` ↔ `Bloques`), **Agent Studio** (`/agents`, con vista previa en vivo del widget y pruebas de evaluación), Chat IA con selector de agente (`/chat`), adjuntos multimodales con vista previa e indexación RAG automática, y consola Multi-LLM + RBAC + Auditoría (`/settings`).
+4. **Interfaz Web (Modo Claro/Oscuro unificado con tokens semánticos e iconos SVG nativos):** Landing + Sandbox (`/`), Portal de Documentación por intención (`/docs` con búsqueda `Ctrl+K` y asistente *Pregúntale a la documentación*), Inicio del workspace adaptado por rol (`/app`), Biblioteca documental (`/docs/browser`), **Editor Tri-Modal sincronizado** (`Markdown` ↔ `Visual WYSIWYG` ↔ `Bloques`), **Agent Studio** (`/agents`, con vista previa en vivo del widget y pruebas de evaluación), Chat IA con selector de agente (`/chat`), Salud del Conocimiento (`/knowledge-health`), adjuntos multimodales con vista previa e indexación RAG automática, y consola Multi-LLM (14 motores) + RAG/Embeddings multi-proveedor (6 presets) + RBAC + Auditoría (`/settings`).
 
 ---
 
@@ -77,17 +78,20 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 │   │   ├── common/                  # ErrorOr[T], DomainError, PageParams, PagedResult
 │   │   ├── ports/                   # ISecretVault, IEventStore, IFileStorageService, IRealtimeNotifier
 │   │   ├── projects/                # ProjectEntity, ProjectMemberEntity, TaxonomyItemEntity, WebhookEntity
-│   │   ├── documents/               # DocumentAggregate, DocumentVersion, EditorialStateMachine
+│   │   ├── documents/               # DocumentAggregate, DocumentVersionEntity, EditorialStateMachine, EditorialStatus, AttachmentEntity
 │   │   ├── agents/                  # AgentEntity, AgentVersionEntity, AgentEvalCaseEntity, AgentTemplateCatalog
-│   │   ├── rag/                     # HybridFusionStrategy, GroundingPolicy, QueryRewriterPolicy, SovereignRoutingPolicy, IEmbeddingProviderPort
+│   │   ├── chat/                    # ChatSessionEntity, ChatMessageEntity, AnswerFeedbackEntity, KnowledgeGapEntity
+│   │   ├── rag/                     # HybridFusionStrategy, GroundingPolicy, QueryRewriterPolicy, SovereignRoutingPolicy, IEmbeddingProviderPort, IndexingJobEntity
 │   │   ├── bundles/                 # ContextBundleEntity, BundleBudgetPolicy
 │   │   ├── collaboration/           # DiscussionThreadEntity, CommentEntity, RatingSummaryVO
-│   │   └── users/                   # UserEntity, ApiKeyEntity, RbacPolicy, CliSecurityPolicy, DlpRedactionStrategy
-│   ├── application/                 # CAPA 2: Casos de uso CQRS + AgentChatExecutor + Mediator
+│   │   ├── security/                # CliSecurityPolicy, DlpRedactionStrategy
+│   │   ├── settings/                # SystemSettingsEntity, LlmProviderConfigEntity
+│   │   └── users/                   # UserEntity, ApiKeyEntity, RbacPolicy
+│   ├── application/                 # CAPA 2: Casos de uso CQRS + AgentChatExecutor + Mediator + IPipelineBehavior
 │   ├── infrastructure/              # CAPA 3: Adaptadores técnicos
 │   │   ├── config/                  # AppSettings, SettingsFactory, EnvFileLoader (.env)
 │   │   ├── options/                 # EnvironmentOptions, DatabaseOptions, AiOptions, StorageOptions
-│   │   ├── persistence/             # SQLite WAL / PostgreSQL, 25 modelos ORM, triggers BD, Repositorios SQL
+│   │   ├── persistence/             # SQLite WAL / PostgreSQL, 25 modelos ORM, triggers BD, Repositorios SQL, UnitOfWorkFactory
 │   │   ├── integrations/            # Multi-LLM HTTP/CLI, ModelDiscovery, SqliteFts5, Dense/4-Gram Vector, Webhooks SSRF/HMAC, Chunker, GFM
 │   │   ├── telemetry/               # PrometheusMetricsRegistry (/metrics)
 │   │   ├── security/                # AES-256-GCM Vault, JWT, PBKDF2, FileValidator, RateLimiter
@@ -96,14 +100,28 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 │   │   └── di/                      # DependencyContainer, DynamicPrimaryLlmProxy, register_handlers
 │   └── presentation/                # CAPA 4: Interfaces externas
 │       ├── api/v1/                  # REST v1 Routers, OpenAI /v1/* Gateway, Operations Router, WS Router, Schemas Pydantic
-│       ├── mcp/                     # Servidor Universal MCP (SSE + STDIO)
-│       └── web/                     # Screaming Web UI (docs, editor, chat, agents, bundles, projects, settings)
+│       ├── mcp/                     # Servidor Universal MCP (SSE + STDIO, 3 tools de lectura)
+│       └── web/                     # Screaming Web UI (landing, docs_portal, home, docs, editor, chat, agents, health, bundles, projects, settings)
 ```
 
-### Patrones de Diseño Aplicados (GoF, SOLID y GRASP)
-- **Creacionales:** `Builder` (`ContextForgeBuilder`), `Factory Method` (`AIStrategyFactory`, `FileStorageFactory`, `SettingsFactory`).
-- **Estructurales:** `Facade` (`ContextForge`), `Adapter` (`HttpMultiLlmAdapter`, `CliLlmAdapter`, `HttpDenseEmbeddingProvider`, `SqliteFts5LexicalIndex`, `SovereignVectorStoreAdapter`, repositorios SQL), `Proxy` (`DynamicPrimaryLlmProxy`), `Decorator` (`AuditedStoreDecorator`).
-- **Comportamentales:** `Strategy` (chunkers, fusión RRF/Weighted, exportadores de bundles, políticas DLP), `State` (`EditorialStateMachine`), `Mediator` (`CqrsMediator`), `Chain of Responsibility` (`DocumentRuleChain`, validadores CQRS), `Observer` (`EventBus`, `WebhookDispatcher`, notificaciones WebSocket).
+### Patrones de Diseño Aplicados (GoF por Categoría, Beneficios y Costos)
+
+> Diagramas UML completos seccionados (**3.1 Dominio Puro** y **3.2 General por Patrones GoF**) y análisis exhaustivo de beneficios y costos en [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md) y [docs/architecture/design-patterns.md](docs/architecture/design-patterns.md).
+
+- **Creacionales:**
+  - `Builder` (`ContextForgeBuilder`): ensamblaje fluido sin constructores telescópicos; costo de mantener sincronizada la clase constructora con `ContextForge`.
+  - `Simple Factory / Registry` *(explícitamente no Factory Method GoF)* (`StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry`, `AIStrategyFactory`, `FileStorageFactory`, `SettingsFactory`, `UnitOfWorkFactory`): centraliza la resolución por nombre/entorno y permite registro dinámico; costo de indirección y resolución en tiempo de ejecución.
+- **Estructurales:**
+  - `Facade` (`ContextForge`): oculta el pipeline interno tras 4 operaciones públicas (`ingest`, `search`, `ask`, `compile_bundle`); costo de vigilar que no absorba lógica de `_internal/`.
+  - `Adapter` (`HttpMultiLlmAdapter`, `CliLlmAdapter`, `ExtractiveFallbackAdapter`, `LocalFileStorageService`, `VercelBlobStorageService`, `HttpDenseEmbeddingProvider`, `SqliteFts5LexicalIndex`, `SovereignVectorStoreAdapter`, repositorios SQL): aísla el dominio de SDKs y storage heterogéneos y habilita fakes en pruebas; costo de código de traducción DTO/errores.
+  - `Proxy` (`DynamicPrimaryLlmProxy`): resuelve dinámicamente el motor LLM activo sin reiniciar dependencias; costo de indirección adicional en trazas.
+  - `Decorator` (`AuditingOperationDecorator` + pipeline `IPipelineBehavior`: `ValidationPipelineBehavior`, `LoggingAndTimingBehavior`, `AuditEventStoreBehavior`): agrega telemetría, validación y auditoría sin tocar el núcleo; costo de capas en el *stack trace* y sensibilidad al orden de composición.
+- **Comportamentales:**
+  - `Strategy` (`IChunkingStrategy`, `IHybridRankingStrategy`, `IBundleExporter`, `DlpRedactionStrategy`, `ILLMProvider`): intercambia algoritmos de chunking, fusión híbrida, exportación y redacción DLP sin romper OCP; costo de proliferación de clases pequeñas.
+  - `Chain of Responsibility` (`DocumentRuleChain` + `IDocumentRule` en orden FIFO con modo *fail-fast* o *collect-all*): desacopla validaciones documentales extensibles; costo de trazabilidad si no se documenta el orden.
+  - `Mediator` (`Mediator` + `IRequestHandler`): desacopla routers HTTP/Web/MCP de los casos de uso CQRS; costo de indirección estática y *boilerplate* en CRUD simples.
+  - `Observer` (`KnowledgeEventBus` + `IKnowledgeObserver`, `WebhookDispatcher`, notificaciones WebSocket): desacopla emisores de efectos secundarios con aislamiento de errores; costo de rastreo de flujos reactivos y control de suscriptores lentos.
+  - `State` (`EditorialStateMachine` + `EditorialStatus`): blinda transiciones válidas del ciclo editorial (`draft <-> in_review -> published -> deprecated`); costo de actualizar matriz y pruebas al agregar nuevos estados.
 
 ---
 
@@ -111,15 +129,16 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 
 | Módulo | Rutas Web / API Canónicas | Funcionalidades Verificadas |
 | :--- | :--- | :--- |
+| **0. Landing, Portal de Documentación e Inicio por Rol** | `/`, `/docs`, `/docs/start`, `/docs/guides`, `/docs/reference`, `/docs/concepts`, `/app` | Landing pública con CTA primario único y sandbox interactivo (`/`), Portal de Documentación organizado por intención (`/docs/*`) con búsqueda `Ctrl+K`, tabla de contenidos y asistente *Pregúntale a la documentación* (navegación, footer y tema claro/oscuro unificados), e inicio del workspace adaptado al rol del usuario (`/app`). |
 | **1. Proyectos, Membresía RBAC y Portabilidad** | `/projects`, `/api/v1/projects/*`, `/api/v1/projects/{slug}/members`, `/api/v1/projects/{slug}/export`, `/api/v1/projects/import` | Proyectos aislados por `slug`, selector global buscable, política **`sovereign_only`**, cuota de almacenamiento, sincronización 3-way desde disco (`last_synced_hash`, `in_conflict`, `deleted_on_disk`), taxonomía, membresía RBAC (`project_members`) y exportación/importación portable endurecida (agentes importados forzados a `private`). |
-| **2. Biblioteca y Lector Documental** | `/docs/browser` *(entrada workspace `/app` -> 307)*, `/docs/view/{path}`, `/api/v1/projects/{slug}/documents`, `/api/v1/documents/*` | Búsqueda con debounce, filtro por módulo, paginación SQL real. Lectura GFM completa (tablas, task lists, alertas `[!NOTE]`/`[!TIP]`/`[!WARNING]`/`[!CAUTION]`, diagramas **Mermaid**), TOC dinámico, historial inmutable con `diff`/`rollback`, ciclo editorial con separación `published_version` vs `current_version` (`draft-revision`), resolución 3-way (`sync-resolve`), calificación 1–5 estrellas, comentarios con borrado por autor/`Admin` y anexos con vista previa modal e indexación RAG. |
+| **2. Biblioteca y Lector Documental** | `/docs/browser`, `/docs/view/{path}`, `/api/v1/projects/{slug}/documents`, `/api/v1/documents/*` | Búsqueda con debounce, filtro por módulo, paginación SQL real. Lectura GFM completa (tablas, task lists, alertas `[!NOTE]`/`[!TIP]`/`[!WARNING]`/`[!CAUTION]`, diagramas **Mermaid**), TOC dinámico, historial inmutable con `diff`/`rollback`, ciclo editorial con separación `published_version` vs `current_version` (`draft-revision`), resolución 3-way (`sync-resolve`), calificación 1–5 estrellas, comentarios con borrado por autor/`Admin` y anexos con vista previa modal e indexación RAG. |
 | **3. Editor Tri-Modal Sincronizado** | `/books/editor` *(alias legacy: `/docs/new`)* | 3 modos sobre Markdown canónico: **(1) Markdown + Preview**, **(2) Visual WYSIWYG** (estilos en español, selector de color `<input type="color">`, tablas GFM, insertar Mermaid, limpiar formato) y **(3) Bloques**. Preservación sin pérdidas de frontmatter YAML y Mermaid, botón global **Adjuntar**, vista previa multimodal (PDF, DOCX, XLSX/CSV, imágenes, texto), `Ctrl+S` y **Asistente IA de redacción**. |
 | **4. Agent Studio, Evals y Live Widget Preview** | `/agents`, `/api/v1/agents/templates`, `/api/v1/projects/{slug}/agents/*` | Entidad `Agent` versionada por proyecto: plantillas listas, `system_prompt`, motor LLM/modelo propio, hiperparámetros, alcance por módulos/etiquetas/estados, `visibility` (`private`/`internal`/`public`), `daily_quota_requests`, `topic_boundaries`, historial `agent_versions` con `rollback`, **Playground con Retrieval Inspector**, suite de evaluación continua (`evals/run`) con cuota diaria y pestaña **Desplegar** con **vista previa interactiva en vivo del widget** (selector de color + chat real en la misma página). |
 | **5. Gateway OpenAI-Compatible** | `GET /v1/models`, `POST /v1/chat/completions` | Expone los agentes activos permitidos al principal como `model="<project_slug>/<agent_slug>"`. Soporta JSON (`chat.completion`) y streaming real token-a-token SSE (`stream: true`, `chat.completion.chunk` + `[DONE]`) con guardia de citas en streaming, formato de error estándar OpenAI (`{"error": {...}}`), rechazo explícito HTTP 400 para `tools`/`n != 1`/`response_format` y límites de entrada. |
 | **6. Chat IA RAG, Feedback y Knowledge Gaps** | `/chat` *(alias legacy: `/asistente-ia`)*, `/api/v1/rag/*`, `/api/v1/projects/{slug}/feedback`, `/api/v1/projects/{slug}/knowledge-gaps` | Chat conversacional SSE con memoria multi-turno (`QueryRewriterPolicy`), selector de Agente, citas validadas agrupadas por archivo, abstención controlada (`BR-08`) que registra automáticamente vacíos documentales (`knowledge_gaps` agrupados por tema con redacción DLP), votación *Útil / No útil* (`answer_feedback`), y drawer lateral **Preguntar a la IA** acotado a un documento (`/api/v1/rag/scoped`). |
 | **7. Context Bundler y Reglas CLI** | `/bundles`, `/api/v1/bundles/*` | Selección por módulos con estimador visual de tokens, presets (Cursor, Copilot, Windsurf, Claude/Aider), compilación determinista con presupuesto máximo y SHA-256 (`markdown`, `cursorrules`, `json`, `xml`), historial paginado y exportación directa de `CLAUDE.md`, `.cursorrules`, `AGENTS.md` y `.windsurfrules`. |
 | **8. Integración Externa, Webhooks, MCP, WS y Widget** | `/docs/integration-guide`, `/mcp/sse`, `WS /api/v1/ws/collaboration`, `/api/v1/projects/{slug}/webhooks` | Servidor MCP (SSE + STDIO) autenticado en `enterprise_rbac` que expone **3 herramientas**: `search_project_context`, `get_document_full` y `list_project_structure` *(no expone compilación de bundles)*. Colaboración WS (`ping`/`pong`, `editing_start`/`editing_stop`/`subscribe`). **Webhooks HMAC-SHA256** con protección SSRF y header `X-ContextForge-Timestamp`. **Widget embebible** (`contextforge-chat-widget.js`) con clave publicable (`cf_pub_*`) + JWT efímero (`POST /api/v1/widget/session`) + botones de feedback. Colección Postman v2.1. |
-| **9. Multi-LLM, Seguridad, Auditoría y Métricas** | `/settings`, `/api/v1/settings/*`, `/api/v1/auth/*`, `/api/v1/audit-logs/*`, `GET /metrics` | 14 presets LLM, allowlist positiva por binario CLI (`BR-17`), descubrimiento en vivo de modelos (`agy models`, `/api/tags`, `/models`, Gemini/Anthropic), prueba real (`OK`), secretos AES-256-GCM o `.env`, emisión de claves `cf_live_*` y `cf_pub_*` (`allowed_origins`, `allowed_agents`, cuota diaria, `last_used_at`), gestión DLQ, verificación criptográfica `audit_logs` y exposición Prometheus `GET /metrics` protegida por RBAC. |
+| **9. Multi-LLM, RAG/Embeddings, Seguridad, Auditoría y Métricas** | `/settings`, `/api/v1/settings/*`, `/api/v1/auth/*`, `/api/v1/audit-logs/*`, `GET /metrics` | 14 motores LLM y 6 presets de embeddings para RAG (OpenAI, Google Gemini, OpenRouter, LM Studio Local, Ollama Local y Soberano 4-gram), allowlist positiva por binario CLI (`BR-17`), descubrimiento en vivo de modelos para el proveedor seleccionado (`agy models`, `/api/tags`, `/models`, Gemini/Anthropic), prueba real (`OK`), secretos AES-256-GCM o `.env`, emisión de claves `cf_live_*` y `cf_pub_*` solo para `Admin` (`allowed_origins`, `allowed_agents`, cuota diaria, `last_used_at`), gestión DLQ, verificación criptográfica `audit_logs` y exposición Prometheus `GET /metrics` protegida por RBAC. |
 
 ---
 
@@ -174,7 +193,7 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 | **Resiliencia y Arranque** | **RNF-05** | SQLite en modo **WAL** con `busy_timeout`, `CircuitBreaker`, reintentos con backoff exponencial, cola **DLQ**, degradación extractiva ante fallo LLM, índices persistentes en disco (`lexical_fts5.sqlite3` y `vector_store.sqlite3`) e hidratación en arranque (`lifespan`). |
 | **Escalabilidad y Paginación** | **RNF-06** | Paginación SQL real (`LIMIT`/`OFFSET` + `COUNT(*)`) en todos los listados (documentos, proyectos, agentes, bundles, API keys, jobs, hilos y auditoría). |
 | **Soberanía y Operación Offline** | **RNF-07** | Operación 100% offline/air-gapped **cuando se emplean exclusivamente motores con egreso `local` (`BR-21`)**: SQLite WAL + almacenamiento local + SQLite FTS5 + embeddings 4-gramas o `Ollama` en loopback + LLM `Ollama`/loopback o `extractive_fallback` (los CLIs respaldados por la nube como `agy`/`claude`/`gemini`/`codex` tienen egreso `cloud` y requieren conectividad; quedan bloqueados si `project.sovereign_only = true`). Despliegue Docker non-root con `HEALTHCHECK`. |
-| **Estándares UI y Contratos API** | **RNF-08** | Política estricta de **0 emojis Unicode** en `src/` (solo iconos vectoriales FontAwesome/SVG), Modo Claro/Oscuro nativo, errores en **RFC 7807** (`application/problem+json`) en `/api/v1/*` y formato estándar **OpenAI `{"error": {...}}`** en `/v1/*`. |
+| **Estándares UI y Contratos API** | **RNF-08** | Política estricta de **0 emojis Unicode** en `src/`, plantillas y documentación (iconos vectoriales SVG nativos vía `icon(...)`), tokens semánticos centralizados (`tokens.css`) + tema unificado (`theme.js` con preferencia `contextforge_theme` / `cf-docs-theme`) en Modo Claro y Oscuro reales, errores en **RFC 7807** (`application/problem+json`) en `/api/v1/*` y formato estándar **OpenAI `{"error": {...}}`** en `/v1/*`. |
 
 ---
 
@@ -237,138 +256,158 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 
 ## 9. Diagrama de Clases (Núcleo, Dominio, Agentes, RAG y Seguridad)
 
+> Para la vista completa separada en **dos diagramas UML dedicados** — **(1) Dominio Puro** (`src/domain/` + `contextforge.models`) y **(2) General Seccionado por Patrones GoF** (Creacionales, Estructurales y Comportamentales) — consultar [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md#3-diagramas-de-clases-uml-seccionados).
+
 ```mermaid
 classDiagram
     direction TB
 
-    class ContextForgeBuilder {
-        +with_storage(store) ContextForgeBuilder
-        +with_chunker(chunker) ContextForgeBuilder
-        +with_ranking(ranking) ContextForgeBuilder
-        +with_llm(llm) ContextForgeBuilder
-        +with_audit_sink(sink) ContextForgeBuilder
-        +build() ContextForge
+    namespace Componente_ContextForge_GoF {
+        class ContextForgeBuilder {
+            +with_config(config) ContextForgeBuilder
+            +with_stores(lexical_store, vector_store) ContextForgeBuilder
+            +with_llm_provider(provider) ContextForgeBuilder
+            +with_chunking_strategy(strategy) ContextForgeBuilder
+            +with_ranking_strategy(strategy) ContextForgeBuilder
+            +with_exporter(exporter) ContextForgeBuilder
+            +with_rule(rule) ContextForgeBuilder
+            +with_observer(observer) ContextForgeBuilder
+            +build() ContextForge
+        }
+
+        class ContextForge {
+            +ingest(documents, chunking_strategy) IngestionReport
+            +ingest_directory(directory, pattern) IngestionReport
+            +search(query, top_k, mode, ranking) list~SearchHit~
+            +ask(question, top_k, mode, ranking) RagResponse
+            +compile_bundle(name, query, max_tokens, export_format) ContextBundle
+        }
     }
 
-    class ContextForge {
-        +publish(path, title, markdown) DocumentRecord
-        +search(query, top_k) SearchResult[]
-        +ask(question, top_k) GroundedAnswer
-        +compile_bundle(paths, budget) ContextBundle
+    namespace Dominio_Proyectos_y_Documentos {
+        class ProjectEntity {
+            +str slug
+            +str owner_id
+            +str name
+            +bool sovereign_only
+            +int max_quota_mb
+        }
+
+        class ProjectMemberEntity {
+            +str member_id
+            +str project_slug
+            +str user_id
+            +str role
+        }
+
+        class DocumentAggregate {
+            +str id
+            +str project_slug
+            +str path
+            +str title
+            +EditorialStatus status
+            +int current_version
+            +int published_version
+            +str last_synced_hash
+            +str sync_status
+            +str etag
+            +update_content(md, expected_etag) ErrorOr
+            +transition_to(new_status) ErrorOr
+        }
+
+        class EditorialStateMachine {
+            +can_transition(current, target) bool
+            +transition(current, target) ErrorOr
+        }
     }
 
-    class ProjectEntity {
-        +str slug
-        +str owner_id
-        +str name
-        +bool sovereign_only
-        +int max_quota_mb
+    namespace Dominio_Agentes_y_RAG {
+        class AgentEntity {
+            +str agent_id
+            +str project_slug
+            +str slug
+            +str name
+            +str system_prompt
+            +str llm_provider
+            +str llm_model
+            +str visibility
+            +int daily_quota_requests
+            +float temperature
+            +int max_tokens
+            +int top_k
+            +float min_grounding_score
+            +tuple allowed_modules
+            +tuple allowed_statuses
+            +str topic_boundaries
+            +int current_version
+            +openai_model_id() str
+            +to_config_snapshot() dict
+        }
+
+        class AgentVersionEntity {
+            +str version_id
+            +str agent_id
+            +int version_number
+            +str config_json
+            +str author_id
+            +str change_summary
+        }
+
+        class AgentChatExecutor {
+            +execute(agent, question, mode, ranking, conversation_history) dict
+            +stream_execute(agent, question, mode, ranking, conversation_history) AsyncIterator
+        }
+
+        class QueryRewriterPolicy {
+            +rewrite_with_history(question, history) str
+            +format_conversation_history(history) str
+        }
+
+        class GroundingPolicy {
+            +has_sufficient_evidence(hits, min_score) bool
+            +validate_citations(answer, hits) tuple
+            +build_grounded_prompt(question, hits) str
+        }
+
+        class SovereignRoutingPolicy {
+            +classify_egress(engine_type, base_url, provider_name) str
+            +requires_dlp(dlp_enabled, engine_type, base_url, provider_name) bool
+            +check_provider_allowed(project_sovereign_only, engine_type, base_url, provider_name) ErrorOr
+        }
+
+        class IEmbeddingProviderPort {
+            <<interface>>
+            +provider_name str
+            +model_name str
+            +embed_texts(texts) list
+        }
     }
 
-    class ProjectMemberEntity {
-        +str member_id
-        +str project_slug
-        +str user_id
-        +str role
-    }
+    namespace Dominio_Seguridad_y_RBAC {
+        class CliSecurityPolicy {
+            +ALLOWED_BINARIES frozenset
+            +ALLOWED_FLAGS_BY_BINARY dict
+            +ALLOWED_SUBCOMMANDS_BY_BINARY dict
+            +validate(command, args) ErrorOr
+        }
 
-    class DocumentAggregate {
-        +str id
-        +str project_slug
-        +str path
-        +str title
-        +EditorialStatus status
-        +int current_version
-        +int published_version
-        +str last_synced_hash
-        +str sync_status
-        +str etag
-        +update_content(md, expected_etag) ErrorOr
-        +transition_to(new_status) ErrorOr
-    }
-
-    class AgentEntity {
-        +str agent_id
-        +str project_slug
-        +str slug
-        +str name
-        +str system_prompt
-        +str llm_provider
-        +str llm_model
-        +str visibility
-        +int daily_quota_requests
-        +float temperature
-        +int max_tokens
-        +int top_k
-        +float min_grounding_score
-        +tuple allowed_modules
-        +tuple allowed_statuses
-        +str topic_boundaries
-        +int current_version
-        +openai_model_id() str
-        +to_config_snapshot() dict
-    }
-
-    class AgentVersionEntity {
-        +str version_id
-        +str agent_id
-        +int version_number
-        +str config_json
-        +str author_id
-        +str change_summary
-    }
-
-    class AgentChatExecutor {
-        +execute(agent, question, mode, ranking, conversation_history) dict
-        +stream_execute(agent, question, mode, ranking, conversation_history) AsyncIterator
-    }
-
-    class QueryRewriterPolicy {
-        +rewrite_with_history(question, history) str
-        +format_conversation_history(history) str
-    }
-
-    class GroundingPolicy {
-        +has_sufficient_evidence(hits, min_score) bool
-        +validate_citations(answer, hits) tuple
-        +build_grounded_prompt(question, hits) str
-    }
-
-    class SovereignRoutingPolicy {
-        +classify_egress(engine_type, base_url, provider_name) str
-        +requires_dlp(dlp_enabled, engine_type, base_url, provider_name) bool
-        +check_provider_allowed(project_sovereign_only, engine_type, base_url, provider_name) ErrorOr
-    }
-
-    class IEmbeddingProviderPort {
-        <<interface>>
-        +provider_name str
-        +model_name str
-        +embed_texts(texts) list
-    }
-
-    class CliSecurityPolicy {
-        +ALLOWED_BINARIES frozenset
-        +ALLOWED_FLAGS_BY_BINARY dict
-        +ALLOWED_SUBCOMMANDS_BY_BINARY dict
-        +validate(command, args) ErrorOr
-    }
-
-    class ApiKeyEntity {
-        +str key_id
-        +str key_prefix
-        +UserRole role_scope
-        +bool is_publishable
-        +tuple allowed_origins
-        +tuple allowed_agents
-        +int daily_quota_requests
-        +is_origin_allowed(origin) bool
-        +is_agent_allowed(project_slug, agent_slug) bool
+        class ApiKeyEntity {
+            +str key_id
+            +str key_prefix
+            +UserRole role_scope
+            +bool is_publishable
+            +tuple allowed_origins
+            +tuple allowed_agents
+            +int daily_quota_requests
+            +is_origin_allowed(origin) bool
+            +is_agent_allowed(project_slug, agent_slug) bool
+        }
     }
 
     ContextForgeBuilder --> ContextForge : builds
     ProjectEntity "1" *-- "0..*" ProjectMemberEntity : members
     ProjectEntity "1" *-- "0..*" DocumentAggregate : owns
+    DocumentAggregate ..> EditorialStateMachine : validates_state
     ProjectEntity "1" *-- "0..*" AgentEntity : configures
     AgentEntity "1" *-- "1..*" AgentVersionEntity : versions
     AgentChatExecutor ..> AgentEntity : executes
@@ -793,6 +832,7 @@ sequenceDiagram
   - **Seguridad (`BR-17`):** Antes de guardar, probar o ejecutar cualquier CLI, `CliSecurityPolicy.validate()` exige una **allowlist positiva de binarios (`ALLOWED_BINARIES`) y de flags/subcomandos por binario (`ALLOWED_FLAGS_BY_BINARY`, `ALLOWED_SUBCOMMANDS_BY_BINARY`)**, rechazando cualquier flag no permitido, rutas con `/` o `\`, `..` y metacaracteres de shell.
   - **Ejecución aislada en Windows/Linux:** Invocación directa sin shell (`shell=False`) dentro de un `TemporaryDirectory()` vacío, sin secretos del servidor en `env`, con `--tools ""`/`--max-turns 1` en Claude, `--sandbox read-only` en Codex y omisión automática de `--effort` en `agy` cuando se elige un `--model` explícito. Prohibido en agentes `public`.
   - **Descubrimiento en vivo:** `POST /api/v1/settings/llm/models` ejecuta `agy models` para Antigravity CLI o consulta las APIs de modelos en proveedores HTTP/Cloud.
+- **Embeddings multi-proveedor en `/settings` (Pestaña RAG & Embeddings):** 6 presets configurables (`OpenAI`, `Google Gemini`, `OpenRouter`, `LM Studio Local`, `Ollama Local` y `Soberano 4-gram` sin dependencias externas), con validación de `egress_class` (`BR-21`), aislamiento por `(embedding_model, embedding_dim)` y reindexado explícito (`POST /api/v1/settings/embeddings/reindex`).
 - **Extractivo Soberano (`extractive_fallback`):** Motor determinista sin LLM ni red (egreso `local`).
 
 ---
@@ -846,8 +886,9 @@ sequenceDiagram
 | **MCP, Salud y Observabilidad** | `GET /mcp/info`, `GET /mcp/sse`, `POST /mcp/messages`, `GET /health`, `GET /health/ready`, `GET /metrics` (Prometheus v0.0.4, protegido con `READ_AUDIT_LOGS` en `enterprise_rbac`). |
 
 ### 13.3 Rutas Web Canónicas (y Aliases Legacy)
-- `/` — Landing interactiva y documentación pública del componente y la plataforma (con sandbox sin cuenta).
-- `/app` — Punto de entrada del workspace (hoy redirige con `307` a `/docs/browser`).
+- `/` — Landing principal del componente y la plataforma (hero con CTA primario único, 4 recorridos por perfil, sandbox en vivo sin cuenta y enlace al repositorio `https://github.com/Nayid4/ContextForge`).
+- `/docs` *(subrutas: `/docs/start`, `/docs/guides`, `/docs/reference`, `/docs/concepts`)* — Portal de Documentación organizado por intención, con búsqueda instantánea `Ctrl+K`, tabla de contenidos, asistente *Pregúntale a la documentación* y barra/footer alineados con la landing.
+- `/app` — Inicio del workspace adaptado por rol (`Admin`, `Owner`, `Curator`, `Consumer`) con acciones recomendadas y estado del proyecto activo.
 - `/login` y `/change-password` — Autenticación de equipo (`enterprise_rbac`) y rotación obligatoria de contraseña inicial.
 - `/docs/browser` — **Biblioteca** (documentos del proyecto).
 - `/docs/view/{path}` — Lector documental GFM/Mermaid + versiones + comentarios.
@@ -858,7 +899,7 @@ sequenceDiagram
 - `/bundles` — **Paquetes de contexto** y exportación de reglas para IDE.
 - `/projects` — **Proyecto y equipo** (gestión de proyectos, miembros y sincronización Docs-as-Code).
 - `/docs/integration-guide` — **Conectar** (Gateway OpenAI `/v1/*`, MCP por cliente Cursor/Claude Desktop/CLI con 3 tools `search_project_context`/`get_document_full`/`list_project_structure` y `X-API-Key`, Widget solo agentes `public`, Webhooks HMAC + anti-replay, Feedback/Salud/`/metrics`, Postman v2.1 sin credenciales fijas y prueba de conexión en vivo).
-- `/settings` — **Ajustes** separados en **Workspace** (Motores IA con chip `egress_class` Local/Nube, todos los parámetros `settings` + reindexado de embeddings, diagnóstico BD/Storage reales, claves `cf_live_*`/`cf_pub_*` solo Admin + botón `Verificar cadena SHA-256` + cola de reintentos fallidos + estado `AUTH_MODE`/`/metrics`) y **Proyecto** (Webhooks HTTPS, portabilidad Export/Import y acceso a Miembros).
+- `/settings` — **Ajustes** separados en **Workspace** (14 motores IA con descubrimiento dinámico por proveedor y chip `egress_class` Local/Nube, pestaña **RAG & Embeddings** multi-proveedor con 6 presets + parámetros `settings` + reindexado, diagnóstico BD/Storage reales, claves `cf_live_*`/`cf_pub_*` solo `Admin` + botón `Verificar cadena SHA-256` + cola de reintentos fallidos + estado `AUTH_MODE`/`/metrics`) y **Proyecto** (Webhooks HTTPS, portabilidad Export/Import y acceso a Miembros).
 
 ---
 
@@ -866,7 +907,9 @@ sequenceDiagram
 
 ### Ejecución Local Segura (Monousuario)
 ```bash
-pip install -e ".[server,dev]"
+git clone https://github.com/Nayid4/ContextForge.git
+cd ContextForge
+pip install -e ".[web,dev]"   # o: pip install -r requirements-dev.txt
 # En AUTH_MODE=local enlazar SIEMPRE a 127.0.0.1 (nunca 0.0.0.0)
 uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000
 ```

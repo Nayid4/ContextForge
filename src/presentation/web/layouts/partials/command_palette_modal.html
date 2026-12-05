@@ -1,8 +1,8 @@
-  <!-- Command Palette Modal (Ctrl+K) -->
-  <div id="command-palette-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 dark:bg-[#0a0b10]/80 backdrop-blur-md flex items-start justify-center pt-16 sm:pt-24 p-4 transition-all">
-    <div class="bg-[var(--surface-raised)] border border-[var(--border)] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[80vh] border-t-indigo-500">
-      <div class="flex items-center px-4 py-3.5 border-b border-[var(--border)] bg-[var(--surface-soft)]">
-        <span class="text-[var(--accent)] mr-3 shrink-0">{{ icon('search', 16) }}</span>
+  <!-- Command Palette Modal (Ctrl+K — Editorial Precision) -->
+  <div id="command-palette-modal" class="fixed inset-0 z-50 hidden bg-zinc-950/60 backdrop-blur-[2px] flex items-start justify-center pt-16 sm:pt-24 p-4 transition-all">
+    <div class="bg-[var(--surface-overlay)] border border-[var(--border-strong)] rounded-xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
+      <div class="flex items-center px-3.5 h-12 border-b border-[var(--border)] bg-[var(--surface-raised)]">
+        <span class="text-[var(--text-muted)] mr-2.5 shrink-0">{{ icon('search', 15) }}</span>
         <input
           id="command-palette-input"
           type="text"
@@ -10,51 +10,51 @@
           class="w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] text-sm focus:outline-none"
           autocomplete="off"
         >
-        <kbd class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)] rounded">ESC</kbd>
+        <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[var(--surface-soft)] text-[var(--text-muted)] border border-[var(--border)] rounded">ESC</kbd>
       </div>
-      <div id="command-palette-results" class="p-4 overflow-y-auto space-y-2 flex-1">
-        <div id="cp-default-links" class="space-y-1">
-          <div class="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider px-2 py-1">Navegación rápida</div>
-          <a href="/chat" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('chat', 14) }}</span><span>Preguntar — Chat con citas verificables</span></span>
+      <div id="command-palette-results" class="p-2 overflow-y-auto space-y-1 flex-1 custom-scrollbar">
+        <div id="cp-default-links" class="space-y-0.5">
+          <div class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider px-2.5 py-1.5">Navegación rápida</div>
+          <a href="/chat" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('chat', 14) }}</span><span>Preguntar — Chat con citas verificables</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/chat</span>
           </a>
-          <a href="/docs/browser" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('book', 14) }}</span><span>Biblioteca — Documentos del proyecto</span></span>
+          <a href="/docs/browser" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('book', 14) }}</span><span>Biblioteca — Documentos del proyecto</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/docs/browser</span>
           </a>
-          <a href="/books/editor" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-violet-500 dark:text-violet-400 shrink-0">{{ icon('edit', 14) }}</span><span>Editor — Escribir y publicar documentos</span></span>
+          <a href="/books/editor" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('edit', 14) }}</span><span>Editor — Escribir y publicar documentos</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/books/editor</span>
           </a>
-          <a href="/knowledge-health" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('heart', 14) }}</span><span>Salud — Preguntas sin respuesta y documentos vencidos</span></span>
+          <a href="/knowledge-health" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('heart', 14) }}</span><span>Salud — Preguntas sin respuesta y documentos vencidos</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/knowledge-health</span>
           </a>
-          <a href="/agents" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('bot', 14) }}</span><span>Agentes — Crear, probar y evaluar agentes</span></span>
+          <a href="/agents" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('bot', 14) }}</span><span>Agentes — Crear, probar y evaluar agentes</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/agents</span>
           </a>
-          <a href="/bundles" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-amber-500 dark:text-amber-400 shrink-0">{{ icon('package', 14) }}</span><span>Paquetes de contexto — Reglas para IDE y exportación</span></span>
+          <a href="/bundles" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('package', 14) }}</span><span>Paquetes de contexto — Reglas para IDE y exportación</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/bundles</span>
           </a>
-          <a href="/docs/integration-guide" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-teal-500 dark:text-teal-400 shrink-0">{{ icon('plug', 14) }}</span><span>Conectar — API OpenAI, MCP y Widget web</span></span>
+          <a href="/docs/integration-guide" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('plug', 14) }}</span><span>Conectar — API OpenAI, MCP y Widget web</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/docs/integration-guide</span>
           </a>
-          <a href="/projects" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('layers', 14) }}</span><span>Proyecto y equipo — Miembros y política de IA local</span></span>
+          <a href="/projects" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('layers', 14) }}</span><span>Proyecto y equipo — Miembros y política de IA local</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/projects</span>
           </a>
-          <a href="/settings" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
-            <span class="flex items-center space-x-2.5"><span class="text-[var(--text-muted)] shrink-0">{{ icon('sliders', 14) }}</span><span>Ajustes — Motores IA, seguridad y auditoría</span></span>
+          <a href="/settings" class="h-9 flex items-center justify-between px-2.5 rounded-md hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition text-xs">
+            <span class="flex items-center gap-2.5"><span class="text-[var(--text-faint)] shrink-0">{{ icon('sliders', 14) }}</span><span>Ajustes — Motores IA, seguridad y auditoría</span></span>
             <span class="text-[var(--text-muted)] font-mono text-[10px]">/settings</span>
           </a>
         </div>
-        <div id="cp-search-items" class="space-y-2 hidden"></div>
+        <div id="cp-search-items" class="space-y-1 hidden"></div>
       </div>
-      <div class="px-4 py-2 border-t border-[var(--border)] bg-[var(--surface-soft)] text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+      <div class="px-3.5 py-2 border-t border-[var(--border)] bg-[var(--surface-base)] text-[11px] text-[var(--text-muted)] flex items-center justify-between">
         <span>Búsqueda híbrida (BM25 + vectorial)</span>
         <span class="font-mono text-[10px]">Esc para salir</span>
       </div>

@@ -1,7 +1,7 @@
-  <!-- COLLAPSIBLE ROLE-AWARE TASK-GROUPED SIDEBAR -->
+  <!-- PLANE-INSPIRED COMPACT SILENT SIDEBAR (228px, 1px hairline border, 32px rows) -->
   <aside
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-    class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-[var(--surface-sidebar)] border-r border-[var(--border)] flex flex-col transition-transform duration-200 ease-in-out shrink-0"
+    class="fixed md:static inset-y-0 left-0 z-40 w-[228px] bg-[var(--surface-sidebar)] border-r border-[var(--border)] flex flex-col transition-transform duration-200 ease-in-out shrink-0"
     x-data="{
       me: null,
       egress: null,
@@ -10,6 +10,16 @@
       canSee(roles) {
         if (!this.me || !this.me.role) return true;
         return roles.includes(this.me.role);
+      },
+      navClass(active) {
+        return active
+          ? 'bg-zinc-200/70 dark:bg-zinc-800/80 text-[var(--text-primary)] font-medium'
+          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-zinc-100 dark:hover:bg-zinc-800/45';
+      },
+      iconClass(active) {
+        return active
+          ? 'text-[var(--text-primary)] shrink-0'
+          : 'text-[var(--text-faint)] group-hover:text-[var(--text-secondary)] shrink-0';
       }
     }"
     x-init="
@@ -21,229 +31,193 @@
       }).catch(() => { egress = 'unknown'; });
     "
   >
-    <!-- Brand + Real Egress Indicator -->
-    <div class="h-14 px-4 flex items-center justify-between gap-2 border-b border-[var(--border)]">
-      <a href="/app" class="flex items-center space-x-2.5 group min-w-0">
-        <span class="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center text-[var(--accent-fg)] shadow-sm group-hover:scale-105 transition shrink-0">
-          {{ icon('layers', 16) }}
+    <!-- Brand Header (48px matching topbar) -->
+    <div class="h-12 px-3.5 flex items-center justify-between gap-2 border-b border-[var(--border)] shrink-0">
+      <a href="/app" class="flex items-center gap-2 min-w-0 group">
+        <span class="w-6 h-6 rounded-md bg-[var(--primary-bg)] text-[var(--primary-fg)] flex items-center justify-center shrink-0">
+          {{ icon('layers', 13) }}
         </span>
-        <div class="leading-none truncate">
-          <span class="font-bold text-sm tracking-tight text-[var(--text-primary)] block truncate">ContextForge</span>
-          <span class="text-[10px] text-[var(--text-muted)] font-mono">Conocimiento y agentes</span>
-        </div>
+        <span class="font-semibold text-[13px] tracking-tight text-[var(--text-primary)] truncate">ContextForge</span>
       </a>
-      <span
-        class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0"
-        :class="egress === 'local'
-          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
-          : (egress === 'cloud'
-            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
-            : 'bg-[var(--surface-soft)] text-[var(--text-muted)] border-[var(--border)]')"
-        :title="egress === 'local'
-          ? `IA en tu equipo (${providerName || 'motor local'}): nada sale de tu red`
-          : (egress === 'cloud'
-            ? `IA en la nube (${providerName || 'motor externo'}): aplica ocultación de datos sensibles`
-            : 'Consultando dónde se procesa la IA activa')"
-      >
-        <span
-          class="w-1.5 h-1.5 rounded-full mr-1"
-          :class="egress === 'local' ? 'bg-emerald-500' : (egress === 'cloud' ? 'bg-amber-500' : 'bg-slate-400')"
-        ></span>
-        <span x-text="egress === 'local' ? 'IA local' : (egress === 'cloud' ? 'IA nube' : 'IA')">IA</span>
-      </span>
+      <button type="button" @click="sidebarOpen = false" class="md:hidden w-7 h-7 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] cursor-pointer" aria-label="Cerrar menú lateral">
+        {{ icon('x', 14) }}
+      </button>
     </div>
 
-    <!-- Active Project Selector -->
-    <div class="p-3 border-b border-[var(--border)] bg-[var(--surface-soft)]/60">
-      <div class="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5 px-1">Proyecto activo</div>
+    <!-- Clean Global Project Selector -->
+    <div class="px-3 py-2.5 border-b border-[var(--border)] shrink-0">
+      <div class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider mb-1 px-0.5">Proyecto</div>
       <div id="navbar-project-container" hx-get="/ui/projects/navbar-selector" hx-trigger="load" hx-swap="innerHTML">
-        <div class="h-8 bg-[var(--surface-soft)] rounded-lg animate-pulse flex items-center px-2 text-xs text-[var(--text-muted)] font-mono">
+        <div class="h-8 bg-[var(--surface-soft)] rounded-md animate-pulse flex items-center px-2.5 text-xs text-[var(--text-muted)] font-mono">
           Cargando...
         </div>
       </div>
     </div>
 
-    <!-- Quick Search Button (Ctrl+K) -->
-    <div class="px-3 pt-3">
-      <button
-        type="button"
-        onclick="window.toggleCommandPalette && window.toggleCommandPalette()"
-        class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] hover:border-[var(--accent)]/50 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shadow-xs cursor-pointer"
-      >
-        <span class="flex items-center space-x-2">
-          <span class="text-[var(--accent)]">{{ icon('search', 14) }}</span>
-          <span>Buscar rápido...</span>
-        </span>
-        <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-[var(--surface-raised)] border border-[var(--border)] rounded text-[var(--text-muted)]">Ctrl K</kbd>
-      </button>
-    </div>
-
-    <!-- Navigation Menu: Home + 4 Role-Aware Task Groups -->
-    <nav aria-label="Navegación principal" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+    <!-- Navigation Menu: Home + 4 Role-Aware Task Groups (32px quiet rows) -->
+    <nav aria-label="Navegación principal" class="flex-1 px-2.5 py-2.5 space-y-0.5 overflow-y-auto custom-scrollbar">
       <a
         href="/app"
-        :class="currentPath === '/app'
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group mb-2"
+        :class="navClass(currentPath === '/app')"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-[var(--accent)] shrink-0">{{ icon('home', 15) }}</span>
-        <span>Inicio</span>
+        <span :class="iconClass(currentPath === '/app')">{{ icon('home', 14) }}</span>
+        <span class="truncate">Inicio</span>
       </a>
 
       <!-- Grupo 1: Preguntar -->
-      <div class="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider px-2 py-1 mb-0.5">Preguntar</div>
+      <div class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider px-2.5 pt-3.5 pb-1">Preguntar</div>
 
       <a
         href="/chat"
-        :class="currentPath.startsWith('/chat') || currentPath.startsWith('/asistente-ia')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/chat') || currentPath.startsWith('/asistente-ia'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('chat', 15) }}</span>
-        <span>Preguntar</span>
+        <span :class="iconClass(currentPath.startsWith('/chat') || currentPath.startsWith('/asistente-ia'))">{{ icon('chat', 14) }}</span>
+        <span class="truncate">Preguntar</span>
       </a>
 
       <a
         href="/docs/browser"
-        :class="currentPath.startsWith('/docs/browser') || currentPath.startsWith('/docs/view')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/docs/browser') || currentPath.startsWith('/docs/view'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('book', 15) }}</span>
-        <span>Biblioteca</span>
+        <span :class="iconClass(currentPath.startsWith('/docs/browser') || currentPath.startsWith('/docs/view'))">{{ icon('book', 14) }}</span>
+        <span class="truncate">Biblioteca</span>
       </a>
 
       <!-- Grupo 2: Documentar (Curator, Owner, Admin) -->
-      <div x-show="canSee(['Curator', 'Owner', 'Admin'])" class="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider px-2 py-1 pt-3.5 mb-0.5">Documentar</div>
+      <div x-show="canSee(['Curator', 'Owner', 'Admin'])" class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider px-2.5 pt-3.5 pb-1">Documentar</div>
 
       <a
         x-show="canSee(['Curator', 'Owner', 'Admin'])"
         href="/books/editor"
-        :class="currentPath.startsWith('/books/editor') || currentPath.startsWith('/docs/new')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/books/editor') || currentPath.startsWith('/docs/new'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-violet-500 dark:text-violet-400 shrink-0">{{ icon('edit', 15) }}</span>
-        <span>Editor</span>
+        <span :class="iconClass(currentPath.startsWith('/books/editor') || currentPath.startsWith('/docs/new'))">{{ icon('edit', 14) }}</span>
+        <span class="truncate">Editor</span>
       </a>
 
       <a
         x-show="canSee(['Curator', 'Owner', 'Admin'])"
         href="/knowledge-health"
-        :class="currentPath.startsWith('/knowledge-health')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/knowledge-health'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('heart', 15) }}</span>
-        <span>Salud</span>
+        <span :class="iconClass(currentPath.startsWith('/knowledge-health'))">{{ icon('heart', 14) }}</span>
+        <span class="truncate">Salud</span>
       </a>
 
       <!-- Grupo 3: Construir y conectar -->
-      <div class="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider px-2 py-1 pt-3.5 mb-0.5">Construir y conectar</div>
+      <div class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider px-2.5 pt-3.5 pb-1">Construir y conectar</div>
 
       <a
         href="/agents"
-        :class="currentPath.startsWith('/agents')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/agents'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('bot', 15) }}</span>
-        <span>Agentes</span>
+        <span :class="iconClass(currentPath.startsWith('/agents'))">{{ icon('bot', 14) }}</span>
+        <span class="truncate">Agentes</span>
       </a>
 
       <a
         href="/bundles"
-        :class="currentPath.startsWith('/bundles')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/bundles'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-amber-500 dark:text-amber-400 shrink-0">{{ icon('package', 15) }}</span>
-        <span>Paquetes de contexto</span>
+        <span :class="iconClass(currentPath.startsWith('/bundles'))">{{ icon('package', 14) }}</span>
+        <span class="truncate">Paquetes de contexto</span>
       </a>
 
       <a
         href="/docs/integration-guide"
-        :class="currentPath.startsWith('/docs/integration-guide')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/docs/integration-guide'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-teal-500 dark:text-teal-400 shrink-0">{{ icon('plug', 15) }}</span>
-        <span>Conectar</span>
+        <span :class="iconClass(currentPath.startsWith('/docs/integration-guide'))">{{ icon('plug', 14) }}</span>
+        <span class="truncate">Conectar</span>
       </a>
 
       <!-- Grupo 4: Gobernar (Owner / Admin) -->
-      <div x-show="canSee(['Owner', 'Admin'])" class="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider px-2 py-1 pt-3.5 mb-0.5">Gobernar</div>
+      <div x-show="canSee(['Owner', 'Admin'])" class="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-wider px-2.5 pt-3.5 pb-1">Gobernar</div>
 
       <a
         x-show="canSee(['Owner', 'Admin'])"
         href="/projects"
-        :class="currentPath.startsWith('/projects')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/projects'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('layers', 15) }}</span>
-        <span>Proyecto y equipo</span>
+        <span :class="iconClass(currentPath.startsWith('/projects'))">{{ icon('layers', 14) }}</span>
+        <span class="truncate">Proyecto y equipo</span>
       </a>
 
       <a
         x-show="canSee(['Admin'])"
         href="/settings"
-        :class="currentPath.startsWith('/settings')
-          ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-white font-semibold border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
-        class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
+        :class="navClass(currentPath.startsWith('/settings'))"
+        class="h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[13px] transition group"
       >
-        <span class="text-[var(--text-muted)] shrink-0">{{ icon('sliders', 15) }}</span>
-        <span>Ajustes</span>
+        <span :class="iconClass(currentPath.startsWith('/settings'))">{{ icon('sliders', 14) }}</span>
+        <span class="truncate">Ajustes</span>
       </a>
     </nav>
 
-    <!-- Footer Status & Team Session -->
-    <div class="p-3 border-t border-[var(--border)] bg-[var(--surface-soft)]/60 space-y-2">
-      <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-        <span class="flex items-center space-x-1.5 truncate">
-          <span class="text-[var(--accent)] shrink-0">{{ icon('user-shield', 14) }}</span>
-          <span class="truncate" x-text="me ? `${me.display_name} (${me.role})` : 'ContextForge'"></span>
+    <!-- Quiet Minimalist Sidebar Footer (6px dot + discreet AI egress & session) -->
+    <div class="px-3 py-2.5 border-t border-[var(--border)] space-y-2 shrink-0">
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <span
+          class="inline-flex items-center gap-1.5 text-[var(--text-secondary)] truncate"
+          :title="egress === 'local'
+            ? `IA en tu equipo (${providerName || 'motor local'}): nada sale de tu red`
+            : (egress === 'cloud'
+              ? `IA en la nube (${providerName || 'motor externo'}): aplica ocultación de datos sensibles`
+              : 'Consultando dónde se procesa la IA activa')"
+        >
+          <span
+            class="w-1.5 h-1.5 rounded-full shrink-0"
+            :class="egress === 'local' ? 'bg-[var(--success)]' : (egress === 'cloud' ? 'bg-[var(--warning)]' : 'bg-zinc-400')"
+          ></span>
+          <span class="font-medium" x-text="egress === 'local' ? 'IA local' : (egress === 'cloud' ? 'IA nube' : 'IA')">IA</span>
+          <span x-show="providerName" class="text-[var(--text-muted)] truncate font-mono text-[10px]" x-text="providerName"></span>
         </span>
       </div>
-      <div class="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]" title="Versión del componente Python y de la plataforma web">
+
+      <div class="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] truncate">
+        <span class="text-[var(--text-faint)] shrink-0">{{ icon('user-shield', 13) }}</span>
+        <span class="truncate" x-text="me ? `${me.display_name} (${me.role})` : 'ContextForge'"></span>
+      </div>
+
+      <div class="flex items-center justify-between gap-1 text-[9.5px] leading-tight font-mono text-[var(--text-muted)] whitespace-nowrap" title="Versión del componente Python y de la plataforma web">
         <span>Componente v{{ component_version }}</span>
         <span>Plataforma v{{ platform_version }}</span>
       </div>
-      <div class="flex items-center justify-between text-[10px]">
-        <a href="/docs" class="text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline font-medium">Documentación</a>
-        <a href="/login" class="text-[var(--accent)] hover:underline font-medium">Cambiar cuenta</a>
+
+      <div class="flex items-center justify-between text-[11px] pt-0.5">
+        <a href="/docs" class="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition">Documentación</a>
+        <a href="/login" class="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition">Cambiar cuenta</a>
         <template x-if="me && me.auth_scheme === 'jwt'">
-          <button type="button" @click="fetch('/api/v1/auth/logout', {method:'POST'}).then(() => window.location.href='/login')" class="text-rose-500 hover:underline font-semibold cursor-pointer">Cerrar sesión</button>
+          <button type="button" @click="fetch('/api/v1/auth/logout', {method:'POST'}).then(() => window.location.href='/login')" class="text-[var(--danger-text)] hover:underline cursor-pointer">Salir</button>
         </template>
       </div>
     </div>
   </aside>
 
   <!-- Mobile Bottom Navigation Bar (4 destinations: Inicio, Preguntar, Biblioteca, Más) -->
-  <nav aria-label="Navegación móvil rápida" class="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[var(--surface-raised)]/95 backdrop-blur border-t border-[var(--border)] grid grid-cols-4 text-[11px] font-medium">
-    <a href="/app" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
+  <nav aria-label="Navegación móvil rápida" class="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[var(--surface-raised)] border-t border-[var(--border)] grid grid-cols-4 text-[11px] font-medium">
+    <a href="/app" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
       {{ icon('home', 16) }}
       <span>Inicio</span>
     </a>
-    <a href="/chat" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
+    <a href="/chat" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
       {{ icon('chat', 16) }}
       <span>Preguntar</span>
     </a>
-    <a href="/docs/browser" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
+    <a href="/docs/browser" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
       {{ icon('book', 16) }}
       <span>Biblioteca</span>
     </a>
-    <button type="button" @click="sidebarOpen = !sidebarOpen" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer">
+    <button type="button" @click="sidebarOpen = !sidebarOpen" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
       {{ icon('menu', 16) }}
       <span>Más</span>
     </button>

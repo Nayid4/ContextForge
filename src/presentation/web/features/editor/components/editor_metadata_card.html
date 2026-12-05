@@ -1,179 +1,151 @@
-  <!-- Progressive-Disclosure Metadata Bar (Title & Module always visible; Project/Tags/Summary collapsible) -->
-  <div class="bg-white dark:bg-[#12151e] p-4 rounded-2xl border border-slate-200 dark:border-[#232738] shadow-xs space-y-3">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-
-      <!-- 1. Title Input (Primary Focus) -->
-      <div class="md:col-span-6">
-        <label class="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1">Título del documento *</label>
-        <input
-          type="text"
-          x-model="doc.title"
-          @input="markDirty()"
-          placeholder="ej. Política de Reintentos en Webhooks"
-          required
-          class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0c0e14] border border-slate-200 dark:border-[#232738] rounded-xl text-sm text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-xs"
-        >
-      </div>
-
-      <!-- 2. Module Selection Combobox -->
-      <div class="md:col-span-4 relative" @keydown.escape.window="moduleOpen = false">
-        <label class="block text-xs font-medium text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
-          <span class="text-[var(--accent)]">{{ icon('layers', 12) }}</span><span>Módulo *</span>
-        </label>
-        <button
-          type="button"
-          x-ref="moduleTrigger"
-          @click="toggleModuleMenu($event)"
-          class="w-full px-3 py-2 bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 rounded-xl text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition font-mono shadow-xs"
-        >
-          <div class="flex items-center gap-2 truncate">
-            <span class="font-semibold text-[var(--accent)] capitalize truncate" x-text="doc.module"></span>
-            <span class="text-[10px] text-[var(--text-muted)] truncate" x-text="`(${getModuleName(doc.module)})`"></span>
-          </div>
-          <span class="text-[var(--text-muted)] transition-transform shrink-0" :class="{ 'rotate-180': moduleOpen }">{{ icon('chevron-down', 12) }}</span>
-        </button>
-
-        <template x-teleport="body">
-          <div
-            x-show="moduleOpen"
-            x-transition
-            @click.outside="if (!$refs.moduleTrigger || !$refs.moduleTrigger.contains($event.target)) moduleOpen = false"
-            :style="modulePanelPos"
-            class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
-            style="display: none;"
-          >
-            <div class="relative">
-              <input
-                type="text"
-                x-ref="modInput"
-                x-model="moduleSearch"
-                placeholder="Buscar o crear módulo..."
-                @keydown.enter.prevent="addCustomModule(); markDirty()"
-                class="w-full pl-7 pr-3 py-1 bg-[var(--surface-soft)] border border-[var(--border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              >
-              <span class="absolute left-2 top-2 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 11) }}</span>
-            </div>
-
-            <div class="max-h-48 overflow-y-auto space-y-1 custom-scrollbar">
-              <template x-for="m in filteredModules()" :key="m.slug">
-                <div
-                  @click="selectModule(m.slug); markDirty()"
-                  class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer transition select-none"
-                  :class="doc.module === m.slug ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
-                >
-                  <div class="flex items-center gap-2 truncate">
-                    <i :class="`fa-solid ${m.icon || 'fa-folder'} text-[var(--accent)] text-xs`"></i>
-                    <span class="font-medium truncate" x-text="m.name"></span>
-                  </div>
-                  <span x-show="doc.module === m.slug" class="text-[var(--accent)]">{{ icon('check', 12) }}</span>
-                </div>
-              </template>
-
-              <template x-if="moduleSearch.trim() && !availableModules.some(m => m.slug === moduleSearch.trim().toLowerCase())">
-                <div
-                  @click="addCustomModule(); markDirty()"
-                  class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer flex items-center gap-2 border border-[var(--accent)]/40 border-dashed"
-                >
-                  <span>{{ icon('plus', 11) }}</span>
-                  <span>Crear "<strong x-text="moduleSearch.trim()"></strong>"</span>
-                </div>
-              </template>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <!-- 3. Progressive Disclosure Toggle for Secondary Properties -->
-      <div class="md:col-span-2">
-        <button
-          type="button"
-          @click="showAdvancedMeta = !showAdvancedMeta"
-          class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-[#232738] bg-slate-50 dark:bg-[#0c0e14] hover:border-indigo-500/50 text-xs font-medium text-slate-600 dark:text-zinc-300 flex items-center justify-between transition cursor-pointer"
-        >
-          <span class="flex items-center gap-1.5 truncate">
-            <i class="fa-solid fa-sliders text-[10px] text-indigo-500"></i>
-            <span>Propiedades</span>
-            <span x-show="doc.tags.length > 0" class="px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-mono text-[10px]" x-text="doc.tags.length"></span>
-          </span>
-          <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform" :class="{ 'rotate-180': showAdvancedMeta }"></i>
-        </button>
-      </div>
+  <!-- Collapsible Right Properties Panel (Jira / Notion style — Teleported Comboboxes Preserved) -->
+  <aside
+    x-show="showAdvancedMeta"
+    x-transition
+    style="display: none;"
+    class="cf-surface p-4 space-y-4 xl:sticky xl:top-4 text-xs"
+    aria-label="Propiedades del documento"
+  >
+    <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Propiedades</span>
+      <button type="button" @click="showAdvancedMeta = false" class="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] cursor-pointer" aria-label="Cerrar panel de propiedades">
+        {{ icon('x', 12) }}
+      </button>
     </div>
 
-    <!-- Collapsible Secondary Metadata: Project, Tags, Executive Summary -->
-    <div x-show="showAdvancedMeta" x-transition class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-[#1e2235]" style="display: none;">
-
-      <!-- Project Selector -->
-      <div class="relative" @keydown.escape.window="projectOpen = false">
-        <label class="block text-xs font-medium text-[var(--text-secondary)] mb-1">Proyecto destino</label>
-        <button
-          type="button"
-          x-ref="projectTrigger"
-          @click="toggleProjectMenu($event)"
-          class="w-full px-3 py-2 bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 rounded-xl text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition"
-        >
-          <span class="truncate font-medium" x-text="`${getProjectName(doc.library_id)} (${doc.library_id})`"></span>
-          <span class="text-[var(--text-muted)] transition-transform shrink-0" :class="{ 'rotate-180': projectOpen }">{{ icon('chevron-down', 12) }}</span>
-        </button>
-
-        <template x-teleport="body">
-          <div
-            x-show="projectOpen"
-            x-transition
-            @click.outside="if (!$refs.projectTrigger || !$refs.projectTrigger.contains($event.target)) projectOpen = false"
-            :style="projectPanelPos"
-            class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
-            style="display: none;"
-          >
-            <input type="text" x-ref="projInput" x-model="projectSearch" placeholder="Buscar proyecto..." class="w-full px-2.5 py-1 bg-[var(--surface-soft)] border border-[var(--border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <div class="max-h-40 overflow-y-auto space-y-1 custom-scrollbar">
-              <template x-for="p in filteredProjects()" :key="p.slug">
-                <div @click="selectProject(p.slug); markDirty()" class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer hover:bg-[var(--surface-soft)]" :class="doc.library_id === p.slug ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)]'">
-                  <span class="truncate" x-text="`${p.name} (${p.slug})`"></span>
-                  <span x-show="doc.library_id === p.slug" class="text-[var(--accent)]">{{ icon('check', 12) }}</span>
-                </div>
-              </template>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <!-- Multi-select Tags -->
-      <div class="relative" @keydown.escape.window="tagOpen = false">
-        <label class="block text-xs font-medium text-[var(--text-secondary)] mb-1">Etiquetas</label>
-        <div x-ref="tagTrigger" @click="openTagMenu($event)" class="min-h-[36px] p-1.5 bg-[var(--surface-soft)] border border-[var(--border)] rounded-xl text-xs flex flex-wrap items-center gap-1.5 cursor-text">
-          <template x-for="t in doc.tags" :key="t">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/30">
-              <span x-text="`#${t}`"></span>
-              <button type="button" @click.stop="removeTag(t); markDirty()" class="hover:text-rose-500 cursor-pointer">{{ icon('x', 10) }}</button>
-            </span>
-          </template>
-          <input type="text" x-ref="tagInputField" x-model="tagSearch" @focus="openTagMenu()" @keydown.enter.prevent="addCustomTag(); markDirty()" @keydown.backspace="if(!tagSearch && doc.tags.length) { removeTag(doc.tags[doc.tags.length-1]); markDirty(); }" placeholder="Agregar etiqueta..." class="flex-1 min-w-[80px] bg-transparent border-none text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none px-1 font-mono">
+    <!-- 1. Module Selection Combobox (teleported to body) -->
+    <div class="relative space-y-1" @keydown.escape.window="moduleOpen = false">
+      <label class="block text-[11px] font-medium text-[var(--text-secondary)]">Módulo *</label>
+      <button
+        type="button"
+        x-ref="moduleTrigger"
+        @click="toggleModuleMenu($event)"
+        class="w-full h-8 px-2.5 bg-[var(--surface-base)] border border-[var(--border)] hover:border-[var(--border-strong)] rounded-md text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition font-mono"
+      >
+        <div class="flex items-center gap-1.5 truncate">
+          <span class="font-medium capitalize truncate" x-text="doc.module"></span>
+          <span class="text-[10px] text-[var(--text-muted)] truncate" x-text="`(${getModuleName(doc.module)})`"></span>
         </div>
+        <span class="text-[var(--text-muted)] transition-transform shrink-0" :class="{ 'rotate-180': moduleOpen }">{{ icon('chevron-down', 12) }}</span>
+      </button>
 
-        <template x-teleport="body">
-          <div x-show="tagOpen" x-transition @click.outside="if (!$refs.tagTrigger || !$refs.tagTrigger.contains($event.target)) tagOpen = false" :style="tagPanelPos" class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5" style="display: none;">
-            <div class="max-h-40 overflow-y-auto space-y-1 custom-scrollbar">
-              <template x-for="t in filteredTags()" :key="t.slug">
-                <div @click="toggleTag(t.slug); markDirty()" class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer hover:bg-[var(--surface-soft)]" :class="doc.tags.includes(t.slug) ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)]'">
-                  <span x-text="`#${t.slug}`" class="font-mono"></span>
-                  <span x-show="doc.tags.includes(t.slug)" class="text-[var(--accent)]">{{ icon('check', 12) }}</span>
-                </div>
-              </template>
-              <template x-if="tagSearch.trim() && !availableTags.some(t => t.slug === tagSearch.trim().toLowerCase())">
-                <div @click="addCustomTag(); markDirty()" class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--accent)] cursor-pointer border border-dashed border-[var(--accent)]/50 inline-flex items-center gap-1 w-full">
-                  <span>{{ icon('plus', 11) }}</span><span>Crear "#<span x-text="tagSearch.trim()"></span>"</span>
-                </div>
-              </template>
-            </div>
+      <template x-teleport="body">
+        <div
+          x-show="moduleOpen"
+          x-transition
+          @click.outside="if (!$refs.moduleTrigger || !$refs.moduleTrigger.contains($event.target)) moduleOpen = false"
+          :style="modulePanelPos"
+          class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1.5 space-y-1"
+          style="display: none;"
+        >
+          <div class="relative">
+            <input
+              type="text"
+              x-ref="modInput"
+              x-model="moduleSearch"
+              placeholder="Buscar o crear módulo..."
+              @keydown.enter.prevent="addCustomModule(); markDirty()"
+              class="cf-input h-8 pl-7 pr-2.5 text-xs"
+            >
+            <span class="absolute left-2.5 top-2.5 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 11) }}</span>
           </div>
+
+          <div class="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar">
+            <template x-for="m in filteredModules()" :key="m.slug">
+              <div
+                @click="selectModule(m.slug); markDirty()"
+                class="px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between cursor-pointer transition select-none"
+                :class="doc.module === m.slug ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
+              >
+                <span class="truncate" x-text="m.name"></span>
+                <span x-show="doc.module === m.slug" class="text-[var(--brand-accent-text)]">{{ icon('check', 12) }}</span>
+              </div>
+            </template>
+
+            <template x-if="moduleSearch.trim() && !availableModules.some(m => m.slug === moduleSearch.trim().toLowerCase())">
+              <div
+                @click="addCustomModule(); markDirty()"
+                class="px-2.5 py-1.5 rounded-md text-xs text-[var(--brand-accent-text)] hover:bg-[var(--brand-accent-soft)] cursor-pointer flex items-center gap-1.5 border border-[var(--brand-accent-border)] border-dashed"
+              >
+                <span>{{ icon('plus', 11) }}</span>
+                <span>Crear «<strong x-text="moduleSearch.trim()"></strong>»</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 2. Project Selector (teleported to body) -->
+    <div class="relative space-y-1" @keydown.escape.window="projectOpen = false">
+      <label class="block text-[11px] font-medium text-[var(--text-secondary)]">Proyecto destino</label>
+      <button
+        type="button"
+        x-ref="projectTrigger"
+        @click="toggleProjectMenu($event)"
+        class="w-full h-8 px-2.5 bg-[var(--surface-base)] border border-[var(--border)] hover:border-[var(--border-strong)] rounded-md text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition"
+      >
+        <span class="truncate font-medium" x-text="`${getProjectName(doc.library_id)} (${doc.library_id})`"></span>
+        <span class="text-[var(--text-muted)] transition-transform shrink-0" :class="{ 'rotate-180': projectOpen }">{{ icon('chevron-down', 12) }}</span>
+      </button>
+
+      <template x-teleport="body">
+        <div
+          x-show="projectOpen"
+          x-transition
+          @click.outside="if (!$refs.projectTrigger || !$refs.projectTrigger.contains($event.target)) projectOpen = false"
+          :style="projectPanelPos"
+          class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1.5 space-y-1"
+          style="display: none;"
+        >
+          <input type="text" x-ref="projInput" x-model="projectSearch" placeholder="Buscar proyecto..." class="cf-input h-8 text-xs">
+          <div class="max-h-40 overflow-y-auto space-y-0.5 custom-scrollbar">
+            <template x-for="p in filteredProjects()" :key="p.slug">
+              <div @click="selectProject(p.slug); markDirty()" class="px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between cursor-pointer hover:bg-[var(--surface-soft)]" :class="doc.library_id === p.slug ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)]'">
+                <span class="truncate" x-text="`${p.name} (${p.slug})`"></span>
+                <span x-show="doc.library_id === p.slug" class="text-[var(--brand-accent-text)]">{{ icon('check', 12) }}</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 3. Multi-select Tags (teleported to body) -->
+    <div class="relative space-y-1" @keydown.escape.window="tagOpen = false">
+      <label class="block text-[11px] font-medium text-[var(--text-secondary)]">Etiquetas</label>
+      <div x-ref="tagTrigger" @click="openTagMenu($event)" class="min-h-[34px] p-1.5 bg-[var(--surface-base)] border border-[var(--border)] rounded-md text-xs flex flex-wrap items-center gap-1 cursor-text">
+        <template x-for="t in doc.tags" :key="t">
+          <span class="cf-chip h-5 px-1.5 text-[10px] cf-mono-meta">
+            <span x-text="`#${t}`"></span>
+            <button type="button" @click.stop="removeTag(t); markDirty()" class="cf-chip-remove w-3.5 h-3.5">{{ icon('x', 9) }}</button>
+          </span>
         </template>
+        <input type="text" x-ref="tagInputField" x-model="tagSearch" @focus="openTagMenu()" @keydown.enter.prevent="addCustomTag(); markDirty()" @keydown.backspace="if(!tagSearch && doc.tags.length) { removeTag(doc.tags[doc.tags.length-1]); markDirty(); }" placeholder="Agregar etiqueta..." class="flex-1 min-w-[80px] bg-transparent border-none text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none px-1 font-mono">
       </div>
 
-      <!-- Summary -->
-      <div>
-        <label class="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1">Resumen corto</label>
-        <input type="text" x-model="doc.description" @input="markDirty()" placeholder="Propósito principal de este documento..." class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0c0e14] border border-slate-200 dark:border-[#232738] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
-      </div>
+      <template x-teleport="body">
+        <div x-show="tagOpen" x-transition @click.outside="if (!$refs.tagTrigger || !$refs.tagTrigger.contains($event.target)) tagOpen = false" :style="tagPanelPos" class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1.5 space-y-1" style="display: none;">
+          <div class="max-h-40 overflow-y-auto space-y-0.5 custom-scrollbar">
+            <template x-for="t in filteredTags()" :key="t.slug">
+              <div @click="toggleTag(t.slug); markDirty()" class="px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between cursor-pointer hover:bg-[var(--surface-soft)]" :class="doc.tags.includes(t.slug) ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)]'">
+                <span x-text="`#${t.slug}`" class="font-mono"></span>
+                <span x-show="doc.tags.includes(t.slug)" class="text-[var(--brand-accent-text)]">{{ icon('check', 12) }}</span>
+              </div>
+            </template>
+            <template x-if="tagSearch.trim() && !availableTags.some(t => t.slug === tagSearch.trim().toLowerCase())">
+              <div @click="addCustomTag(); markDirty()" class="px-2.5 py-1.5 rounded-md text-xs text-[var(--brand-accent-text)] cursor-pointer border border-dashed border-[var(--brand-accent-border)] inline-flex items-center gap-1 w-full">
+                <span>{{ icon('plus', 11) }}</span><span>Crear «#<span x-text="tagSearch.trim()"></span>»</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
     </div>
-  </div>
+
+    <!-- 4. Executive Summary -->
+    <div class="space-y-1">
+      <label class="block text-[11px] font-medium text-[var(--text-secondary)]">Resumen corto</label>
+      <textarea x-model="doc.description" @input="markDirty()" rows="2" placeholder="Propósito principal de este documento..." class="cf-textarea text-xs"></textarea>
+    </div>
+  </aside>

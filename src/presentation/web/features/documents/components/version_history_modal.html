@@ -1,23 +1,23 @@
-<!-- Immutable Version History, Unified Diff & Non-Destructive Rollback Modal (RF-DOC-004, BR-06) -->
-<div id="cf-versions-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 dark:bg-[#0a0b10]/85 backdrop-blur-md flex items-center justify-center p-4">
-  <div class="bg-white dark:bg-[#12151e] border border-slate-200 dark:border-[#232738] rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-    <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-[#1e2235] bg-slate-50 dark:bg-[#0c0d13]">
-      <div class="flex items-center gap-2.5">
-        <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i>
-        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Historial Inmutable de Versiones y Diff</h3>
+<!-- Immutable Version History, Unified Diff & Non-Destructive Rollback Modal (Editorial Precision) -->
+<div id="cf-versions-modal" class="fixed inset-0 z-50 hidden bg-zinc-950/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+  <div class="bg-[var(--surface-overlay)] border border-[var(--border-strong)] rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-4 h-12 border-b border-[var(--border)] bg-[var(--surface-raised)]">
+      <div class="flex items-center gap-2">
+        <span class="text-[var(--text-muted)]">{{ icon('refresh', 14) }}</span>
+        <h3 class="text-sm font-semibold tracking-tight text-[var(--text-primary)]">Historial inmutable de versiones y diff</h3>
       </div>
-      <button type="button" onclick="document.getElementById('cf-versions-modal').classList.add('hidden')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="document.getElementById('cf-versions-modal').classList.add('hidden')" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] cursor-pointer" aria-label="Cerrar historial">
+        {{ icon('x', 14) }}
       </button>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 overflow-y-auto flex-1 text-xs">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-y-auto flex-1 text-xs">
       <div class="space-y-2">
-        <div class="font-semibold text-slate-700 dark:text-zinc-300">Revisiones registradas</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Revisiones registradas</div>
         <div id="cf-versions-list" class="space-y-2"></div>
       </div>
       <div class="space-y-2">
-        <div class="font-semibold text-slate-700 dark:text-zinc-300">Comparación Unified Diff</div>
-        <pre id="cf-diff-viewer" class="p-3 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-auto max-h-[55vh] whitespace-pre-wrap">Selecciona dos versiones o pulsa "Diff vs actual" para inspeccionar cambios.</pre>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Comparación Unified Diff</div>
+        <pre id="cf-diff-viewer" class="p-3 rounded-lg bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-[11px] overflow-auto max-h-[55vh] whitespace-pre-wrap">Selecciona una revisión y pulsa «Diff» para inspeccionar cambios.</pre>
       </div>
     </div>
   </div>

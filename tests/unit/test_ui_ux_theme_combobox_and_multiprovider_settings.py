@@ -22,9 +22,16 @@ def _make_client(tmp_path: Path) -> TestClient:
 
 def test_light_dark_theme_tokens_and_dual_highlightjs() -> None:
     tokens = (WEB_ROOT / "shared" / "assets" / "css" / "tokens.css").read_text(encoding="utf-8")
-    assert "--code-surface: #f1f5f9;" in tokens
+    assert "--code-surface: #f4f4f5;" in tokens
     assert "--code-header-bg:" in tokens
     assert ':root.dark:not([data-theme="light"])' in tokens
+    assert "--surface-base: #fafafa;" in tokens
+    assert "--surface-base: #09090b;" in tokens
+    assert "--primary-bg: #18181b;" in tokens
+    assert "--primary-bg: #fafafa;" in tokens
+    assert "--brand-accent: #059669;" in tokens
+    assert "--brand-accent: #10b981;" in tokens
+    assert "#4f46e5" not in tokens and "#6366f1" not in tokens
 
     base_html = (WEB_ROOT / "layouts" / "base.html").read_text(encoding="utf-8")
     assert 'id="cf-hljs-light"' in base_html
@@ -32,6 +39,15 @@ def test_light_dark_theme_tokens_and_dual_highlightjs() -> None:
     assert "/static/js/theme.js?v=6" in base_html
     assert "/static/js/modules/base_toast_theme.js?v=6" in base_html
     assert "base: 'var(--surface-base)'" in base_html
+    assert "h-12 border-b" in base_html
+    assert "Ctrl K" in base_html
+    assert "#4f46e5" not in base_html and "#6366f1" not in base_html
+
+    sidebar_html = (WEB_ROOT / "layouts" / "partials" / "sidebar_nav.html").read_text(encoding="utf-8")
+    assert "w-[228px]" in sidebar_html
+    assert "h-8 flex items-center" in sidebar_html
+    assert "w-1.5 h-1.5 rounded-full" in sidebar_html
+    assert "indigo-" not in sidebar_html
 
     theme_js = (WEB_ROOT / "shared" / "assets" / "js" / "theme.js").read_text(encoding="utf-8")
     assert "syncHighlightStylesheets" in theme_js

@@ -4,9 +4,9 @@
 
 ContextForge centraliza el conocimiento técnico de los proyectos (*Docs-as-Code* en Markdown) y lo expone con IA verificable para que **cualquier integrante del equipo** o **servicio externo** pueda consultar información e integrar agentes sin depender de otras personas ni acoplarse a un framework o proveedor LLM concreto.
 
-> **Documentación interactiva:** al levantar la plataforma, la ruta `/` es la landing de documentación (Quick Start, API Reference, sandbox en vivo, manual visual y guía de despliegue) y la aplicación/workspace vive en **`/app`** (redirige a `/docs/browser`).
+> **Navegación de la plataforma:** al levantar la plataforma web, **`/`** es la landing principal con el sandbox en vivo; **`/docs`** es el Portal de Documentación organizado por intención (*Empezar*, *Guías*, *Referencia*, *Conceptos*, búsqueda `Ctrl+K` y asistente *Pregúntale a la documentación*); y **`/app`** es el inicio del workspace adaptado por rol (*Admin*, *Owner*, *Curator*, *Consumer*).
 
-> **Versión auditada del componente distribuible:** `contextforge v1.0.0` (paquete Python en `src/shared/contextforge/`, etiqueta Git `v1.0.0`). El repositorio incluye además la plataforma web self-hosted opcional (FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` + Widget + Docker). El detalle completo de UI/UX y negocio está en [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md) y [Context.md](Context.md).
+> **Versión auditada del componente distribuible:** `contextforge v1.0.0` (paquete Python en `src/shared/contextforge/`, etiqueta Git `v1.0.0`). El repositorio incluye además la plataforma web self-hosted opcional (`v2.0.0`: FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` con 3 tools de lectura + Widget + Docker). El detalle completo de UI/UX y negocio está en [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md), [docs/propuesta-alineacion-ui-ux.md](docs/propuesta-alineacion-ui-ux.md) y [Context.md](Context.md).
 
 ---
 
@@ -172,23 +172,33 @@ engine = ContextForgeBuilder().with_exporter(YamlBundleExporter()).build()
 ![C4 Nivel 3 Componentes](docs/diagramas/componente/04_c4_componentes_n3.png)
 *Justificación: Descompone el paquete en componentes cohesivos conectados por interfaces para facilitar mantenimiento, pruebas unitarias y extensión.* ([.drawio](docs/diagramas/componente/04_c4_componentes_n3.drawio))
 
-### 5.3 Diagrama de Clases UML y Patrones GoF
+### 5.3 Diagramas de Clases UML y Patrones de Diseño GoF
+
+Para facilitar tanto la lectura del **modelo de dominio** como la identificación de cada **patrón GoF implementado**, la documentación técnica separa dos diagramas UML de clases completos en [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md):
+
+1. **Diagrama de Clases UML — Dominio Puro** ([sección 3.1](docs/02-arquitectura-y-diseno.md#31-diagrama-de-clases-uml--dominio-puro-srcdomain-y-modelos-de-contextforge)): entidades, objetos de valor y agregados puros de `src/domain/` (Proyectos, Documentos, Ciclo Editorial, RAG/Agentes, Bundles, Seguridad y Ajustes) junto con los DTOs inmutables de `src/shared/contextforge/models.py`, sin infraestructura ni ruido de frameworks.
+2. **Diagrama de Clases UML General — Seccionado por Patrones GoF** ([sección 3.2](docs/02-arquitectura-y-diseno.md#32-diagrama-de-clases-uml-general--seccionado-por-patrones-de-diseño-gof)): agrupa todas las clases del componente y de la plataforma en bloques explícitos por categoría GoF (**Creacionales**, **Estructurales** y **Comportamentales**).
 
 ![Diagrama de Clases UML con Patrones GoF](docs/diagramas/componente/05_uml_clases_gof.png)
 
-> Editable en Draw.io: [docs/diagramas/componente/05_uml_clases_gof.drawio](docs/diagramas/componente/05_uml_clases_gof.drawio)
+> Editable en Draw.io: [docs/diagramas/componente/05_uml_clases_gof.drawio](docs/diagramas/componente/05_uml_clases_gof.drawio) · Catálogo completo con justificación, beneficios y costos: [docs/architecture/design-patterns.md](docs/architecture/design-patterns.md).
 
-#### Patrones GoF Principales (1 por categoría — Costo y Beneficio)
+#### Resumen de Patrones GoF Implementados (Beneficios y Costos)
 
-Para evitar sobreingeniería, el diseño del componente se apoya en **3 patrones GoF principales** (uno por categoría) que resuelven problemas concretos del dominio:
-
-| Categoría | Patrón GoF | Evidencia en Código | Beneficio Técnico | Costo de Implementación |
+| Categoría GoF | Patrón | Evidencia Principal (Componente / Plataforma) | Beneficios Principales | Costos de Implementación (Trade-offs) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Creacional** | **Builder** | `ContextForgeBuilder` (`src/shared/contextforge/builder.py`) | Permite ensamblar configuración, almacenes, LLM y extensiones de forma legible sin constructores telescópicos. | Agrega una clase constructora y mantiene sincronía con los parámetros de `ContextForge`. |
-| **Estructural** | **Facade** | `ContextForge` (`src/shared/contextforge/client.py`) | Oculta la complejidad interna tras 4 operaciones públicas simples (`ingest`, `search`, `ask`, `compile_bundle`), facilitando la adopción por otros equipos. | Puede acumular responsabilidades si no delega correctamente en los módulos de `_internal/`. |
-| **Comportamiento** | **Strategy** | `IChunkingStrategy`, `IHybridRankingStrategy`, `IBundleExporter` (`contracts.py`) | Permite intercambiar o extender algoritmos de fragmentación, fusión híbrida y exportación sin `if/elif` rígidos ni modificar el núcleo (OCP). | Incrementa la cantidad de clases pequeñas cuando un algoritmo es sencillo. |
+| **Creacional** | **Builder** | `ContextForgeBuilder` (`src/shared/contextforge/builder.py`) | Ensamblaje fluido y legible de configuración, almacenes, LLM y extensiones sin constructores telescópicos; evita estados intermedios inválidos. | Agrega una clase constructora extra que debe mantenerse sincronizada con los argumentos de `ContextForge`. |
+| **Creacional** | **Simple Factory / Registry** *(no Factory Method GoF)* | `StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry`, `AIStrategyFactory`, `FileStorageFactory`, `SettingsFactory`, `UnitOfWorkFactory` | Resuelve implementaciones por nombre/configuración en un solo punto, habilita extensibilidad en caliente (`register_*`) y elimina `if/elif` dispersos. | Introduce un nivel de indirección (el IDE no salta directo a la subclase concreta) y errores por nombre desconocido se descubren en tiempo de ejecución. |
+| **Estructural** | **Facade** | `ContextForge` (`src/shared/contextforge/client.py`) | Oculta el pipeline interno (reglas, chunking, índices duales, RRF, LLM, auditoría y eventos) tras 4 operaciones simples (`ingest`, `search`, `ask`, `compile_bundle`). | Riesgo de convertirse en *God Object* si absorbe lógica en lugar de delegar a `_internal/`; requiere mantener `__all__` disciplinado. |
+| **Estructural** | **Adapter** | `HttpMultiLlmAdapter`, `CliLlmAdapter`, `ExtractiveFallbackAdapter`, `LocalFileStorageService`, `VercelBlobStorageService`, `SqliteFts5LexicalIndex`, `SovereignVectorStoreAdapter` | Aísla el dominio y el componente de SDKs/protocolos heterogéneos (14 proveedores LLM, SQLite/Postgres, Disco/Vercel Blob) y permite sustituirlos por dobles en tests. | Prolifera código de traducción DTO/errores y oculta capacidades nativas específicas de un proveedor tras el mínimo común denominador de la interfaz. |
+| **Estructural** | **Decorator** | `AuditingOperationDecorator` (`src/shared/contextforge/_internal/decorators.py`) + `IPipelineBehavior` (`ValidationPipelineBehavior`, `LoggingAndTimingBehavior`, `AuditEventStoreBehavior`) | Añade telemetría, validación y auditoría sin modificar la lógica del núcleo (SRP/OCP); combinable y testeable con `IClock` inyectable. | Añade capas de envoltura al *stack trace* y el orden de composición de comportamientos es crítico (validar antes de auditar o ejecutar). |
+| **Comportamental** | **Strategy** | `IChunkingStrategy`, `IHybridRankingStrategy`, `IBundleExporter`, `DlpRedactionStrategy`, `ILLMProvider` | Permite intercambiar algoritmos de chunking, fusión híbrida (`rrf`/`weighted`), exportación (`markdown`/`json`/`xml`/custom) y redacción DLP sin tocar código existente. | Aumenta el número de clases pequeñas y exige al consumidor conocer el catálogo de estrategias disponibles. |
+| **Comportamental** | **Chain of Responsibility** | `DocumentRuleChain` + `IDocumentRule` (`TitleRequiredRule`, `NonEmptyContentRule`, `MaxDocumentSizeRule` + reglas custom) | Desacopla validaciones documentales en orden FIFO determinista con modo *fail-fast* o agregación completa (`collect_all_validation_errors`). | El orden de registro importa y, si la cadena crece sin documentación, es menos evidente qué regla detuvo una ingesta. |
+| **Comportamental** | **Mediator** | `Mediator` + `IRequestHandler` (`src/application/common/mediator.py`) | Desacopla routers HTTP/Web/MCP de los casos de uso CQRS e inyecta *behaviors* transversales en un único punto de entrada. | Oculta el grafo estático de llamadas (se requiere buscar por tipo de comando/query para ubicar el handler) y añade *boilerplate* en operaciones CRUD simples. |
+| **Comportamental** | **Observer** | `KnowledgeEventBus` + `IKnowledgeObserver` (`src/shared/contextforge/_internal/events.py`) y `WebhookDispatcher` | Permite reaccionar a eventos (`knowledge.ingested`, `knowledge.asked`, `bundle.compiled`) con aislamiento de errores y despacho síncrono o asíncrono sin acoplar emisores y suscriptores. | Dificulta rastrear efectos colaterales y exige controlar fugas de memoria o *backpressure* si un suscriptor lento se ejecuta de forma síncrona. |
+| **Comportamental** | **State** | `EditorialStateMachine` + `EditorialStatus` (`src/domain/documents/editorial_state_machine.py`) | Encapsula las reglas del ciclo editorial (`draft <-> in_review -> published -> deprecated`) evitando estados imposibles e invariantes rotas. | Añadir un nuevo estado o transición exige actualizar la matriz de transiciones, pruebas de regresión y vistas UI asociadas. |
 
-**Patrones complementarios de soporte:** de forma puntual dentro de `_internal/` también se emplean **Simple Factory / Registry** (`StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry` — explícitamente *no* Factory Method GoF) para resolver implementaciones por nombre, **Pipeline de Reglas Ordenadas (Chain of Responsibility)** (`DocumentRuleChain` + `IDocumentRule`, orden FIFO con modo *fail-fast* o *collect-all* configurable), **Decorator** (`AuditingOperationDecorator` con `IClock` inyectable) y **Observer** (`KnowledgeEventBus` con aislamiento de excepciones y despacho asíncrono opcional vía `async_event_dispatch=True`).
+> Análisis completo con beneficios, costos y límites pragmáticos de cada patrón en [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md#43-catálogo-completo-de-patrones-de-diseño-gof-implementados-beneficios-y-costos) y [docs/architecture/design-patterns.md](docs/architecture/design-patterns.md).
 
 ### 5.4 Diagrama de Secuencia UML — Operación Principal `ask()`
 
@@ -251,13 +261,14 @@ cp .env.example .env
 uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000 --reload
 ```
 
-- **Landing / Documentación**: http://127.0.0.1:8000
-- **App / Workspace**: http://127.0.0.1:8000/app
+- **Landing + Sandbox**: http://127.0.0.1:8000
+- **Portal de Documentación**: http://127.0.0.1:8000/docs (subrutas: `/docs/start`, `/docs/guides`, `/docs/reference`, `/docs/concepts`)
+- **App / Workspace (Inicio por rol)**: http://127.0.0.1:8000/app
 - **OpenAPI (Swagger)**: http://127.0.0.1:8000/api/docs
 - **Health check**: http://127.0.0.1:8000/health/ready
-- **Servidor MCP**: `http://127.0.0.1:8000/mcp` (SSE) o `python run_mcp.py` (STDIO)
+- **Servidor MCP**: `http://127.0.0.1:8000/mcp` (SSE) o `python run_mcp.py` (STDIO) — expone 3 herramientas de solo lectura (`search_project_context`, `get_document_full`, `list_project_structure`).
 
-> Sin Ollama ni claves de API, configura `AI_PROVIDER=extractive_fallback` en `.env`. Con Ollama local: `ollama pull llama3.1:8b` y `ollama pull nomic-embed-text`.
+> **Multi-proveedor LLM y Embeddings:** en `/settings` puedes configurar **14 motores LLM** (OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, OpenRouter, Ollama, LM Studio, CLIs locales y `extractive_fallback` sin API keys) y **6 presets de embeddings** para RAG (OpenAI, Google Gemini, OpenRouter, LM Studio Local, Ollama Local y Soberano 4-gram sin dependencias externas). Para operar sin claves ni modelos externos, usa `AI_PROVIDER=extractive_fallback` en `.env`.
 
 ### 7.2 Con Docker (`docker compose`)
 
@@ -331,20 +342,27 @@ python scripts/generate_architecture_drawio.py                               # d
 │   └── main.py                            # Entrypoint FastAPI
 ├── examples/agent_knowledge_cli.py        # App de consola usando solo la API pública
 ├── tests/unit/contextforge/               # Suite modular por módulo + dobles + contrato LSP
-├── scripts/audit_component_quality.py     # Auditoría automática de líneas, deps y __all__
+├── scripts/
+│   ├── audit_component_quality.py         # Auditoría automática de líneas, deps y __all__
+│   ├── verify_context_drift.py            # Verificación de drift entre Context.md y el código
+│   └── capture_ui_visual_audit.py         # Auditoría visual automatizada (claro/oscuro, móvil/escritorio)
 ├── .github/workflows/ci.yml               # CI con pytest + cobertura + mypy + auditoría
 └── docs/
     ├── 01-documentacion-funcional.md      # Problemática, objetivos, RF, guía de uso y extensión
-    ├── 02-arquitectura-y-diseno.md        # ISO 25010, C4, UML, matriz SOLID/GRASP/GoF
+    ├── 02-arquitectura-y-diseno.md        # ISO 25010, C4, UML Dominio + UML GoF, SOLID/GRASP/GoF
     ├── 03-adrs-y-pruebas.md               # ADRs y guía de compilación/pruebas
     ├── 04-guia-sustentacion.md            # Guion de sustentación (10 min)
     ├── informe-ui-ux-flujos-y-negocio.md  # Informe completo de pantallas, flujos UI/UX y negocio
+    ├── propuesta-alineacion-ui-ux.md      # Diagnóstico auditado y plan de alineación UI/UX
+    ├── architecture/                      # Patrones GoF (beneficios/costos), Draw.io y ADRs de plataforma
     └── diagramas/componente/              # 6 diagramas nativos Draw.io (.drawio + .png)
 ```
 
 - **Documentación Funcional**: [docs/01-documentacion-funcional.md](docs/01-documentacion-funcional.md)
-- **Arquitectura, C4, UML y SOLID/GRASP/GoF**: [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md)
+- **Arquitectura, C4, UML (Dominio + GoF) y SOLID/GRASP/GoF**: [docs/02-arquitectura-y-diseno.md](docs/02-arquitectura-y-diseno.md)
+- **Catálogo de Patrones GoF (Beneficios y Costos)**: [docs/architecture/design-patterns.md](docs/architecture/design-patterns.md) · [Índice de Arquitectura](docs/architecture/README.md)
 - **ADRs, Compilación y Pruebas**: [docs/03-adrs-y-pruebas.md](docs/03-adrs-y-pruebas.md)
 - **Guía de Sustentación (10 min)**: [docs/04-guia-sustentacion.md](docs/04-guia-sustentacion.md)
+- **Informe UI/UX y Alineación**: [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md) · [docs/propuesta-alineacion-ui-ux.md](docs/propuesta-alineacion-ui-ux.md)
 - **Contexto Integral del Sistema**: [Context.md](Context.md)
 - **Historial de Versiones**: [CHANGELOG.md](CHANGELOG.md) · **Licencia**: [LICENSE](LICENSE)
