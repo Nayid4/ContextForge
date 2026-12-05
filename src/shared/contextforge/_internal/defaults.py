@@ -70,7 +70,10 @@ def create_runtime_collaborators(
     )
     retriever = RetrieverFactory(resolved_lexical, resolved_vector, strategies)
     exporters = BundleExporterRegistry()
-    events = KnowledgeEventBus(clock=resolved_clock)
+    events = KnowledgeEventBus(
+        clock=resolved_clock,
+        async_dispatch=resolved_config.async_event_dispatch,
+    )
 
     default_rules: list[IDocumentRule] = (
         list(rules)
@@ -92,5 +95,8 @@ def create_runtime_collaborators(
         retriever=retriever,
         exporters=exporters,
         events=events,
-        rule_chain=DocumentRuleChain(default_rules),
+        rule_chain=DocumentRuleChain(
+            default_rules,
+            collect_all=resolved_config.collect_all_validation_errors,
+        ),
     )

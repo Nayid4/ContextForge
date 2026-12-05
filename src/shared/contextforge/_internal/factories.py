@@ -1,4 +1,4 @@
-"""Registry factories for Chunking, Ranking, and polymorphic Retrieval modes."""
+"""Simple Factory / Registry collaborators for Chunking, Ranking, and polymorphic Retrieval modes."""
 
 from __future__ import annotations
 

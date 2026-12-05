@@ -1,0 +1,41 @@
+name: ContextForge Component CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  component-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install reusable component with dev tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run architectural & modularity quality audit
+        run: python scripts/audit_component_quality.py
+
+      - name: Run strict static type checking (mypy --strict)
+        run: python -m mypy --strict src/shared/contextforge
+
+      - name: Run modular unit test suite with coverage (>= 70%)
+        run: |
+          pytest tests/unit/contextforge --cov=contextforge --cov-report=term-missing --cov-fail-under=70 | tee coverage.txt
+          echo "### ContextForge Component Test Coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat coverage.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify public-API console example
+        run: python examples/agent_knowledge_cli.py

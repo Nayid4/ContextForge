@@ -1,4 +1,4 @@
-"""Built-in Chain of Responsibility rules for document ingestion governance."""
+"""Ordered document governance rule pipeline (fail-fast or collect-all modes)."""
 
 from __future__ import annotations
 
@@ -59,17 +59,45 @@ class MaxDocumentSizeRule(IDocumentRule):
 
 
 class DocumentRuleChain:
-    """Executes an ordered chain of :class:`IDocumentRule` validators (Chain of Responsibility)."""
+    """Executes :class:`IDocumentRule` validators in strict registration order.
 
-    def __init__(self, rules: list[IDocumentRule] | None = None) -> None:
+    Contract:
+    - Rules execute in FIFO registration order (built-in rules first, then custom rules).
+    - With ``collect_all=False`` (default), validation fails fast on the first violation.
+    - With ``collect_all=True``, every rule runs and all violations are aggregated into
+      a single :class:`DocumentValidationError` exposing ``exc.violations``.
+    """
+
+    def __init__(self, rules: list[IDocumentRule] | None = None, *, collect_all: bool = False) -> None:
         self._rules: list[IDocumentRule] = list(rules or [])
+        self._collect_all = collect_all
 
     def add_rule(self, rule: IDocumentRule) -> None:
         self._rules.append(rule)
 
-    def validate_all(self, document: KnowledgeDocument) -> None:
+    def validate_all(self, document: KnowledgeDocument, *, collect_all: bool | None = None) -> None:
+        aggregate = self._collect_all if collect_all is None else collect_all
+        if not aggregate:
+            for rule in self._rules:
+                rule.validate(document)
+            return
+
+        failures: list[DocumentValidationError] = []
         for rule in self._rules:
-            rule.validate(document)
+            try:
+                rule.validate(document)
+            except DocumentValidationError as exc:
+                failures.append(exc)
+        if not failures:
+            return
+        if len(failures) == 1:
+            raise failures[0]
+        messages = tuple(f"[{f.rule_name}] {f.message}" for f in failures)
+        raise DocumentValidationError(
+            f"Document '{document.doc_id}' failed {len(failures)} validation rules: {'; '.join(messages)}",
+            rule_name=",".join(f.rule_name for f in failures),
+            violations=messages,
+        )
 
     @property
     def rule_names(self) -> tuple[str, ...]:
