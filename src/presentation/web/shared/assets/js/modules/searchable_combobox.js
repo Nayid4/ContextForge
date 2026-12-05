@@ -1,10 +1,14 @@
-// Reusable Floating Panel Positioner & Searchable Combobox for AlpineJS (Teleport-safe, never trapped behind cards/headers)
-window.cfFloatingPanelStyle = function(triggerEl, opts) {
+// Reusable Floating Panel Positioner & Searchable Combobox for AlpineJS
+// IMPORTANT: Always return a style OBJECT (never a CSS string) so Alpine :style never overwrites x-show's display:none!
+window.cfFloatingPanelPos = function(triggerEl, opts) {
   if (!triggerEl || typeof triggerEl.getBoundingClientRect !== 'function') {
-    return 'position:fixed;z-index:9999;';
+    return {};
   }
   const o = opts || {};
   const rect = triggerEl.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) {
+    return {};
+  }
   const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
   const vh = window.innerHeight || document.documentElement.clientHeight || 800;
   const minWidth = Number(o.minWidth || 220);
@@ -18,16 +22,21 @@ window.cfFloatingPanelStyle = function(triggerEl, opts) {
 
   const spaceBelow = vh - rect.bottom - gap;
   const spaceAbove = rect.top - gap;
-  let posStyle = '';
-  if (spaceBelow < Math.min(estHeight, 220) && spaceAbove > spaceBelow) {
-    const bottom = Math.max(8, vh - rect.top + gap);
-    posStyle = `bottom:${Math.round(bottom)}px;max-height:${Math.max(160, Math.round(spaceAbove - 12))}px;`;
-  } else {
-    const top = Math.max(8, rect.bottom + gap);
-    posStyle = `top:${Math.round(top)}px;max-height:${Math.max(160, Math.round(spaceBelow - 12))}px;`;
-  }
+  const pos = {
+    left: `${Math.round(left)}px`,
+    width: `${Math.round(width)}px`,
+  };
 
-  return `position:fixed;z-index:9999;left:${Math.round(left)}px;width:${Math.round(width)}px;${posStyle}`;
+  if (spaceBelow < Math.min(estHeight, 220) && spaceAbove > spaceBelow) {
+    pos.bottom = `${Math.max(8, Math.round(vh - rect.top + gap))}px`;
+    pos.top = 'auto';
+    pos.maxHeight = `${Math.max(160, Math.round(spaceAbove - 12))}px`;
+  } else {
+    pos.top = `${Math.max(8, Math.round(rect.bottom + gap))}px`;
+    pos.bottom = 'auto';
+    pos.maxHeight = `${Math.max(160, Math.round(spaceBelow - 12))}px`;
+  }
+  return pos;
 };
 
 window.cfComboboxApp = function() {
@@ -38,9 +47,10 @@ window.cfComboboxApp = function() {
     mode: 'form',
     urlTemplate: '',
     options: [],
-    panelStyle: 'position:fixed;z-index:9999;',
+    panelPos: {},
     align: 'left',
     minWidth: 230,
+    _triggerEl: null,
     _boundReposition: null,
 
     init() {
@@ -73,11 +83,11 @@ window.cfComboboxApp = function() {
     },
 
     get triggerEl() {
-      return this.$refs.comboTrigger || this.$el.querySelector('button');
+      return this._triggerEl || this.$refs.comboTrigger || this.$el.querySelector('button');
     },
 
     updatePosition() {
-      this.panelStyle = window.cfFloatingPanelStyle(this.triggerEl, {
+      this.panelPos = window.cfFloatingPanelPos(this.triggerEl, {
         align: this.align,
         minWidth: this.minWidth,
         estHeight: 260,
@@ -99,10 +109,16 @@ window.cfComboboxApp = function() {
       );
     },
 
-    toggle() {
-      this.open = !this.open;
-      if (this.open) {
+    toggle(evt) {
+      if (evt && evt.currentTarget) {
+        this._triggerEl = evt.currentTarget;
+      }
+      const next = !this.open;
+      if (next) {
         this.updatePosition();
+      }
+      this.open = next;
+      if (this.open) {
         this.$nextTick(() => {
           this.updatePosition();
           if (this.$refs.comboSearch) this.$refs.comboSearch.focus();

@@ -9,7 +9,7 @@
         type="button"
         x-ref="wysiwygHeadingTrigger"
         @mousedown.prevent
-        @click="wysiwygHeadingOpen = !wysiwygHeadingOpen; wysiwygColorOpen = false; if (wysiwygHeadingOpen) wysiwygHeadingStyle = cfFloatFor('wysiwygHeadingTrigger', 210, 240)"
+        @click="const next = !wysiwygHeadingOpen; wysiwygColorOpen = false; if (next) wysiwygHeadingPos = cfFloatFor($event.currentTarget, 210, 240); wysiwygHeadingOpen = next"
         class="inline-flex items-center justify-between gap-2 min-w-[155px] px-2.5 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
         title="Estilo de texto o encabezado"
       >
@@ -22,9 +22,9 @@
           x-show="wysiwygHeadingOpen"
           x-transition
           @click.outside="if (!$refs.wysiwygHeadingTrigger || !$refs.wysiwygHeadingTrigger.contains($event.target)) wysiwygHeadingOpen = false"
-          :style="wysiwygHeadingStyle"
+          :style="wysiwygHeadingPos"
           style="display: none;"
-          class="rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-1.5 space-y-0.5"
+          class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-1.5 space-y-0.5"
         >
           <template x-for="opt in wysiwygTextStyles" :key="opt.tag">
             <button
@@ -48,7 +48,7 @@
         type="button"
         x-ref="wysiwygColorTrigger"
         @mousedown.prevent
-        @click="wysiwygColorOpen = !wysiwygColorOpen; wysiwygHeadingOpen = false; if (wysiwygColorOpen) wysiwygColorStyle = cfFloatFor('wysiwygColorTrigger', 240, 300)"
+        @click="const next = !wysiwygColorOpen; wysiwygHeadingOpen = false; if (next) wysiwygColorPos = cfFloatFor($event.currentTarget, 240, 300); wysiwygColorOpen = next"
         class="inline-flex items-center justify-between gap-2 min-w-[150px] px-2.5 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
         title="Color del texto"
       >
@@ -67,9 +67,9 @@
           x-show="wysiwygColorOpen"
           x-transition
           @click.outside="if (!$refs.wysiwygColorTrigger || !$refs.wysiwygColorTrigger.contains($event.target)) wysiwygColorOpen = false"
-          :style="wysiwygColorStyle"
+          :style="wysiwygColorPos"
           style="display: none;"
-          class="rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2.5 space-y-2.5"
+          class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2.5 space-y-2.5"
         >
           <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] px-1">Colores rápidos</div>
           <div class="grid grid-cols-1 gap-0.5 max-h-52 overflow-y-auto custom-scrollbar">

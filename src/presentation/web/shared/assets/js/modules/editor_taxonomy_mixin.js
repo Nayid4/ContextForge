@@ -7,53 +7,65 @@ window.cfEditorTaxonomyMixin = function() {
     availableTags: boot.tags || [],
     moduleOpen: false,
     moduleSearch: '',
-    modulePanelStyle: 'position:fixed;z-index:9999;',
+    modulePanelPos: {},
+    _moduleTriggerEl: null,
     projectOpen: false,
     projectSearch: '',
-    projectPanelStyle: 'position:fixed;z-index:9999;',
+    projectPanelPos: {},
+    _projectTriggerEl: null,
     tagOpen: false,
     tagSearch: '',
-    tagPanelStyle: 'position:fixed;z-index:9999;',
-    wysiwygHeadingStyle: 'position:fixed;z-index:9999;',
-    wysiwygColorStyle: 'position:fixed;z-index:9999;',
+    tagPanelPos: {},
+    _tagTriggerEl: null,
+    wysiwygHeadingPos: {},
+    wysiwygColorPos: {},
 
-    cfFloatFor(refName, minWidth = 240, estHeight = 260) {
-      const el = this.$refs && this.$refs[refName];
-      return window.cfFloatingPanelStyle
-        ? window.cfFloatingPanelStyle(el, { minWidth, estHeight })
-        : 'position:fixed;z-index:9999;';
+    cfFloatFor(elOrRef, minWidth = 240, estHeight = 260) {
+      const el = typeof elOrRef === 'string' ? (this.$refs && this.$refs[elOrRef]) : elOrRef;
+      return window.cfFloatingPanelPos
+        ? window.cfFloatingPanelPos(el, { minWidth, estHeight })
+        : {};
     },
-    toggleModuleMenu() {
-      this.moduleOpen = !this.moduleOpen;
-      if (this.moduleOpen) {
+    toggleModuleMenu(evt) {
+      if (evt && evt.currentTarget) this._moduleTriggerEl = evt.currentTarget;
+      const next = !this.moduleOpen;
+      if (next) {
         this.projectOpen = false;
         this.tagOpen = false;
-        this.modulePanelStyle = this.cfFloatFor('moduleTrigger', 250, 260);
+        this.modulePanelPos = this.cfFloatFor(this._moduleTriggerEl || 'moduleTrigger', 250, 260);
+      }
+      this.moduleOpen = next;
+      if (this.moduleOpen) {
         this.$nextTick(() => {
-          this.modulePanelStyle = this.cfFloatFor('moduleTrigger', 250, 260);
+          this.modulePanelPos = this.cfFloatFor(this._moduleTriggerEl || 'moduleTrigger', 250, 260);
           this.$refs.modInput?.focus();
         });
       }
     },
-    toggleProjectMenu() {
-      this.projectOpen = !this.projectOpen;
-      if (this.projectOpen) {
+    toggleProjectMenu(evt) {
+      if (evt && evt.currentTarget) this._projectTriggerEl = evt.currentTarget;
+      const next = !this.projectOpen;
+      if (next) {
         this.moduleOpen = false;
         this.tagOpen = false;
-        this.projectPanelStyle = this.cfFloatFor('projectTrigger', 240, 220);
+        this.projectPanelPos = this.cfFloatFor(this._projectTriggerEl || 'projectTrigger', 240, 220);
+      }
+      this.projectOpen = next;
+      if (this.projectOpen) {
         this.$nextTick(() => {
-          this.projectPanelStyle = this.cfFloatFor('projectTrigger', 240, 220);
+          this.projectPanelPos = this.cfFloatFor(this._projectTriggerEl || 'projectTrigger', 240, 220);
           this.$refs.projInput?.focus();
         });
       }
     },
-    openTagMenu() {
-      this.tagOpen = true;
+    openTagMenu(evt) {
+      if (evt && evt.currentTarget) this._tagTriggerEl = evt.currentTarget;
       this.moduleOpen = false;
       this.projectOpen = false;
-      this.tagPanelStyle = this.cfFloatFor('tagTrigger', 240, 220);
+      this.tagPanelPos = this.cfFloatFor(this._tagTriggerEl || 'tagTrigger', 240, 220);
+      this.tagOpen = true;
       this.$nextTick(() => {
-        this.tagPanelStyle = this.cfFloatFor('tagTrigger', 240, 220);
+        this.tagPanelPos = this.cfFloatFor(this._tagTriggerEl || 'tagTrigger', 240, 220);
         this.$refs.tagInputField?.focus();
       });
     },

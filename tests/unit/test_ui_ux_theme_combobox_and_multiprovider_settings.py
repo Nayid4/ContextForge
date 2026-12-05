@@ -62,8 +62,7 @@ def test_comboboxes_teleport_to_body_and_no_stacking_context_traps() -> None:
     assert "ease-out both" not in main_css
 
     combo_js = (WEB_ROOT / "shared" / "assets" / "js" / "modules" / "searchable_combobox.js").read_text(encoding="utf-8")
-    assert "window.cfFloatingPanelStyle" in combo_js
-    assert "z-index:9999" in combo_js
+    assert "window.cfFloatingPanelPos" in combo_js
 
     teleported_templates = [
         WEB_ROOT / "features" / "projects" / "components" / "navbar_project_selector.html",
@@ -76,6 +75,10 @@ def test_comboboxes_teleport_to_body_and_no_stacking_context_traps() -> None:
     for tpl in teleported_templates:
         html = tpl.read_text(encoding="utf-8")
         assert 'x-teleport="body"' in html, f"Missing body teleport in {tpl.name}"
+        assert "fixed z-[9999]" in html, f"Missing static fixed z-[9999] class in {tpl.name}"
+        assert "panelStyle" not in html and "modelComboStyle" not in html and "modulePanelStyle" not in html, (
+            f"String :style breaks Alpine x-show display:none in {tpl.name}"
+        )
 
     docs_browser = (WEB_ROOT / "features" / "documents" / "views" / "docs_browser.html").read_text(encoding="utf-8")
     assert "backdrop-blur" not in docs_browser

@@ -14,7 +14,8 @@ function llmSettingsApp() {
     activeProvider: boot.activeProvider || 'ollama',
     selectedProvider: boot.activeProvider || 'ollama',
     modelComboOpen: false,
-    modelComboStyle: 'position:fixed;z-index:9999;',
+    modelComboPos: {},
+    _modelComboTriggerEl: null,
     modelSearch: '',
     discoveringModels: false,
     discoveredModelsCache: {},
@@ -132,8 +133,9 @@ function llmSettingsApp() {
       this.selectedEmbeddingPresetId = this.inferEmbeddingPresetId();
       this.discoverCliEngines(true);
       this._repositionModelCombo = () => {
-        if (this.modelComboOpen && this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
-          this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+        const trg = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+        if (this.modelComboOpen && trg && window.cfFloatingPanelPos) {
+          this.modelComboPos = window.cfFloatingPanelPos(trg, { minWidth: 280, maxWidth: 460, estHeight: 280 });
         }
       };
       window.addEventListener('resize', this._repositionModelCombo, { passive: true });
@@ -154,15 +156,21 @@ function llmSettingsApp() {
     },
     getCurrentConfig() { return this.configs.find(c => c.provider === this.selectedProvider) || this.configs[0] || {}; },
     getActiveConfig() { return this.configs.find(c => c.provider === this.activeProvider) || this.configs[0] || {}; },
-    async openModelCombo() {
-      this.modelComboOpen = !this.modelComboOpen;
+    async openModelCombo(evt) {
+      if (evt && evt.currentTarget) {
+        this._modelComboTriggerEl = evt.currentTarget;
+      }
+      const next = !this.modelComboOpen;
+      const trg = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+      if (next && trg && window.cfFloatingPanelPos) {
+        this.modelComboPos = window.cfFloatingPanelPos(trg, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+      }
+      this.modelComboOpen = next;
       if (this.modelComboOpen) {
-        if (this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
-          this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
-        }
         this.$nextTick(() => {
-          if (this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
-            this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+          const el = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+          if (el && window.cfFloatingPanelPos) {
+            this.modelComboPos = window.cfFloatingPanelPos(el, { minWidth: 280, maxWidth: 460, estHeight: 280 });
           }
           this.$refs.modelSearchInput?.focus();
         });

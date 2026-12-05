@@ -23,7 +23,7 @@
         <button
           type="button"
           x-ref="moduleTrigger"
-          @click="toggleModuleMenu()"
+          @click="toggleModuleMenu($event)"
           class="w-full px-3 py-2 bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 rounded-xl text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition font-mono shadow-xs"
         >
           <div class="flex items-center gap-2 truncate">
@@ -38,8 +38,8 @@
             x-show="moduleOpen"
             x-transition
             @click.outside="if (!$refs.moduleTrigger || !$refs.moduleTrigger.contains($event.target)) moduleOpen = false"
-            :style="modulePanelStyle"
-            class="rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
+            :style="modulePanelPos"
+            class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
             style="display: none;"
           >
             <div class="relative">
@@ -109,7 +109,7 @@
         <button
           type="button"
           x-ref="projectTrigger"
-          @click="toggleProjectMenu()"
+          @click="toggleProjectMenu($event)"
           class="w-full px-3 py-2 bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 rounded-xl text-xs text-[var(--text-primary)] flex items-center justify-between cursor-pointer transition"
         >
           <span class="truncate font-medium" x-text="`${getProjectName(doc.library_id)} (${doc.library_id})`"></span>
@@ -121,8 +121,8 @@
             x-show="projectOpen"
             x-transition
             @click.outside="if (!$refs.projectTrigger || !$refs.projectTrigger.contains($event.target)) projectOpen = false"
-            :style="projectPanelStyle"
-            class="rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
+            :style="projectPanelPos"
+            class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5"
             style="display: none;"
           >
             <input type="text" x-ref="projInput" x-model="projectSearch" placeholder="Buscar proyecto..." class="w-full px-2.5 py-1 bg-[var(--surface-soft)] border border-[var(--border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
@@ -141,7 +141,7 @@
       <!-- Multi-select Tags -->
       <div class="relative" @keydown.escape.window="tagOpen = false">
         <label class="block text-xs font-medium text-[var(--text-secondary)] mb-1">Etiquetas</label>
-        <div x-ref="tagTrigger" @click="openTagMenu()" class="min-h-[36px] p-1.5 bg-[var(--surface-soft)] border border-[var(--border)] rounded-xl text-xs flex flex-wrap items-center gap-1.5 cursor-text">
+        <div x-ref="tagTrigger" @click="openTagMenu($event)" class="min-h-[36px] p-1.5 bg-[var(--surface-soft)] border border-[var(--border)] rounded-xl text-xs flex flex-wrap items-center gap-1.5 cursor-text">
           <template x-for="t in doc.tags" :key="t">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/30">
               <span x-text="`#${t}`"></span>
@@ -152,7 +152,7 @@
         </div>
 
         <template x-teleport="body">
-          <div x-show="tagOpen" x-transition @click.outside="if (!$refs.tagTrigger || !$refs.tagTrigger.contains($event.target)) tagOpen = false" :style="tagPanelStyle" class="rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5" style="display: none;">
+          <div x-show="tagOpen" x-transition @click.outside="if (!$refs.tagTrigger || !$refs.tagTrigger.contains($event.target)) tagOpen = false" :style="tagPanelPos" class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5" style="display: none;">
             <div class="max-h-40 overflow-y-auto space-y-1 custom-scrollbar">
               <template x-for="t in filteredTags()" :key="t.slug">
                 <div @click="toggleTag(t.slug); markDirty()" class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer hover:bg-[var(--surface-soft)]" :class="doc.tags.includes(t.slug) ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)]'">
