@@ -25,7 +25,7 @@
     <div class="h-14 px-4 flex items-center justify-between gap-2 border-b border-[var(--border)]">
       <a href="/app" class="flex items-center space-x-2.5 group min-w-0">
         <span class="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center text-[var(--accent-fg)] shadow-sm group-hover:scale-105 transition shrink-0">
-          <i class="fa-solid fa-layer-group text-sm"></i>
+          {{ icon('layers', 16) }}
         </span>
         <div class="leading-none truncate">
           <span class="font-bold text-sm tracking-tight text-[var(--text-primary)] block truncate">ContextForge</span>
@@ -71,7 +71,7 @@
         class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] hover:border-[var(--accent)]/50 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shadow-xs cursor-pointer"
       >
         <span class="flex items-center space-x-2">
-          <i class="fa-solid fa-magnifying-glass text-[var(--accent)] text-xs"></i>
+          <span class="text-[var(--accent)]">{{ icon('search', 14) }}</span>
           <span>Buscar rápido...</span>
         </span>
         <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-[var(--surface-raised)] border border-[var(--border)] rounded text-[var(--text-muted)]">Ctrl K</kbd>
@@ -87,7 +87,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group mb-2"
       >
-        <i class="fa-solid fa-house text-[var(--accent)] w-4 text-center"></i>
+        <span class="text-[var(--accent)] shrink-0">{{ icon('home', 15) }}</span>
         <span>Inicio</span>
       </a>
 
@@ -101,7 +101,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-comments text-indigo-500 dark:text-indigo-400 w-4 text-center"></i>
+        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('chat', 15) }}</span>
         <span>Preguntar</span>
       </a>
 
@@ -112,7 +112,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-book-open text-indigo-500 dark:text-indigo-400 w-4 text-center"></i>
+        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('book', 15) }}</span>
         <span>Biblioteca</span>
       </a>
 
@@ -127,7 +127,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-pen-fancy text-violet-500 dark:text-violet-400 w-4 text-center"></i>
+        <span class="text-violet-500 dark:text-violet-400 shrink-0">{{ icon('edit', 15) }}</span>
         <span>Editor</span>
       </a>
 
@@ -139,7 +139,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-heart-pulse text-emerald-500 dark:text-emerald-400 w-4 text-center"></i>
+        <span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('heart', 15) }}</span>
         <span>Salud</span>
       </a>
 
@@ -153,7 +153,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-robot text-indigo-500 dark:text-indigo-400 w-4 text-center"></i>
+        <span class="text-indigo-500 dark:text-indigo-400 shrink-0">{{ icon('bot', 15) }}</span>
         <span>Agentes</span>
       </a>
 
@@ -164,7 +164,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-box-archive text-amber-500 dark:text-amber-400 w-4 text-center"></i>
+        <span class="text-amber-500 dark:text-amber-400 shrink-0">{{ icon('package', 15) }}</span>
         <span>Paquetes de contexto</span>
       </a>
 
@@ -175,7 +175,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-plug text-teal-500 dark:text-teal-400 w-4 text-center"></i>
+        <span class="text-teal-500 dark:text-teal-400 shrink-0">{{ icon('plug', 15) }}</span>
         <span>Conectar</span>
       </a>
 
@@ -190,7 +190,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-layer-group text-emerald-500 dark:text-emerald-400 w-4 text-center"></i>
+        <span class="text-emerald-500 dark:text-emerald-400 shrink-0">{{ icon('layers', 15) }}</span>
         <span>Proyecto y equipo</span>
       </a>
 
@@ -202,7 +202,7 @@
           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] border border-transparent'"
         class="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition group"
       >
-        <i class="fa-solid fa-sliders text-slate-500 dark:text-zinc-400 w-4 text-center"></i>
+        <span class="text-[var(--text-muted)] shrink-0">{{ icon('sliders', 15) }}</span>
         <span>Ajustes</span>
       </a>
     </nav>
@@ -211,7 +211,7 @@
     <div class="p-3 border-t border-[var(--border)] bg-[var(--surface-soft)]/60 space-y-2">
       <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
         <span class="flex items-center space-x-1.5 truncate">
-          <i class="fa-solid fa-user-shield text-[var(--accent)]"></i>
+          <span class="text-[var(--accent)] shrink-0">{{ icon('user-shield', 14) }}</span>
           <span class="truncate" x-text="me ? `${me.display_name} (${me.role})` : 'ContextForge'"></span>
         </span>
       </div>
@@ -232,19 +232,19 @@
   <!-- Mobile Bottom Navigation Bar (4 destinations: Inicio, Preguntar, Biblioteca, Más) -->
   <nav aria-label="Navegación móvil rápida" class="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[var(--surface-raised)]/95 backdrop-blur border-t border-[var(--border)] grid grid-cols-4 text-[11px] font-medium">
     <a href="/app" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
-      <i class="fa-solid fa-house text-xs"></i>
+      {{ icon('home', 16) }}
       <span>Inicio</span>
     </a>
     <a href="/chat" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
-      <i class="fa-solid fa-comments text-xs"></i>
+      {{ icon('chat', 16) }}
       <span>Preguntar</span>
     </a>
     <a href="/docs/browser" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)]">
-      <i class="fa-solid fa-book-open text-xs"></i>
+      {{ icon('book', 16) }}
       <span>Biblioteca</span>
     </a>
     <button type="button" @click="sidebarOpen = !sidebarOpen" class="flex flex-col items-center justify-center gap-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer">
-      <i class="fa-solid fa-bars text-xs"></i>
+      {{ icon('menu', 16) }}
       <span>Más</span>
     </button>
   </nav>

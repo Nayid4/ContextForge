@@ -52,11 +52,14 @@
       });
     }
 
-    /* Workspace toggle button (#btn-theme-toggle / #theme-toggle-icon) */
+    /* Workspace toggle button (#btn-theme-toggle with [data-theme-icon] or legacy #theme-toggle-icon) */
     var wsBtn = document.getElementById("btn-theme-toggle");
     if (wsBtn) {
       wsBtn.setAttribute("aria-pressed", String(isDark));
       wsBtn.setAttribute("aria-label", isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+      wsBtn.querySelectorAll("[data-theme-icon]").forEach(function (el) {
+        el.hidden = el.dataset.themeIcon !== theme;
+      });
     }
     var wsIcon = document.getElementById("theme-toggle-icon");
     if (wsIcon) {

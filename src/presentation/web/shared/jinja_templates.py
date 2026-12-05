@@ -7,6 +7,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from infrastructure.di import DependencyContainer
+from presentation.web.features.landing.icons import icon
 from shared.contextforge import __version__ as CONTEXTFORGE_COMPONENT_VERSION
 
 PLATFORM_VERSION = "2.0.0"
@@ -28,6 +29,7 @@ WEB_TEMPLATES_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(WEB_TEMPLATES_DIR))
 templates.env.globals["component_version"] = CONTEXTFORGE_COMPONENT_VERSION
 templates.env.globals["platform_version"] = PLATFORM_VERSION
+templates.env.globals["icon"] = icon
 templates.env.filters["editorial_status_label"] = editorial_status_label
 
 
