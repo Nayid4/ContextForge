@@ -131,9 +131,10 @@
         </div>
         <div class="space-y-2 max-w-2xl w-full">
           <div id="${citationsId}" class="flex flex-wrap items-center gap-2 pb-0.5"></div>
-          <div id="${assistantId}" class="p-4 rounded-2xl rounded-tl-none bg-white dark:bg-[#12151e] border border-slate-200 dark:border-[#232738] text-sm text-slate-800 dark:text-slate-200 leading-relaxed chat-markdown shadow-xs">
+          <div id="${assistantId}" class="p-4 rounded-2xl rounded-tl-none bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--text-primary)] leading-relaxed chat-markdown shadow-xs" aria-live="polite">
             <span class="inline-flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-spinner fa-spin"></i>Buscando en documentos y generando respuesta...</span>
           </div>
+          <div id="trust-${assistantId}"></div>
           <div id="actions-${assistantId}" class="hidden pt-1 flex flex-wrap items-center gap-2 text-xs"></div>
         </div>
       </div>`);
@@ -203,16 +204,26 @@
       if (window.renderMarkdown) assistantElem.innerHTML = window.renderMarkdown(fullText);
       if (window.enhanceRenderedMarkdown) window.enhanceRenderedMarkdown(assistantElem);
       else if (window.hljs) assistantElem.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+      const trustElem = document.getElementById(`trust-${assistantId}`);
+      if (trustElem && window.CFTrustSeal) {
+        const isCloud = document.body.textContent && document.body.textContent.includes('IA nube');
+        trustElem.innerHTML = window.CFTrustSeal.render({
+          citations: lastCitations,
+          grounded: lastCitations.length > 0,
+          processingLabel: isCloud ? 'IA en la nube' : 'IA en tu equipo',
+          answerText: fullText,
+        });
+      }
       const actionsElem = document.getElementById(`actions-${assistantId}`);
       if (actionsElem) {
         actionsElem.classList.remove('hidden');
         actionsElem.innerHTML = `
-          <button type="button" class="btn-cp-resp px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#141722] text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-[#232738] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-regular fa-copy text-[10px]"></i><span>Copiar</span></button>
+          <button type="button" class="btn-cp-resp px-2.5 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] border border-[var(--border)] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-regular fa-copy text-[10px]"></i><span>Copiar</span></button>
           <button type="button" class="btn-open-ed px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-[#141722] text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-pen-to-square text-[10px]"></i><span>Abrir en Editor</span></button>
           <button type="button" class="btn-dl-md px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-[#141722] text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-download text-[10px]"></i><span>Descargar .md</span></button>
-          <button type="button" class="btn-vote-up px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 dark:bg-[#141722] text-slate-600 hover:text-emerald-600 dark:text-zinc-400 border border-slate-200 dark:border-[#232738] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta útil"><i class="fa-regular fa-thumbs-up text-[10px]"></i><span>Útil</span></button>
-          <button type="button" class="btn-vote-down px-2 py-1 rounded-lg bg-white hover:bg-rose-50 dark:bg-[#141722] text-slate-600 hover:text-rose-600 dark:text-zinc-400 border border-slate-200 dark:border-[#232738] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta incompleta o incorrecta"><i class="fa-regular fa-thumbs-down text-[10px]"></i><span>No útil</span></button>
-          <button type="button" class="btn-report-gap px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-[#141722] text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Registrar pregunta como vacío documental"><i class="fa-solid fa-flag text-[10px]"></i><span>Reportar vacío</span></button>
+          <button type="button" class="btn-vote-up px-2 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-emerald-50 dark:hover:bg-[#141722] text-[var(--text-secondary)] hover:text-emerald-600 border border-[var(--border)] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta útil"><i class="fa-regular fa-thumbs-up text-[10px]"></i><span>Útil</span></button>
+          <button type="button" class="btn-vote-down px-2 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-rose-50 dark:hover:bg-[#141722] text-[var(--text-secondary)] hover:text-rose-600 border border-[var(--border)] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta incompleta o incorrecta"><i class="fa-regular fa-thumbs-down text-[10px]"></i><span>No útil</span></button>
+          <button type="button" class="btn-report-gap px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-[#141722] text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Registrar pregunta sin respuesta en Salud"><i class="fa-solid fa-flag text-[10px]"></i><span>Reportar pregunta sin respuesta</span></button>
           <button type="button" class="btn-ask-steward px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-[#141722] text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Escalar esta duda al responsable del documento o del proyecto"><i class="fa-solid fa-user-check text-[10px]"></i><span>Preguntar al responsable</span></button>`;
         const capturedQuery = query, capturedText = fullText;
         const proj = getActiveProjectSlug();
@@ -235,7 +246,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ agent_slug: selectedAgent, question: capturedQuery }),
           });
-          window.$toast?.info?.('Vacío documental registrado en el panel de Salud y Vacíos.', 'Vacíos Documentales');
+          window.$toast?.info?.('Pregunta sin respuesta registrada en Salud.', 'Salud');
         });
         actionsElem.querySelector('.btn-ask-steward')?.addEventListener('click', async () => {
           const primaryCit = (lastCitations || []).find(c => c.steward_name || c.steward_email);
@@ -271,7 +282,7 @@
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <a href="/settings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
-                <i class="fa-solid fa-sliders text-[10px]"></i><span>Ir a Configuración</span>
+                <i class="fa-solid fa-sliders text-[10px]"></i><span>Ir a Ajustes</span>
               </a>
               <button type="button" onclick="window.askQuestion(${JSON.stringify(lastQuery)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer transition">
                 <i class="fa-solid fa-rotate-right text-[10px]"></i><span>Reintentar</span>
