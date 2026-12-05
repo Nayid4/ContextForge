@@ -8,14 +8,13 @@
   <script src="/static/js/theme.js?v=6"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body class="min-h-screen bg-[var(--surface-base)] text-[var(--text-primary)] flex items-center justify-center p-4">
   <main class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-7 shadow-xl space-y-6">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
-          <i class="fa-solid fa-layer-group"></i>
+        <span class="w-10 h-10 rounded-xl bg-[var(--accent)] flex items-center justify-center text-[var(--accent-fg)] shadow-sm">
+          {{ icon('layers', 20) }}
         </span>
         <div>
           <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">ContextForge</h1>
@@ -46,8 +45,8 @@
         <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">Contraseña</label>
         <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Ingresa tu contraseña" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#161922] border border-slate-300 dark:border-[#232738] text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
       </div>
-      <button id="login-submit" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
-        <i id="login-spinner" class="fa-solid fa-spinner animate-spin hidden"></i>
+      <button id="login-submit" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-[var(--accent-fg)] text-sm font-semibold shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+        <span id="login-spinner" class="animate-spin hidden">{{ icon('refresh', 15) }}</span>
         <span>Entrar</span>
       </button>
     </form>

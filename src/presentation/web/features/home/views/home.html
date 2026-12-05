@@ -49,38 +49,38 @@
     <div class="flex flex-wrap items-center gap-2 shrink-0">
       {% if role == 'Admin' %}
         <a href="/settings" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-shield-halved text-[11px]"></i>
+          {{ icon('shield', 14) }}
           <span>Revisar seguridad</span>
         </a>
         <a href="/chat" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-semibold transition">
-          <i class="fa-solid fa-comments text-[11px] text-[var(--accent)]"></i>
+          <span class="text-[var(--accent)]">{{ icon('chat', 14) }}</span>
           <span>Preguntar</span>
         </a>
       {% elif role == 'Owner' %}
         <a href="/knowledge-health" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-heart-pulse text-[11px]"></i>
+          {{ icon('heart', 14) }}
           <span>Revisar salud del proyecto</span>
         </a>
         <a href="/projects" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-semibold transition">
-          <i class="fa-solid fa-users text-[11px] text-[var(--accent)]"></i>
+          <span class="text-[var(--accent)]">{{ icon('layers', 14) }}</span>
           <span>Gestionar equipo</span>
         </a>
       {% elif role == 'Curator' %}
         <a href="/knowledge-health" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+          {{ icon('edit', 14) }}
           <span>Documentar pregunta sin respuesta</span>
         </a>
         <a href="/books/editor" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-semibold transition">
-          <i class="fa-solid fa-pen-fancy text-[11px] text-[var(--accent)]"></i>
+          <span class="text-[var(--accent)]">{{ icon('edit', 14) }}</span>
           <span>Abrir Editor</span>
         </a>
       {% else %}
         <a href="/chat" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-comments text-[11px]"></i>
+          {{ icon('chat', 14) }}
           <span>Preguntar al proyecto</span>
         </a>
         <a href="/docs/browser" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-semibold transition">
-          <i class="fa-solid fa-book-open text-[11px] text-[var(--accent)]"></i>
+          <span class="text-[var(--accent)]">{{ icon('book', 14) }}</span>
           <span>Explorar Biblioteca</span>
         </a>
       {% endif %}
@@ -100,7 +100,7 @@
 
     {% if sovereign_cloud_warning %}
     <div role="alert" class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
-      <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+      <span class="mt-0.5 shrink-0">{{ icon('alert', 14) }}</span>
       <span>Hay {{ sovereign_projects_count }} proyecto(s) con política <strong>Solo IA local</strong> mientras el motor global activo envía consultas a la nube ({{ active_llm_name }}). Esos proyectos bloquearán egreso externo automáticamente.</span>
     </div>
     {% endif %}
@@ -199,7 +199,7 @@
       <li class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-3.5 flex flex-col justify-between gap-3">
         <div class="flex items-start gap-2.5">
           <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 {% if step.done %}bg-emerald-500 text-white{% else %}bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--text-muted)]{% endif %}">
-            {% if step.done %}<i class="fa-solid fa-check"></i>{% else %}{{ loop.index }}{% endif %}
+            {% if step.done %}{{ icon('check', 11) }}{% else %}{{ loop.index }}{% endif %}
           </span>
           <div class="space-y-0.5">
             <div class="text-xs font-semibold text-[var(--text-primary)]">{{ step.title }}</div>
@@ -208,7 +208,7 @@
         </div>
         <a href="{{ step.href }}" class="text-[11px] font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1">
           <span>{{ step.cta }}</span>
-          <i class="fa-solid fa-arrow-right text-[9px]"></i>
+          {{ icon('arrow-right', 11) }}
         </a>
       </li>
       {% endfor %}
