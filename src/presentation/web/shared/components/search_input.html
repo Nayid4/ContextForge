@@ -1,8 +1,8 @@
-{# Reusable Debounced Search Input Component with Clear & Loading Indicator (Nielsen H#1) #}
+{# Reusable Debounced Search Input Component — Editorial Precision #}
 {% macro debounced_search(id, name, value, placeholder, hx_get_url, hx_target, hx_include, clear_url) %}
 <div class="relative flex-1">
   <form method="GET" action="{{ hx_get_url }}" onsubmit="event.preventDefault();">
-    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-[var(--text-muted)] pointer-events-none">
+    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-muted)] pointer-events-none">
       {{ icon('search', 13) }}
     </span>
     <input
@@ -18,9 +18,9 @@
       hx-push-url="true"
       hx-indicator="#{{ id }}-spinner"
       {% if hx_include %}hx-include="{{ hx_include }}"{% endif %}
-      class="w-full pl-9 pr-10 py-2 bg-[var(--surface-soft)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-indigo-500/60 font-medium shadow-xs transition"
+      class="cf-input pl-8 pr-9"
     >
-    <span id="{{ id }}-spinner" class="htmx-indicator absolute inset-y-0 right-7 flex items-center text-[var(--accent)] pointer-events-none">
+    <span id="{{ id }}-spinner" class="htmx-indicator absolute inset-y-0 right-7 flex items-center text-[var(--brand-accent-text)] pointer-events-none">
       <span class="animate-spin inline-flex">{{ icon('refresh', 13) }}</span>
     </span>
     {% if value %}
@@ -30,7 +30,7 @@
       hx-target="{{ hx_target }}"
       hx-select="{{ hx_target }}"
       hx-push-url="true"
-      class="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+      class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
       title="Limpiar búsqueda"
       aria-label="Limpiar búsqueda"
     >

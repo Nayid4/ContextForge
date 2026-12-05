@@ -1,67 +1,96 @@
-/* ContextForge — Unified Design Tokens (single source of truth for landing, workspace, auth & widget).
- * Brand accent centralized under --brand-accent-* for effortless future rebranding.
+/* ContextForge — Editorial Precision Semantic Design Tokens
+ * Single source of truth for workspace, landing, docs portal, auth & widget.
+ * Architecture: Pure neutral Zinc/Graphite surfaces + Monochromatic Primary CTA (Plane/Vercel)
+ *               + Single surgical Technical Emerald accent (--brand-accent) for focus, citations & Trust Seal.
  */
 :root {
-  /* Brand palette (Indigo — single accent source) */
-  --brand-accent-50: #eef2ff;
-  --brand-accent-100: #e0e7ff;
-  --brand-accent-400: #818cf8;
-  --brand-accent-500: #6366f1;
-  --brand-accent-600: #4f46e5;
-  --brand-accent-700: #4338ca;
-
-  /* Semantic tokens — Light mode (Slate + Indigo) */
-  --surface-base: #f8fafc;
+  /* Pure Neutral Surfaces — Light Mode (Zero blue tint) */
+  --surface-base: #fafafa;
   --surface-raised: #ffffff;
   --surface-overlay: #ffffff;
-  --surface-soft: #f1f5f9;
-  --surface-sidebar: #ffffff;
-  --code-surface: #f1f5f9;
-  --code-header-bg: #e2e8f0;
-  --code-border: #cbd5e1;
+  --surface-soft: #f4f4f5;
+  --surface-hover: #f4f4f5;
+  --surface-sidebar: #fafafa;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  /* Hairline Borders (1px) — Light Mode */
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
 
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* Pure Neutral Typography — Light Mode (WCAG 2.2 AA/AAA verified) */
+  --text-primary: #09090b;      /* 19.90:1 on #fff, 19.06:1 on #fafafa */
+  --text-secondary: #52525b;    /*  7.73:1 on #fff,  7.03:1 on #f4f4f5 */
+  --text-muted: #71717a;        /*  4.83:1 on #fff,  4.63:1 on #fafafa */
+  --text-faint: #71717a;
 
-  --accent: var(--brand-accent-600);
-  --accent-hover: var(--brand-accent-700);
-  --accent-soft: var(--brand-accent-50);
+  /* Monochromatic Primary Action (Plane / Vercel style) — Light Mode */
+  --primary-bg: #18181b;        /* 16.97:1 with #fafafa */
+  --primary-hover: #27272a;
+  --primary-fg: #fafafa;
+
+  /* Single Surgical Accent: Technical Emerald — Light Mode */
+  --brand-accent-50: #ecfdf5;
+  --brand-accent-100: #d1fae5;
+  --brand-accent-400: #34d399;
+  --brand-accent-500: #10b981;
+  --brand-accent-600: #059669;
+  --brand-accent-700: #047857;
+
+  --brand-accent: #059669;              /* 3.77:1 graphical / focus / dots (WCAG AA UI) */
+  --brand-accent-text: #047857;         /* 5.48:1 on #fff, 5.25:1 on #fafafa (WCAG AA text) */
+  --brand-accent-hover: #065f46;
+  --brand-accent-soft: rgba(5, 150, 105, 0.08);
+  --brand-accent-border: rgba(5, 150, 105, 0.24);
+
+  --accent: var(--brand-accent-text);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
   --accent-fg: #ffffff;
 
+  /* Semantic Status (6px status dots + quiet text, zero saturated badges) */
   --success: #059669;
-  --success-soft: #ecfdf5;
+  --success-text: #047857;
+  --success-soft: rgba(5, 150, 105, 0.08);
   --warning: #d97706;
-  --warning-soft: #fffbeb;
+  --warning-text: #b45309;              /* 5.02:1 on #fff (WCAG AA text) */
+  --warning-soft: rgba(217, 119, 6, 0.09);
   --danger: #dc2626;
-  --danger-soft: #fef2f2;
-  --info: #2563eb;
-  --info-soft: #eff6ff;
+  --danger-text: #b91c1c;               /* 6.47:1 on #fff (WCAG AA text) */
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --info: #52525b;
+  --info-soft: #f4f4f5;
 
-  /* Code syntax tokens — Light mode (high contrast on #f1f5f9) */
-  --code-fg: #0f172a;
-  --code-comment: #64748b;
-  --code-kw: #4338ca;
-  --code-str: #047857;
-  --code-num: #0369a1;
-  --code-fn: #b45309;
+  /* Code Surfaces & Syntax — Light Mode */
+  --code-surface: #f4f4f5;
+  --code-header-bg: #e4e4e7;
+  --code-border: #d4d4d8;
+  --code-fg: #09090b;
+  --code-comment: #71717a;
+  --code-kw: #047857;
+  --code-str: #0f766e;
+  --code-num: #b45309;
+  --code-fn: #18181b;
 
-  /* Shape, elevation, typography & motion */
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
+  /* Layout Dimensions, Spacing, Radius & Elevation (Anti Card-itis) */
+  --sidebar-width: 228px;
+  --topbar-height: 48px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 10px;
+  --tracking-tight: -0.025em;
+  --shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-popover: 0 8px 24px -6px rgba(9, 9, 11, 0.12), 0 0 0 1px var(--border);
+
+  /* Typography & Motion */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --motion-instant: 100ms;
-  --motion-fast: 150ms;
-  --motion-base: 220ms;
-  --motion-slow: 320ms;
+  --motion-instant: 90ms;
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 300ms;
 
-  /* Landing & component compatibility aliases */
+  /* Landing & Portal Compatibility Aliases */
   --bg: var(--surface-base);
   --bg-elev: var(--surface-raised);
   --bg-soft: var(--surface-soft);
@@ -73,9 +102,9 @@
   --brand-hover: var(--accent-hover);
   --brand-soft: var(--accent-soft);
   --brand-fg: var(--accent-fg);
-  --ok: var(--success);
+  --ok: var(--success-text);
   --ok-soft: var(--success-soft);
-  --err: var(--danger);
+  --err: var(--danger-text);
   --err-soft: var(--danger-soft);
 
   color-scheme: light;
@@ -83,46 +112,67 @@
 
 :root[data-theme="dark"],
 :root.dark:not([data-theme="light"]) {
-  /* Semantic tokens — Dark mode (Slate + Indigo) */
-  --surface-base: #0a0b10;
-  --surface-raised: #11131a;
-  --surface-overlay: #161922;
-  --surface-soft: #1c202d;
-  --surface-sidebar: #11131a;
-  --code-surface: #0b0e17;
-  --code-header-bg: #151926;
-  --code-border: #232738;
+  /* Pure Neutral Surfaces — Dark Mode (Graphite / Zinc, zero blue tint) */
+  --surface-base: #09090b;
+  --surface-raised: #111113;
+  --surface-overlay: #18181b;
+  --surface-soft: #18181b;
+  --surface-hover: #27272a;
+  --surface-sidebar: #09090b;
 
-  /* Code syntax tokens — Dark mode */
-  --code-fg: #e2e8f0;
-  --code-comment: #94a3b8;
-  --code-kw: #a5b4fc;
-  --code-str: #86efac;
-  --code-num: #7dd3fc;
-  --code-fn: #fde68a;
+  /* Hairline Borders (1px) — Dark Mode */
+  --border: #27272a;
+  --border-strong: #3f3f46;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  /* Pure Neutral Typography — Dark Mode (WCAG 2.2 AA/AAA verified) */
+  --text-primary: #fafafa;      /* 19.06:1 on #09090b, 18.07:1 on #111113 */
+  --text-secondary: #a1a1aa;    /*  7.36:1 on #111113,  6.91:1 on #18181b */
+  --text-muted: #8b8b95;        /*  5.32:1 on #111113,  4.99:1 on #18181b (WCAG AA) */
+  --text-faint: #71717a;        /*  Decorative icons, hairline cues & dividers */
 
-  --border: #232738;
-  --border-strong: #30364c;
+  /* Monochromatic Primary Action (Plane / Vercel style) — Dark Mode */
+  --primary-bg: #fafafa;        /* 19.06:1 with #09090b */
+  --primary-hover: #e4e4e7;
+  --primary-fg: #09090b;
 
-  --accent: var(--brand-accent-500);
-  --accent-hover: var(--brand-accent-400);
-  --accent-soft: rgba(99, 102, 241, 0.16);
-  --accent-fg: #ffffff;
+  /* Single Surgical Accent: Technical Emerald — Dark Mode */
+  --brand-accent: #10b981;              /* 7.44:1 on #111113 (WCAG AAA) */
+  --brand-accent-text: #34d399;         /* 9.88:1 on #111113 (WCAG AAA) */
+  --brand-accent-hover: #6ee7b7;
+  --brand-accent-soft: rgba(16, 185, 129, 0.12);
+  --brand-accent-border: rgba(16, 185, 129, 0.28);
 
-  --success: #34d399;
-  --success-soft: rgba(16, 185, 129, 0.14);
-  --warning: #fbbf24;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --danger: #f87171;
-  --danger-soft: rgba(244, 63, 94, 0.14);
-  --info: #60a5fa;
-  --info-soft: rgba(59, 130, 246, 0.14);
+  --accent: var(--brand-accent-text);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  --accent-fg: #09090b;
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+  /* Semantic Status — Dark Mode */
+  --success: #10b981;
+  --success-text: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.12);
+  --warning: #f59e0b;
+  --warning-text: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.12);
+  --danger: #ef4444;
+  --danger-text: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --info: #a1a1aa;
+  --info-soft: rgba(161, 161, 170, 0.12);
+
+  /* Code Surfaces & Syntax — Dark Mode */
+  --code-surface: #111113;
+  --code-header-bg: #18181b;
+  --code-border: #27272a;
+  --code-fg: #fafafa;
+  --code-comment: #8b8b95;
+  --code-kw: #34d399;
+  --code-str: #a7f3d0;
+  --code-num: #fbbf24;
+  --code-fn: #e4e4e7;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 12px 32px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-strong);
 
   color-scheme: dark;
 }

@@ -1,4 +1,4 @@
-// Real-time WebSocket Status Pill Controller
+// Real-time WebSocket Status Dot Controller (6px status dot, Editorial Precision)
 (function() {
   function connectWs() {
     const dot = document.getElementById('cf-ws-status-dot');
@@ -11,7 +11,7 @@
     try {
       const ws = new WebSocket(`${proto}://${window.location.host}/api/v1/ws/collaboration?project=${encodeURIComponent(project)}&user=Equipo`);
       ws.onopen = () => {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[var(--success)]';
         label.textContent = 'En línea';
       };
       ws.onmessage = (evt) => {
@@ -23,15 +23,15 @@
         } catch {}
       };
       ws.onclose = () => {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[var(--warning)]';
         label.textContent = 'Local';
       };
       ws.onerror = () => {
-        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
         label.textContent = 'Local';
       };
     } catch {
-      dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
       label.textContent = 'Local';
     }
   }

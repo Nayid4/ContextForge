@@ -1,9 +1,377 @@
-/* ContextForge — Shared UI Components (Skeletons with cross-fade & Trust Seal).
+/* ContextForge — Editorial Precision Shared UI Primitives
+ * Buttons (monochromatic Plane/Vercel), Inputs, Hairline Lists/Tables, 6px Status Dots,
+ * Filter Chips, 1.5px Underline Tabs, Skeletons (cross-fade) & Trust Seal.
  * Strict semantic token usage only; supports light/dark and prefers-reduced-motion.
  */
+
+/* =========================================================================
+ * 1. Typography Utilities (Editorial Precision)
+ * ========================================================================= */
+.cf-heading {
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cf-mono-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* =========================================================================
+ * 2. Buttons — Monochromatic Primary + Quiet Hairline Secondary / Ghost
+ * ========================================================================= */
+.cf-btn-primary,
+.cf-p-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-fg) !important;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease;
+}
+
+.cf-btn-primary:hover,
+.cf-p-btn-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.cf-btn-primary:disabled,
+.cf-p-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cf-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.cf-btn-secondary:hover {
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+}
+
+.cf-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  height: 32px;
+  padding: 0 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.cf-btn-ghost:hover {
+  background: var(--surface-soft);
+  color: var(--text-primary);
+}
+
+.cf-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.cf-btn-danger:hover {
+  border-color: var(--danger);
+}
+
+/* =========================================================================
+ * 3. Inputs & Controls (Hairline 1px + Surgical Emerald Focus)
+ * ========================================================================= */
+.cf-input,
+.cf-select,
+.cf-textarea {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+
+.cf-input,
+.cf-select {
+  height: 34px;
+  padding: 0 0.7rem;
+}
+
+.cf-textarea {
+  padding: 0.6rem 0.75rem;
+}
+
+.cf-input::placeholder,
+.cf-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.cf-input:hover,
+.cf-select:hover,
+.cf-textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.cf-input:focus,
+.cf-select:focus,
+.cf-textarea:focus {
+  outline: none;
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 2px var(--brand-accent-soft);
+}
+
+/* =========================================================================
+ * 4. Flat Surfaces, Hairline Lists & Tables (Anti Card-itis)
+ * ========================================================================= */
+.cf-surface {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.cf-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.cf-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--motion-instant) ease;
+}
+
+.cf-list-row:last-child {
+  border-bottom: 0;
+}
+
+.cf-list-row:hover {
+  background: var(--surface-soft);
+}
+
+.cf-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.cf-data-table th {
+  text-align: left;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-base);
+}
+
+.cf-data-table td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.cf-data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cf-data-table tbody tr:hover td {
+  background: var(--surface-soft);
+}
+
+/* =========================================================================
+ * 5. Status Dots (6px), Minimalist Badges & Removable Filter Chips
+ * ========================================================================= */
+.cf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cf-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.cf-status-dot--published,
+.cf-status-dot--local,
+.cf-status-dot--online,
+.cf-status-dot--success {
+  background: var(--success);
+}
+
+.cf-status-dot--draft,
+.cf-status-dot--idle {
+  background: var(--text-muted);
+}
+
+.cf-status-dot--review,
+.cf-status-dot--cloud,
+.cf-status-dot--warning {
+  background: var(--warning);
+}
+
+.cf-status-dot--expired,
+.cf-status-dot--danger {
+  background: var(--danger);
+}
+
+.cf-badge-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.125rem 0.45rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.cf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.cf-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--motion-instant) ease, color var(--motion-instant) ease;
+}
+
+.cf-chip-remove:hover {
+  background: var(--surface-soft);
+  color: var(--text-primary);
+}
+
+/* =========================================================================
+ * 6. Clean Underline Tabs (1.5px Plane / Notion style)
+ * ========================================================================= */
+.cf-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.cf-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-bottom: 1.5px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.cf-tab:hover {
+  color: var(--text-primary);
+}
+
+.cf-tab[aria-selected="true"],
+.cf-tab.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+/* =========================================================================
+ * 7. Skeletons (150ms delay, >=300ms min duration, cross-fade)
+ * ========================================================================= */
 @keyframes cfSkeletonPulse {
-  0%, 100% { opacity: 0.92; }
-  50% { opacity: 0.45; }
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.42; }
 }
 
 .cf-skeleton-wrap {
@@ -25,17 +393,17 @@
 }
 
 .cf-skeleton-line {
-  height: 0.85rem;
-  border-radius: 6px;
+  height: 0.82rem;
+  border-radius: var(--radius-xs);
 }
 
 .cf-skeleton-card {
-  padding: 0.9rem;
+  padding: 0.85rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface-raised);
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .cf-skeleton-slow {
@@ -55,12 +423,14 @@
   to { opacity: 1; }
 }
 
-/* Sello de confianza (Trust Seal) */
+/* =========================================================================
+ * 8. Sello de Confianza (Trust Seal — Surgical Emerald Verified State)
+ * ========================================================================= */
 .cf-trust-seal {
   margin-top: 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--surface-soft);
+  background: var(--surface-base);
   color: var(--text-secondary);
   font-size: 0.78rem;
   line-height: 1.45;
@@ -68,12 +438,12 @@
 }
 
 .cf-trust-seal--verified {
-  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
-  background: var(--success-soft);
+  border-color: var(--brand-accent-border);
+  background: var(--brand-accent-soft);
 }
 
 .cf-trust-seal--partial {
-  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
   background: var(--warning-soft);
 }
 
@@ -85,13 +455,13 @@
 .cf-trust-seal > summary {
   list-style: none;
   cursor: pointer;
-  padding: 0.5rem 0.75rem;
+  padding: 0.48rem 0.75rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -107,20 +477,20 @@
 }
 
 .cf-trust-seal__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
   flex-shrink: 0;
 }
 
-.cf-trust-seal--verified .cf-trust-seal__dot { background: var(--success); }
+.cf-trust-seal--verified .cf-trust-seal__dot { background: var(--brand-accent); }
 .cf-trust-seal--partial .cf-trust-seal__dot { background: var(--warning); }
 .cf-trust-seal--ungrounded .cf-trust-seal__dot { background: var(--text-muted); }
 
 .cf-trust-seal__toggle {
   font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--brand-accent-text);
 }
 
 .cf-trust-seal__body {
@@ -143,6 +513,8 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -150,12 +522,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: var(--surface-soft);
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
 

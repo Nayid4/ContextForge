@@ -1,8 +1,8 @@
 /* ContextForge docs landing — components: buttons, hero, badges, cards, tables, callouts, toast. */
 .cf-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .62rem 1.1rem; border-radius: 10px; font-weight: 600; font-size: .95rem; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg) !important; cursor: pointer; transition: transform .12s, background .12s; }
 .cf-btn:hover { background: var(--bg-soft); text-decoration: none !important; transform: translateY(-1px); }
-.cf-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-fg) !important; }
-.cf-btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+.cf-btn-primary { background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-fg) !important; }
+.cf-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .cf-btn[disabled] { opacity: .6; cursor: progress; transform: none; }
 .cf-hero { max-width: var(--content-w); padding: 4rem 0 2.5rem; }
 .cf-eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; color: var(--brand); background: var(--brand-soft); padding: .25rem .7rem; border-radius: 999px; }
