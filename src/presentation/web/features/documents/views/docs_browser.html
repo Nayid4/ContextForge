@@ -3,16 +3,16 @@
 {% from "shared/components/pagination.html" import pagination %}
 {% from "shared/components/search_input.html" import debounced_search %}
 
-{% block title %}Documentos | ContextForge{% endblock %}
-{% block page_crumb %}Documentos{% endblock %}
+{% block title %}Biblioteca | ContextForge{% endblock %}
+{% block page_crumb %}Biblioteca{% endblock %}
 
 {% block content %}
 <div id="docs-browser-container" class="space-y-6">
 
   {% call page_header(
     'fa-solid fa-book-bookmark',
-    'Documentos',
-    'Base de conocimiento Markdown indexada para búsquedas, chat y agentes IA.',
+    'Biblioteca',
+    'Documentos Markdown de tu proyecto indexados para búsquedas, preguntas con citas y agentes.',
     active_project
   ) %}
     <div id="reindex-badge" class="text-xs"></div>
@@ -157,7 +157,7 @@
               {{ doc.module_name or 'general' }}
             </span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold {% if doc.status.value == 'published' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20{% elif doc.status.value == 'draft' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20{% elif doc.status.value == 'in_review' %}bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20{% else %}bg-slate-200 dark:bg-slate-800 text-slate-500{% endif %}">
-              {{ doc.status.value }} · v{{ doc.current_version }}
+              {{ doc.status.value | editorial_status_label }} · v{{ doc.current_version }}
             </span>
           </div>
           <span class="font-mono text-slate-400 dark:text-slate-500 text-[11px] truncate max-w-[125px]" title="{{ doc.path }}">

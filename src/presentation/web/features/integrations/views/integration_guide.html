@@ -1,16 +1,16 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/page_header.html" import page_header %}
 
-{% block title %}Integración y MCP | ContextForge{% endblock %}
-{% block page_crumb %}Integración{% endblock %}
+{% block title %}Conectar | ContextForge{% endblock %}
+{% block page_crumb %}Conectar{% endblock %}
 
 {% block content %}
 <div class="space-y-6 max-w-5xl mx-auto" x-data="integrationDocsApp()">
 
   {% call page_header(
     'fa-solid fa-plug',
-    'Integración Externa',
-    'Conecta tus agentes IA, SDKs OpenAI, editores MCP, webhooks HTTPS o widget web usando el proyecto y agente reales.',
+    'Conectar',
+    'Conecta tus agentes, SDKs OpenAI, editores MCP, webhooks HTTPS o widget web usando el proyecto y agente activos.',
     active_slug,
     'teal'
   ) %}

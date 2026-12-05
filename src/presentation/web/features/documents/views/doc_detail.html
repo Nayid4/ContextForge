@@ -12,14 +12,14 @@
     <div class="flex items-center space-x-2 text-xs text-slate-500 dark:text-zinc-400 min-w-0">
       <a href="/docs/browser" class="hover:text-slate-900 dark:hover:text-white transition inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#161922] hover:bg-slate-200 dark:hover:bg-[#1c202d] text-slate-700 dark:text-zinc-300 shrink-0">
         <i class="fa-solid fa-arrow-left text-[10px]"></i>
-        <span>Documentos</span>
+        <span>Biblioteca</span>
       </a>
       <span class="text-slate-300 dark:text-zinc-700">/</span>
       <span class="font-mono text-[11px] text-slate-600 dark:text-zinc-300 truncate max-w-[240px]" title="{{ doc.path }}">
         {{ doc.path }}
       </span>
       <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-        {{ doc.status.value }} · v{{ doc.current_version }}
+        {{ doc.status.value | editorial_status_label }} · v{{ doc.current_version }}
       </span>
     </div>
 

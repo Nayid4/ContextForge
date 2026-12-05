@@ -3,8 +3,8 @@
 {% from "shared/components/pagination.html" import pagination %}
 {% from "shared/components/search_input.html" import debounced_search %}
 
-{% block title %}Proyectos | ContextForge{% endblock %}
-{% block page_crumb %}Proyectos{% endblock %}
+{% block title %}Proyecto y equipo | ContextForge{% endblock %}
+{% block page_crumb %}Proyecto y equipo{% endblock %}
 
 {% block content %}
 <div
@@ -16,8 +16,8 @@
 
   {% call page_header(
     'fa-solid fa-layer-group',
-    'Proyectos',
-    'Organiza tu documentación en proyectos independientes para tus agentes IA.',
+    'Proyecto y equipo',
+    'Organiza proyectos independientes, miembros y política de IA local para tus agentes.',
     total_projects ~ ' total'
   ) %}
     <button
@@ -25,7 +25,7 @@
       @click="modalOpen = true; $nextTick(() => $refs.projectNameInput?.focus())"
       class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition cursor-pointer"
     >
-      <i class="fa-solid fa-plus mr-2"></i>Nuevo proyecto
+      <i class="fa-solid fa-plus mr-2"></i>Crear proyecto
     </button>
   {% endcall %}
 

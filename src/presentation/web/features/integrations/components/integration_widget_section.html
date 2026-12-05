@@ -19,7 +19,7 @@
       </div>
       <p>
         Su visibilidad actual es <strong class="font-mono" x-text="selectedAgentObj()?.visibility || 'internal'"></strong>. Si incrustas un snippet con este agente, <code class="font-mono">POST /api/v1/widget/session</code> lo rechazará con <strong>403 Forbidden</strong>.
-        Selecciona arriba un agente <code class="font-mono">public</code> o cambia su visibilidad en <a href="/agents" class="underline font-semibold">Agent Studio (/agents)</a>.
+        Selecciona arriba un agente <code class="font-mono">public</code> o cambia su visibilidad en <a href="/agents" class="underline font-semibold">Agentes (/agents)</a>.
       </p>
       <template x-if="publicProjectAgents().length > 0">
         <div class="flex flex-wrap items-center gap-1.5 pt-1">

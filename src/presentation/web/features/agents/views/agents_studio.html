@@ -1,16 +1,16 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/page_header.html" import page_header %}
 
-{% block title %}Agentes IA | ContextForge{% endblock %}
-{% block page_crumb %}Agentes IA{% endblock %}
+{% block title %}Agentes | ContextForge{% endblock %}
+{% block page_crumb %}Agentes{% endblock %}
 
 {% block content %}
 <div class="space-y-6" x-data="agentsStudioApp()">
 
   {% call page_header(
     'fa-solid fa-robot',
-    'Agent Studio',
-    'Crea y versiona agentes IA por proyecto con su propio prompt, modelo LLM, filtros de conocimiento y API compatible con OpenAI.',
+    'Agentes',
+    'Crea, prueba, evalúa y versiona agentes por proyecto con su propio prompt, modelo de IA, filtros de documentos y API compatible con OpenAI.',
     active_project
   ) %}
     <button
@@ -18,7 +18,7 @@
       @click="startNewAgent()"
       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 cursor-pointer transition"
     >
-      <i class="fa-solid fa-plus text-[10px]"></i><span>Nuevo agente</span>
+      <i class="fa-solid fa-plus text-[10px]"></i><span>Crear agente</span>
     </button>
   {% endcall %}
 
@@ -149,7 +149,7 @@
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span>Falta API Key para <strong x-text="selectedProviderMeta?.name"></strong>. Configúrala en <strong>/settings</strong> o en <code>.env</code> antes de guardar este agente.</span>
           </div>
-          <a href="/settings" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold">Ir a Configuración</a>
+          <a href="/settings" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold">Ir a Ajustes</a>
         </div>
 
         <div x-show="form.visibility === 'public' && resolvedEngineType === 'local_cli' && !allowPublicCliAgents" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
@@ -173,7 +173,7 @@
             <input type="range" min="1" max="15" x-model.number="form.top_k" class="w-full accent-indigo-600">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Umbral Grounding (<span x-text="form.min_grounding_score"></span>)</label>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Respaldo en documentos (<span x-text="form.min_grounding_score"></span>)</label>
             <input type="range" min="0" max="0.8" step="0.05" x-model.number="form.min_grounding_score" class="w-full accent-indigo-600">
           </div>
           <div>

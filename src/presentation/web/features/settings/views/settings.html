@@ -1,15 +1,15 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/page_header.html" import page_header %}
 
-{% block title %}Configuración | ContextForge{% endblock %}
-{% block page_crumb %}Configuración{% endblock %}
+{% block title %}Ajustes | ContextForge{% endblock %}
+{% block page_crumb %}Ajustes{% endblock %}
 
 {% block content %}
 <div class="space-y-6" x-data="llmSettingsApp()">
 
   {% call page_header(
     'fa-solid fa-sliders',
-    'Configuración',
+    'Ajustes',
     'Separa ajustes globales del Workspace (motores IA, RAG, seguridad) y ajustes del Proyecto activo (webhooks, portabilidad).'
   ) %}
     <button

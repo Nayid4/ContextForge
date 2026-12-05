@@ -1,8 +1,8 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/active_model_badge.html" import active_model_badge %}
 
-{% block title %}Chat IA | ContextForge{% endblock %}
-{% block page_crumb %}Chat IA{% endblock %}
+{% block title %}Preguntar | ContextForge{% endblock %}
+{% block page_crumb %}Preguntar{% endblock %}
 
 {% block content %}
 <div class="flex flex-col h-[calc(100vh-8.5rem)] max-w-4xl mx-auto space-y-3">
@@ -14,7 +14,7 @@
         <i class="fa-solid fa-comments text-base"></i>
       </span>
       <div>
-        <h1 class="text-base font-bold text-slate-900 dark:text-white leading-tight">Chat con tu Base de Conocimiento</h1>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white leading-tight">Preguntar a tu proyecto</h1>
         <p class="text-xs text-slate-500 dark:text-slate-400">Respuestas basadas en tus documentos con citas verificables</p>
       </div>
     </div>
@@ -102,7 +102,7 @@
     <div class="flex items-center justify-between px-1 text-[11px] text-slate-400 dark:text-zinc-500">
       <span><kbd class="font-mono">Enter</kbd> para enviar · <kbd class="font-mono">Shift + Enter</kbd> nueva línea</span>
       <div class="flex items-center gap-3">
-        <a href="/agents" class="hover:text-indigo-500 transition">Agent Studio</a>
+        <a href="/agents" class="hover:text-indigo-500 transition">Agentes</a>
         <a href="/settings" class="hover:text-indigo-500 transition">Cambiar motor IA</a>
       </div>
     </div>
