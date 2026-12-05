@@ -107,7 +107,7 @@ PAGES: tuple[DocPage, ...] = (
                     "        doc_id='guides/webhooks.md',\n"
                     "        title='Política de reintentos',\n"
                     "        content='Los webhooks reintentan hasta 3 veces con backoff exponencial.',\n"
-                    "        module='integrations',\n"
+                    "        metadata={'module': 'integrations'},\n"
                     "    )\n"
                     "])\n"
                     "rag = engine.ask('¿Cuántas veces reintenta un webhook?')\n"

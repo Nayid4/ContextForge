@@ -33,6 +33,10 @@
       <span>Buscar documentación...</span>
       <kbd>Ctrl K</kbd>
     </button>
+    <button id="docs-ask-open" type="button" class="cf-p-btn" aria-label="Abrir asistente Pregúntale a la documentación">
+      {{ icon('sparkles', 15) }}
+      <span>Preguntar a docs</span>
+    </button>
     <button id="theme-toggle" type="button" class="cf-p-iconbtn" aria-pressed="false" aria-label="Cambiar tema" title="Cambiar tema">
       <span data-theme-icon="light">{{ icon('sun', 18) }}</span>
       <span data-theme-icon="dark" hidden>{{ icon('moon', 18) }}</span>
@@ -44,6 +48,14 @@
 
   <div class="cf-p-shell {% block shell_class %}{% endblock %}">
     <aside id="docs-tree" class="cf-p-tree" aria-label="Índice por intención">
+      <div class="cf-p-envbox">
+        <label for="docs-env-select">Entorno de snippets</label>
+        <select id="docs-env-select" aria-label="Seleccionar entorno para los snippets">
+          <option value="local">Local (127.0.0.1:8000)</option>
+          <option value="docker">Docker (localhost:8000)</option>
+          <option value="vercel">Vercel (tu-instancia)</option>
+        </select>
+      </div>
       {% for sec in sections %}
       <details class="cf-p-group" {% if sec.key == 'empezar' or sec.key == active_section %}open{% endif %}>
         <summary>{{ sec.label }}</summary>
@@ -75,6 +87,27 @@
     </div>
   </div>
 
+  <!-- Ask Docs Side Drawer ("Pregúntale a la documentación") -->
+  <aside id="docs-ask-drawer" class="cf-p-drawer" role="dialog" aria-modal="true" aria-label="Pregúntale a la documentación" hidden>
+    <div class="cf-p-drawer-head">
+      <div>
+        <strong>Pregúntale a la documentación</strong>
+        <div style="font-size:.76rem;color:var(--text-muted)">Impulsado por el componente real contextforge v{{ component_version }}</div>
+      </div>
+      <button id="docs-ask-close" type="button" class="cf-p-iconbtn" aria-label="Cerrar asistente">{{ icon('x', 16) }}</button>
+    </div>
+    <div id="docs-ask-output" class="cf-p-drawer-body" aria-live="polite">
+      <p style="margin:0;color:var(--text-secondary);font-size:.88rem">Haz una pregunta sobre ContextForge (ej. <em>¿Qué herramientas expone el servidor MCP?</em> o <em>¿Cómo funciona sovereign_only?</em>) y obtén una respuesta con citas a estas páginas.</p>
+    </div>
+    <form id="docs-ask-form" class="cf-p-drawer-form">
+      <label for="docs-ask-input" class="skip-link">Pregunta a la documentación</label>
+      <input id="docs-ask-input" type="text" placeholder="Escribe tu pregunta sobre ContextForge..." maxlength="300" required autocomplete="off">
+      <button type="submit" class="cf-p-btn cf-p-btn-primary">Preguntar</button>
+    </form>
+  </aside>
+
+  <script src="/static/js/skeleton_loader.js" defer></script>
+  <script src="/static/js/trust_seal.js" defer></script>
   <script src="/static/js/docs_search.js" defer></script>
 </body>
 </html>
