@@ -35,6 +35,8 @@ def test_phase2_settings_advisor_and_projects_webhooks_separation() -> None:
         assert "Webhooks HTTPS y Portabilidad del Proyecto" in pr.text
         assert "Registrar webhook HTTPS" in pr.text
         assert "Exportar proyecto JSON" in pr.text
+        assert '<option value="default">' in pr.text
+        assert "<option value=\"\"> ()</option>" not in pr.text
 
 
 def test_phase2_connect_hub_five_steps_and_guided_diagnostics() -> None:

@@ -237,8 +237,9 @@
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <label for="wh-proj-sel" class="text-[var(--text-muted)] font-medium">Proyecto:</label>
         <select id="wh-proj-sel" x-model="webhookProjectSlug" @change="loadProjectWebhooks()" class="px-3 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono text-xs">
-          {% for p in projects %}
-          <option value="{{ p.slug }}">{{ p.name }} ({{ p.slug }})</option>
+          {% for item in projects %}
+          {% set proj = item.entity %}
+          <option value="{{ proj.slug }}">{{ proj.name }} ({{ proj.slug }})</option>
           {% endfor %}
         </select>
         <a :href="`/api/v1/projects/${encodeURIComponent(webhookProjectSlug)}/export`" :download="`${webhookProjectSlug}-bundle.json`" class="px-3.5 py-1.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold transition inline-flex items-center gap-1.5">
