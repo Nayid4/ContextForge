@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from application.common import ICommand
 from domain.documents import DocumentAggregate
@@ -19,3 +20,4 @@ class CreateDocumentCommand(ICommand[DocumentAggregate]):
     tags: tuple[str, ...] = ()
     status: str = "published"
     summary: str = ""
+    metadata: dict[str, Any] | None = None

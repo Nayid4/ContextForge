@@ -151,7 +151,7 @@ La plataforma aplica **Clean Architecture / Hexagonal (4 capas)**, **CQRS** (Com
 - **RF-PRJ-004:** Exportar e importar paquetes portables JSON de proyecto (`GET /api/v1/projects/{slug}/export`, `POST /api/v1/projects/import`) con validación estricta de rutas/límites y forzando `visibility="private"` en agentes importados.
 
 ### Módulo Documentos, Versionamiento y Autoría (`DOC`)
-- **RF-DOC-001:** Crear, editar, leer, listar (filtros + paginación SQL) y eliminar documentos Markdown (`POST/GET/PUT/DELETE /api/v1/documents`, `GET /api/v1/projects/{slug}/documents`).
+- **RF-DOC-001:** Crear, editar, leer, listar (filtros + paginación SQL) y eliminar documentos Markdown (`POST/GET/PUT/DELETE /api/v1/documents`, `GET /api/v1/projects/{slug}/documents`), más metadatos de procedencia opcionales (`metadata`, columna nullable `books.metadata_json`, máximo 8 KB, claves permitidas `source_hash`, `source_commit`, `source_paths`, `skill_version`, `generated_by`; excluidos de `content_hash`, `etag`, RAG, historial de versiones y exportación `.md`, e incluidos en exportación JSON del proyecto) actualizables sin versionar mediante `PATCH /api/v1/documents/metadata`.
 - **RF-DOC-002:** Mantener historial inmutable (`document_versions`) con `diff` unificado, `rollback`, concurrencia optimista `ETag` y separación `published_version` vs `current_version` (`POST /api/v1/documents/draft-revision`).
 - **RF-DOC-003:** Gestionar máquina de estados editorial (`draft`, `in_review`, `published`, `deprecated`) con persistencia Markdown 100% en base de datos y exportación bajo demanda (`.md` / `.zip`).
 - **RF-DOC-004:** Soportar edición sincronizada en 3 modos (`Markdown`, `Visual WYSIWYG` y `Bloques`) preservando frontmatter YAML y diagramas Mermaid sin pérdida.
@@ -478,6 +478,7 @@ erDiagram
         string steward_user_id
         int review_interval_days
         datetime last_reviewed_at
+        text metadata_json "JSON nullable (<= 8 KB, fuera de hash/RAG/versiones)"
         datetime created_at
         datetime updated_at
     }
@@ -876,7 +877,7 @@ sequenceDiagram
 | **Agentes IA (Stateless)** | `GET /api/v1/agents/templates`, `GET/POST /api/v1/projects/{slug}/agents`, `GET/PUT/DELETE /api/v1/projects/{slug}/agents/{agent_slug}`, `GET .../versions`, `POST .../rollback`, `POST .../chat`, `GET .../preview-doc-count`, `GET/POST/DELETE .../evals`, `POST .../evals/run`. |
 | **Operaciones, Salud, Feedback y Gaps** | `GET /api/v1/projects/{slug}/knowledge-health`, `PATCH /api/v1/projects/{slug}/documents/governance`, `GET/POST /api/v1/projects/{slug}/feedback`, `GET /api/v1/projects/{slug}/knowledge-gaps`, `POST .../knowledge-gaps/report`, `POST .../knowledge-gaps/bulk`, `POST .../knowledge-gaps/{id}/draft`, `PATCH .../knowledge-gaps/{id}/assign`, `PATCH .../knowledge-gaps/{id}/ignore`, `PATCH .../knowledge-gaps/{id}/resolve`, `GET/POST/DELETE /api/v1/projects/{slug}/webhooks`, `GET /api/v1/projects/{slug}/export`, `GET /api/v1/projects/{slug}/export-markdown`, `POST /api/v1/projects/import`. |
 | **Proyectos y Membresía** | `GET/POST /api/v1/projects`, `POST /api/v1/projects/{slug}/activate`, `POST /api/v1/projects/{slug}/sync` *(retirado: `410 Gone`)*, `GET/POST/DELETE /api/v1/projects/{slug}/members`, `GET /api/v1/projects/{slug}/documents`, `GET/POST /api/v1/projects/{slug}/taxonomy`. |
-| **Documentos** | `GET/POST/PUT/DELETE /api/v1/documents`, `GET /api/v1/documents/detail`, `GET /api/v1/documents/export`, `GET /api/v1/documents/export/{project}/{doc_path}`, `PATCH /api/v1/documents/state`, `POST /api/v1/documents/draft-revision`, `POST /api/v1/documents/sync-resolve` *(retirado: `410 Gone`)*, `GET /api/v1/documents/versions`, `GET /api/v1/documents/diff`, `POST /api/v1/documents/rollback`, `POST /api/v1/documents/attachments`. |
+| **Documentos** | `GET/POST/PUT/DELETE /api/v1/documents`, `GET /api/v1/documents/detail`, `GET /api/v1/documents/export`, `GET /api/v1/documents/export/{project}/{doc_path}`, `PATCH /api/v1/documents/metadata`, `PATCH /api/v1/documents/state`, `POST /api/v1/documents/draft-revision`, `POST /api/v1/documents/sync-resolve` *(retirado: `410 Gone`)*, `GET /api/v1/documents/versions`, `GET /api/v1/documents/diff`, `POST /api/v1/documents/rollback`, `POST /api/v1/documents/attachments`. |
 | **RAG y Búsqueda** | `GET /api/v1/rag/search`, `POST /api/v1/rag/ask`, `GET/POST /api/v1/rag/stream`, `POST /api/v1/rag/scoped`, `GET/DELETE /api/v1/rag/sessions/{id}`, `GET /api/v1/rag/jobs`, `POST /api/v1/rag/dlq/retry`. |
 | **Widget Seguro** | `POST /api/v1/widget/session` (intercambio `cf_pub_*` + `Origin` + agente `public` → JWT efímero). |
 | **Bundles y Export** | `GET/POST /api/v1/bundles`, `GET /api/v1/bundles/{id}/download`, `POST /api/v1/bundles/export-agent-rules`. |

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
+from typing import Any
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -16,6 +18,22 @@ from domain.documents import (
     IDocumentRepositoryPort,
 )
 from infrastructure.persistence.models import AttachmentORM, BookORM, DocumentVersionORM, ProjectORM
+
+
+def _parse_metadata_json(raw: str | None) -> dict[str, Any] | None:
+    if not raw or not raw.strip():
+        return None
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def _serialize_metadata_json(meta: dict[str, Any] | None) -> str | None:
+    if meta is None:
+        return None
+    return json.dumps(meta, ensure_ascii=False, sort_keys=True)
 
 
 def _map_doc(r: BookORM) -> DocumentAggregate:
@@ -42,6 +60,7 @@ def _map_doc(r: BookORM) -> DocumentAggregate:
         steward_user_id=getattr(r, "steward_user_id", "") or "",
         review_interval_days=int(getattr(r, "review_interval_days", 90) or 90),
         last_reviewed_at=getattr(r, "last_reviewed_at", None),
+        metadata=_parse_metadata_json(getattr(r, "metadata_json", None)),
         created_at=r.created_at,
         updated_at=r.updated_at,
     )
@@ -155,6 +174,7 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
                     steward_user_id=document.steward_user_id,
                     review_interval_days=document.review_interval_days,
                     last_reviewed_at=document.last_reviewed_at,
+                    metadata_json=_serialize_metadata_json(document.metadata),
                 )
                 s.add(row)
             else:
@@ -173,6 +193,7 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
                 row.steward_user_id = document.steward_user_id
                 row.review_interval_days = document.review_interval_days
                 row.last_reviewed_at = document.last_reviewed_at
+                row.metadata_json = _serialize_metadata_json(document.metadata)
                 row.updated_at = datetime.now(timezone.utc)
 
             if new_version is not None:

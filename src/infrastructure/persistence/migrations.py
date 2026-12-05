@@ -69,6 +69,7 @@ SQLITE_INCREMENTAL_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("steward_user_id", "VARCHAR(64) NOT NULL DEFAULT ''"),
         ("review_interval_days", "INTEGER NOT NULL DEFAULT 90"),
         ("last_reviewed_at", "DATETIME NULL"),
+        ("metadata_json", "TEXT NULL"),
     ),
     "chat_sessions": (
         ("agent_id", "VARCHAR(64) NULL"),

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import json
 import re
+from typing import Any
 import uuid
 
 from domain.common import AggregateRoot, DomainError, ErrorOr
@@ -13,6 +15,11 @@ from domain.documents.document_version_entity import DocumentVersionEntity
 from domain.documents.editorial_state_machine import EditorialStateMachine
 from domain.documents.editorial_status import EditorialStatus
 from domain.documents.standard_governance_pipeline import StandardGovernancePipeline
+
+ALLOWED_DOCUMENT_METADATA_KEYS: frozenset[str] = frozenset(
+    {"source_hash", "source_commit", "source_paths", "skill_version", "generated_by"}
+)
+MAX_DOCUMENT_METADATA_BYTES: int = 8192
 
 
 class DocumentAggregate(AggregateRoot):
@@ -39,6 +46,7 @@ class DocumentAggregate(AggregateRoot):
         steward_user_id: str = "",
         review_interval_days: int = 90,
         last_reviewed_at: datetime | None = None,
+        metadata: dict[str, Any] | None = None,
         created_at: datetime | None = None,
         updated_at: datetime | None = None,
     ) -> None:
@@ -62,9 +70,62 @@ class DocumentAggregate(AggregateRoot):
         self.sync_status = sync_status or "synced"
         self.steward_user_id = steward_user_id or ""
         self.review_interval_days = max(7, min(730, int(review_interval_days or 90)))
+        self.metadata: dict[str, Any] | None = dict(metadata) if metadata is not None else None
         self.created_at = created_at or datetime.now(timezone.utc)
         self.updated_at = updated_at or datetime.now(timezone.utc)
         self.last_reviewed_at = last_reviewed_at or (self.updated_at if status == EditorialStatus.PUBLISHED else None)
+
+    @staticmethod
+    def validate_metadata(raw: dict[str, Any] | None) -> ErrorOr[bool]:
+        """Validates structured provenance metadata (allowlisted keys, JSON-serializable, <= 8 KB)."""
+        if raw is None:
+            return ErrorOr.ok(True)
+        if not isinstance(raw, dict):
+            return ErrorOr.fail(DomainError.validation("invalid_metadata_type", "El campo metadata debe ser un objeto JSON o null."))
+        unknown = sorted(set(raw.keys()) - ALLOWED_DOCUMENT_METADATA_KEYS)
+        if unknown:
+            allowed_str = ", ".join(sorted(ALLOWED_DOCUMENT_METADATA_KEYS))
+            return ErrorOr.fail(
+                DomainError.validation(
+                    "invalid_metadata_keys",
+                    f"Claves no permitidas en metadata: {', '.join(unknown)}. Permitidas: {allowed_str}.",
+                )
+            )
+        try:
+            serialized = json.dumps(raw, ensure_ascii=False, sort_keys=True)
+        except (TypeError, ValueError) as exc:
+            return ErrorOr.fail(DomainError.validation("invalid_metadata_json", f"metadata no es serializable a JSON: {exc}"))
+        if len(serialized.encode("utf-8")) > MAX_DOCUMENT_METADATA_BYTES:
+            return ErrorOr.fail(
+                DomainError.validation(
+                    "metadata_too_large",
+                    f"El campo metadata excede el límite máximo de {MAX_DOCUMENT_METADATA_BYTES} bytes.",
+                )
+            )
+        return ErrorOr.ok(True)
+
+    def update_metadata(self, metadata: dict[str, Any] | None) -> ErrorOr[bool]:
+        """Updates non-versioned document metadata without bumping current_version, content_hash or etag."""
+        if self.status == EditorialStatus.DEPRECATED:
+            return ErrorOr.fail(
+                DomainError.locked(
+                    "deprecated_document_readonly",
+                    "Un documento en estado 'deprecated' es de solo lectura (BR-05).",
+                )
+            )
+        if self.is_locked:
+            return ErrorOr.fail(
+                DomainError.locked(
+                    "document_locked",
+                    "El documento está bloqueado para edición. Desbloquéalo explícitamente primero.",
+                )
+            )
+        val = self.validate_metadata(metadata)
+        if val.is_error:
+            return ErrorOr.fail(*val.errors)
+        self.metadata = dict(metadata) if metadata is not None else None
+        self.updated_at = datetime.now(timezone.utc)
+        return ErrorOr.ok(True)
 
     @property
     def freshness_status(self) -> str:
@@ -140,12 +201,16 @@ class DocumentAggregate(AggregateRoot):
         tags: tuple[str, ...] | list[str] = (),
         status: EditorialStatus = EditorialStatus.PUBLISHED,
         summary: str = "",
+        metadata: dict[str, Any] | None = None,
         governance: StandardGovernancePipeline | None = None,
     ) -> ErrorOr[tuple[DocumentAggregate, DocumentVersionEntity]]:
         pipeline = governance or StandardGovernancePipeline()
         val = pipeline.validate(path, title, content_markdown)
         if val.is_error:
             return ErrorOr.fail(*val.errors)
+        meta_val = cls.validate_metadata(metadata)
+        if meta_val.is_error:
+            return ErrorOr.fail(*meta_val.errors)
         clean_path = path.strip().replace("\\", "/")
         doc_id = str(uuid.uuid4())
         slug = re.sub(r"[^a-z0-9_-]+", "_", title.strip().lower()).strip("_") or "doc"
@@ -165,6 +230,7 @@ class DocumentAggregate(AggregateRoot):
             is_locked=False,
             current_version=1,
             content_hash=c_hash,
+            metadata=dict(metadata) if metadata is not None else None,
         )
         v1 = DocumentVersionEntity(
             version_id=str(uuid.uuid4()),
@@ -196,6 +262,7 @@ class DocumentAggregate(AggregateRoot):
         module_name: str | None = None,
         tags: tuple[str, ...] | list[str] | None = None,
         summary: str | None = None,
+        metadata: dict[str, Any] | None = None,
         author: str = "system",
         expected_version: int | None = None,
         is_locked: bool | None = None,
@@ -232,6 +299,10 @@ class DocumentAggregate(AggregateRoot):
         val = pipeline.validate(self.path, title, content_markdown)
         if val.is_error:
             return ErrorOr.fail(*val.errors)
+        if metadata is not None:
+            m_res = self.validate_metadata(metadata)
+            if m_res.is_error:
+                return ErrorOr.fail(*m_res.errors)
 
         if create_draft_revision and self.status == EditorialStatus.PUBLISHED:
             # BR-04: Preserve live published_version pointer while creating a new draft revision
@@ -246,6 +317,8 @@ class DocumentAggregate(AggregateRoot):
             self.tags = tuple(t.strip() for t in tags if t.strip())
         if summary is not None:
             self.summary = summary.strip()
+        if metadata is not None:
+            self.metadata = dict(metadata)
         if is_locked is not None:
             self.is_locked = is_locked
         elif explicit_unlock:

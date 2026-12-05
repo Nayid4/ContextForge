@@ -25,6 +25,7 @@ from infrastructure.integrations import RichMarkdownRenderer
 from infrastructure.security import FileValidator
 from presentation.api.dependencies import build_cqrs_context, require_permission
 from presentation.api.v1.schemas import DocumentWritePayload, RollbackPayload, TransitionPayload
+from presentation.api.v1.schemas.document_metadata_payload import DocumentMetadataPayload
 from presentation.api.v1.schemas.draft_revision_payload import DraftRevisionPayload
 from presentation.api.v1.schemas.sync_resolve_payload import SyncResolvePayload
 
@@ -95,6 +96,7 @@ async def list_documents(
                 "last_synced_hash": d.last_synced_hash,
                 "sync_status": d.sync_status,
                 "etag": d.etag,
+                "metadata": d.metadata,
                 "word_count": d.word_count,
                 "updated_at": d.updated_at.isoformat(),
             }
@@ -144,6 +146,7 @@ async def get_document_detail(
         "last_synced_hash": doc.last_synced_hash,
         "sync_status": doc.sync_status,
         "etag": doc.etag,
+        "metadata": doc.metadata,
         "content_markdown": doc.content_markdown,
         "html_content": RichMarkdownRenderer.render(doc.content_markdown),
         "word_count": doc.word_count,
@@ -184,11 +187,12 @@ async def create_document(
             tags=tuple(payload.tags),
             status=payload.status,
             summary=payload.summary,
+            metadata=payload.metadata,
         ),
         context=build_cqrs_context(request, principal, payload.project_slug),
     )
     response.headers["ETag"] = doc.etag
-    return {"saved": True, "id": doc.id, "path": doc.path, "version": doc.current_version, "status": doc.status.value, "etag": doc.etag}
+    return {"saved": True, "id": doc.id, "path": doc.path, "version": doc.current_version, "status": doc.status.value, "etag": doc.etag, "metadata": doc.metadata}
 
 
 @router.put("")
@@ -213,6 +217,7 @@ async def update_document(
             project_slug=payload.project_slug,
             author=principal.display_name,
             tags=tuple(payload.tags),
+            metadata=payload.metadata,
             expected_version=exp_ver,
             is_locked=payload.is_locked,
             explicit_unlock=payload.explicit_unlock,
@@ -221,7 +226,31 @@ async def update_document(
         context=build_cqrs_context(request, principal, payload.project_slug),
     )
     response.headers["ETag"] = doc.etag
-    return {"saved": True, "path": doc.path, "version": doc.current_version, "etag": doc.etag, "status": doc.status.value}
+    return {"saved": True, "path": doc.path, "version": doc.current_version, "etag": doc.etag, "status": doc.status.value, "metadata": doc.metadata}
+
+
+@router.patch("/metadata")
+async def patch_document_metadata(
+    payload: DocumentMetadataPayload,
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
+    c: DependencyContainer = Depends(get_container),
+) -> dict[str, Any]:
+    """Updates non-versioned provenance metadata without creating a new version or reindexing RAG (INT-022)."""
+    doc = await c.doc_repo.get_by_path(payload.path, project_slug=payload.project_slug)
+    if doc is None:
+        raise DomainException(DomainError.not_found("document_not_found", f"Documento '{payload.path}' no encontrado."))
+    res = doc.update_metadata(payload.metadata)
+    if res.is_error:
+        raise DomainException(res.first_error)
+    saved = await c.doc_repo.save(doc, None, write_to_disk=False)  # type: ignore[call-arg]
+    return {
+        "updated": True,
+        "path": saved.path,
+        "version": saved.current_version,
+        "etag": saved.etag,
+        "content_hash": saved.content_hash,
+        "metadata": saved.metadata,
+    }
 
 
 @router.patch("/state")
@@ -391,6 +420,7 @@ async def create_draft_revision_from_published(
         title=payload.title,
         content_markdown=payload.content_markdown,
         tags=payload.tags,
+        metadata=payload.metadata,
         author=principal.display_name,
         expected_version=exp_ver,
         create_draft_revision=True,
@@ -407,6 +437,7 @@ async def create_draft_revision_from_published(
         "current_version": saved.current_version,
         "published_version": saved.published_version,
         "etag": saved.etag,
+        "metadata": saved.metadata,
     }
 
 

@@ -65,6 +65,7 @@ def verify_context_drift() -> list[str]:
             "assigned_to",
             "ignored_reason",
             "resolved_by_doc_path",
+            "metadata_json",
         ]
         for col in required_er_columns:
             if not re.search(rf"\b{re.escape(col)}\b", er_block):

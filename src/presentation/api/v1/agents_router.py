@@ -198,6 +198,7 @@ async def list_project_documents_stateless(
                 "status": d.status.value,
                 "current_version": d.current_version,
                 "etag": d.etag,
+                "metadata": d.metadata,
             }
             for d in paged.items
         ],

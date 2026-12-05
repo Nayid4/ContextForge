@@ -38,6 +38,7 @@ class CreateDocumentCommandHandler:
             tags=request.tags,
             status=st.value,
             summary=request.summary,
+            metadata=request.metadata,
         )
         if created.is_error:
             return ErrorOr.fail(*created.errors)
