@@ -1,7 +1,7 @@
-<!-- MAIN CANVAS: MODE 2 (VISUAL WYSIWYG -> CANONICAL MARKDOWN) -->
-<div x-show="mode === 'visual'" class="space-y-4" style="display: none;">
-  <!-- Rich Formatting Toolbar (Spanish Text Styles, Visual Color Swatches + Custom Color Picker, Preserves Selection) -->
-  <div class="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-2xl bg-white dark:bg-[#12151e] border border-slate-200 dark:border-[#232738] shadow-xs text-slate-700 dark:text-zinc-200">
+<!-- MAIN CANVAS: MODE 2 (VISUAL WYSIWYG -> CANONICAL MARKDOWN — Editorial Precision) -->
+<div x-show="mode === 'visual'" class="space-y-3" style="display: none;">
+  <!-- Clean Formatting Toolbar (Notion-inspired, Hairline 1px, Teleported Dropdowns) -->
+  <div class="flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)]">
 
     <!-- 1. Tipo de texto (Custom Dropdown in Spanish — NEVER steals selection) -->
     <div class="relative" @keydown.escape.window="wysiwygHeadingOpen = false">
@@ -10,7 +10,7 @@
         x-ref="wysiwygHeadingTrigger"
         @mousedown.prevent
         @click="const next = !wysiwygHeadingOpen; wysiwygColorOpen = false; if (next) wysiwygHeadingPos = cfFloatFor($event.currentTarget, 210, 240); wysiwygHeadingOpen = next"
-        class="inline-flex items-center justify-between gap-2 min-w-[155px] px-2.5 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+        class="inline-flex items-center justify-between gap-2 min-w-[140px] h-7 px-2 rounded-md bg-[var(--surface-base)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
         title="Estilo de texto o encabezado"
       >
         <span class="truncate" x-text="wysiwygActiveBlockLabel"></span>
@@ -24,15 +24,15 @@
           @click.outside="if (!$refs.wysiwygHeadingTrigger || !$refs.wysiwygHeadingTrigger.contains($event.target)) wysiwygHeadingOpen = false"
           :style="wysiwygHeadingPos"
           style="display: none;"
-          class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-1.5 space-y-0.5"
+          class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1 space-y-0.5"
         >
           <template x-for="opt in wysiwygTextStyles" :key="opt.tag">
             <button
               type="button"
               @mousedown.prevent
               @click="wysiwygHeading(opt.tag, opt.label)"
-              :class="wysiwygActiveBlockTag === opt.tag ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
-              class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition"
+              :class="wysiwygActiveBlockTag === opt.tag ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
+              class="w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2 cursor-pointer transition"
             >
               <span :class="opt.previewClass" x-text="opt.label"></span>
               <span class="font-mono text-[10px] text-[var(--text-muted)]" x-text="opt.badge"></span>
@@ -49,15 +49,15 @@
         x-ref="wysiwygColorTrigger"
         @mousedown.prevent
         @click="const next = !wysiwygColorOpen; wysiwygHeadingOpen = false; if (next) wysiwygColorPos = cfFloatFor($event.currentTarget, 240, 300); wysiwygColorOpen = next"
-        class="inline-flex items-center justify-between gap-2 min-w-[150px] px-2.5 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+        class="inline-flex items-center justify-between gap-2 min-w-[136px] h-7 px-2 rounded-md bg-[var(--surface-base)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
         title="Color del texto"
       >
-        <span class="inline-flex items-center gap-2 truncate">
+        <span class="inline-flex items-center gap-1.5 truncate">
           <span
-            class="w-3.5 h-3.5 rounded-full border border-[var(--border-strong)] shrink-0"
-            :style="{ backgroundColor: wysiwygActiveColor || 'transparent', backgroundImage: wysiwygActiveColor ? 'none' : 'linear-gradient(135deg, #0f172a 50%, #f8fafc 50%)' }"
+            class="w-3 h-3 rounded-full border border-[var(--border-strong)] shrink-0"
+            :style="{ backgroundColor: wysiwygActiveColor || 'transparent', backgroundImage: wysiwygActiveColor ? 'none' : 'linear-gradient(135deg, #18181b 50%, #fafafa 50%)' }"
           ></span>
-          <span class="truncate" x-text="`Color: ${wysiwygActiveColorLabel}`"></span>
+          <span class="truncate" x-text="wysiwygActiveColorLabel"></span>
         </span>
         <span class="text-[var(--text-muted)]">{{ icon('chevron-down', 11) }}</span>
       </button>
@@ -69,7 +69,7 @@
           @click.outside="if (!$refs.wysiwygColorTrigger || !$refs.wysiwygColorTrigger.contains($event.target)) wysiwygColorOpen = false"
           :style="wysiwygColorPos"
           style="display: none;"
-          class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2.5 space-y-2.5"
+          class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-2 space-y-2"
         >
           <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] px-1">Colores rápidos</div>
           <div class="grid grid-cols-1 gap-0.5 max-h-52 overflow-y-auto custom-scrollbar">
@@ -78,13 +78,13 @@
                 type="button"
                 @mousedown.prevent
                 @click="wysiwygApplyColor(swatch.hex, swatch.label)"
-                :class="wysiwygActiveColor === swatch.hex ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
-                class="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition"
+                :class="wysiwygActiveColor === swatch.hex ? 'bg-[var(--surface-soft)] font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'"
+                class="w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer transition"
               >
                 <span class="inline-flex items-center gap-2">
                   <span
-                    class="w-4 h-4 rounded-full border border-[var(--border-strong)] shrink-0 shadow-2xs"
-                    :style="{ backgroundColor: swatch.hex || 'transparent', backgroundImage: swatch.hex ? 'none' : 'linear-gradient(135deg, #0f172a 50%, #f8fafc 50%)' }"
+                    class="w-3.5 h-3.5 rounded-full border border-[var(--border-strong)] shrink-0"
+                    :style="{ backgroundColor: swatch.hex || 'transparent', backgroundImage: swatch.hex ? 'none' : 'linear-gradient(135deg, #18181b 50%, #fafafa 50%)' }"
                   ></span>
                   <span x-text="swatch.label"></span>
                 </span>
@@ -93,7 +93,6 @@
             </template>
           </div>
 
-          <!-- Paleta de Color Personalizado -->
           <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
             <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] px-1">Paleta personalizada</div>
             <div class="flex items-center gap-2 px-1">
@@ -102,14 +101,14 @@
                 x-model="wysiwygCustomColor"
                 @input="wysiwygApplyColor(wysiwygCustomColor, wysiwygCustomColor, false)"
                 aria-label="Elegir color personalizado"
-                class="w-8 h-8 rounded-lg border border-[var(--border-strong)] bg-transparent cursor-pointer p-0.5"
+                class="w-7 h-7 rounded border border-[var(--border-strong)] bg-transparent cursor-pointer p-0.5"
               >
               <span class="font-mono text-[11px] text-[var(--text-secondary)] flex-1" x-text="wysiwygCustomColor"></span>
               <button
                 type="button"
                 @mousedown.prevent
                 @click="wysiwygApplyColor(wysiwygCustomColor, wysiwygCustomColor, true)"
-                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold cursor-pointer"
+                class="cf-btn-primary h-7 px-2.5 text-[11px]"
               >
                 Aplicar
               </button>
@@ -119,64 +118,59 @@
       </template>
     </div>
 
-    <span class="h-5 w-px bg-slate-200 dark:bg-[#232738] mx-1"></span>
+    <span class="h-4 w-px bg-[var(--border)] mx-0.5"></span>
 
-    <!-- Inline Format: Bold, Italic, Underline, Strikethrough -->
-    <button type="button" @mousedown.prevent @click="wysiwygCmd('bold')" :class="wysiwygFormatState.bold ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn font-bold" title="Negrita (Ctrl+B)">B</button>
-    <button type="button" @mousedown.prevent @click="wysiwygCmd('italic')" :class="wysiwygFormatState.italic ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn italic font-serif" title="Cursiva (Ctrl+I)">I</button>
-    <button type="button" @mousedown.prevent @click="wysiwygCmd('underline')" :class="wysiwygFormatState.underline ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn underline" title="Subrayado (Ctrl+U)">U</button>
-    <button type="button" @mousedown.prevent @click="wysiwygCmd('strikeThrough')" :class="wysiwygFormatState.strike ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn line-through" title="Tachado">S</button>
+    <!-- Inline Format -->
+    <button type="button" @mousedown.prevent @click="wysiwygCmd('bold')" :class="wysiwygFormatState.bold ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn font-bold" title="Negrita (Ctrl+B)">B</button>
+    <button type="button" @mousedown.prevent @click="wysiwygCmd('italic')" :class="wysiwygFormatState.italic ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn italic font-serif" title="Cursiva (Ctrl+I)">I</button>
+    <button type="button" @mousedown.prevent @click="wysiwygCmd('underline')" :class="wysiwygFormatState.underline ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn underline" title="Subrayado (Ctrl+U)">U</button>
+    <button type="button" @mousedown.prevent @click="wysiwygCmd('strikeThrough')" :class="wysiwygFormatState.strike ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn line-through" title="Tachado">S</button>
 
-    <span class="h-5 w-px bg-slate-200 dark:bg-[#232738] mx-1"></span>
+    <span class="h-4 w-px bg-[var(--border)] mx-0.5"></span>
 
     <!-- Alignment -->
     <button type="button" @mousedown.prevent @click="wysiwygCmd('justifyLeft')" class="cf-wysiwyg-btn" title="Alinear a la izquierda"><i class="fa-solid fa-align-left"></i></button>
     <button type="button" @mousedown.prevent @click="wysiwygCmd('justifyCenter')" class="cf-wysiwyg-btn" title="Centrar"><i class="fa-solid fa-align-center"></i></button>
     <button type="button" @mousedown.prevent @click="wysiwygCmd('justifyRight')" class="cf-wysiwyg-btn" title="Alinear a la derecha"><i class="fa-solid fa-align-right"></i></button>
 
-    <span class="h-5 w-px bg-slate-200 dark:bg-[#232738] mx-1"></span>
+    <span class="h-4 w-px bg-[var(--border)] mx-0.5"></span>
 
     <!-- Lists -->
-    <button type="button" @mousedown.prevent @click="wysiwygList('insertUnorderedList')" :class="wysiwygFormatState.ul ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn" title="Lista con viñetas"><i class="fa-solid fa-list-ul"></i></button>
-    <button type="button" @mousedown.prevent @click="wysiwygList('insertOrderedList')" :class="wysiwygFormatState.ol ? 'bg-indigo-600 text-white' : ''" class="cf-wysiwyg-btn" title="Lista numerada"><i class="fa-solid fa-list-ol"></i></button>
+    <button type="button" @mousedown.prevent @click="wysiwygList('insertUnorderedList')" :class="wysiwygFormatState.ul ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn" title="Lista con viñetas"><i class="fa-solid fa-list-ul"></i></button>
+    <button type="button" @mousedown.prevent @click="wysiwygList('insertOrderedList')" :class="wysiwygFormatState.ol ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : ''" class="cf-wysiwyg-btn" title="Lista numerada"><i class="fa-solid fa-list-ol"></i></button>
 
-    <span class="h-5 w-px bg-slate-200 dark:bg-[#232738] mx-1"></span>
+    <span class="h-4 w-px bg-[var(--border)] mx-0.5"></span>
 
     <!-- Quote, Code, Mermaid Diagram, Table, Attach -->
     <button type="button" @mousedown.prevent @click="wysiwygBlockquote()" class="cf-wysiwyg-btn" title="Cita / Callout"><i class="fa-solid fa-quote-right"></i></button>
     <button type="button" @mousedown.prevent @click="wysiwygInsertCode()" class="cf-wysiwyg-btn" title="Insertar bloque de código"><i class="fa-solid fa-code"></i></button>
-    <button type="button" @mousedown.prevent @click="wysiwygInsertMermaid()" class="cf-wysiwyg-btn text-emerald-600 dark:text-emerald-400" title="Insertar diagrama Mermaid"><i class="fa-solid fa-diagram-project"></i></button>
+    <button type="button" @mousedown.prevent @click="wysiwygInsertMermaid()" class="cf-wysiwyg-btn text-[var(--brand-accent-text)]" title="Insertar diagrama Mermaid"><i class="fa-solid fa-diagram-project"></i></button>
     <button type="button" @mousedown.prevent @click="wysiwygInsertTable()" class="cf-wysiwyg-btn" title="Insertar tabla GFM"><i class="fa-solid fa-table"></i></button>
-    <label class="cf-wysiwyg-btn text-violet-600 dark:text-violet-400" title="Adjuntar archivo">
-      <i class="fa-solid fa-paperclip"></i>
+    <label class="cf-wysiwyg-btn cursor-pointer" title="Adjuntar archivo">
+      {{ icon('paperclip', 13) }}
       <input type="file" class="hidden" @change="uploadAttachmentFile($event)">
     </label>
 
-    <span class="h-5 w-px bg-slate-200 dark:bg-[#232738] mx-1"></span>
+    <span class="h-4 w-px bg-[var(--border)] mx-0.5"></span>
 
-    <!-- Clear Formatting -->
-    <button type="button" @mousedown.prevent @click="wysiwygClearFormat()" class="cf-wysiwyg-btn font-mono text-[11px] px-2 text-slate-500 dark:text-zinc-400" title="Quitar formato">Limpiar</button>
+    <button type="button" @mousedown.prevent @click="wysiwygClearFormat()" class="cf-wysiwyg-btn font-mono text-[11px] px-2 text-[var(--text-muted)]" title="Quitar formato">Limpiar</button>
 
-    <div class="ml-auto hidden sm:flex items-center gap-2 text-[11px] font-mono text-slate-400 dark:text-zinc-500 pr-1">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span>Sincronizado a Markdown</span>
-      <span>·</span>
-      <span x-text="`${wordCount()} pal.`"></span>
+    <div class="ml-auto hidden sm:flex items-center gap-1.5 text-[11px] cf-mono-meta text-[var(--text-muted)] pr-1">
+      <span class="cf-status-dot cf-status-dot--published"></span>
+      <span>Markdown sync</span>
     </div>
   </div>
 
-  <!-- Centered Document Paper Sheet -->
-  <div class="rounded-2xl bg-slate-100/70 dark:bg-[#090b10] border border-slate-200/80 dark:border-[#1c2030] p-4 sm:p-8 flex justify-center">
-    <div
-      id="cf-wysiwyg-surface"
-      contenteditable="true"
-      data-placeholder="Documento vacío."
-      @input="onWysiwygInput()"
-      @keyup="wysiwygSaveSelection()"
-      @mouseup="wysiwygSaveSelection()"
-      @focus="wysiwygSaveSelection()"
-      @blur="syncWysiwygToMarkdown()"
-      class="cf-wysiwyg-surface w-full max-w-3xl bg-white dark:bg-[#11141d] text-slate-800 dark:text-zinc-100 border border-slate-200 dark:border-[#232738] rounded-2xl shadow-sm px-8 sm:px-12 py-10 leading-relaxed"
-    ></div>
-  </div>
+  <!-- Serene Centered Notion Document Sheet -->
+  <div
+    id="cf-wysiwyg-surface"
+    contenteditable="true"
+    data-placeholder="Documento vacío."
+    @input="onWysiwygInput()"
+    @keyup="wysiwygSaveSelection()"
+    @mouseup="wysiwygSaveSelection()"
+    @focus="wysiwygSaveSelection()"
+    @blur="syncWysiwygToMarkdown()"
+    class="cf-wysiwyg-surface w-full bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border)] rounded-lg px-6 sm:px-10 py-8 leading-relaxed"
+  ></div>
 </div>

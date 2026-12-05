@@ -7,12 +7,12 @@
 {% block page_crumb %}Biblioteca{% endblock %}
 
 {% block content %}
-<div id="docs-browser-container" class="space-y-6">
+<div id="docs-browser-container" class="space-y-4">
 
   {% call page_header(
-    'fa-solid fa-book-bookmark',
+    '',
     'Biblioteca',
-    'Documentos Markdown de tu proyecto indexados para búsquedas, preguntas con citas y agentes.',
+    'Documentos Markdown indexados para búsquedas, preguntas con citas y agentes.',
     active_project
   ) %}
     <div id="reindex-badge" class="text-xs"></div>
@@ -23,218 +23,292 @@
       hx-swap="innerHTML"
       hx-indicator="#reindex-spinner"
       hx-disabled-elt="this"
-      class="inline-flex items-center space-x-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition shadow-xs cursor-pointer disabled:opacity-60"
+      class="cf-btn-secondary disabled:opacity-50"
       title="Actualizar índice de búsqueda para los documentos actuales"
     >
-      <i id="reindex-spinner" class="fa-solid fa-rotate text-indigo-500 dark:text-indigo-400"></i>
+      <span id="reindex-spinner" class="inline-flex text-[var(--text-muted)]">{{ icon('refresh', 13) }}</span>
       <span>Actualizar índice</span>
     </button>
   {% endcall %}
 
-  <!-- Filter & Live Search Bar -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xs">
-    <div class="flex items-center gap-2 flex-wrap">
-      <input type="hidden" id="module-filter-input" name="module" value="{{ selected_module or 'all' }}">
+  <!-- Clean Filter Toolbar (Jira / Plane style, teleported combobox) -->
+  <div class="space-y-2.5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 flex-wrap">
+        <input type="hidden" id="module-filter-input" name="module" value="{{ selected_module or 'all' }}">
 
-      <!-- Searchable Module Combobox -->
-      <div
-        class="relative"
-        x-data="cfComboboxApp()"
-        @keydown.escape.window="open = false"
-      >
-        <script type="application/json" data-cf-combo-config>
-          {
-            "mode": "navigate",
-            "minWidth": 240,
-            "selected": {{ (selected_module or 'all') | tojson }},
-            "urlTemplate": "/docs/browser?module={value}&per_page={per_page}&q={search}",
-            "options": [
-              {"value": "all", "label": {{ ('Todos los módulos (' ~ total_docs ~ ')') | tojson }}}{% if available_modules %},{% endif %}
-              {% for mod in available_modules %}
-              {"value": {{ mod | tojson }}, "label": {{ mod | tojson }}}{% if not loop.last %},{% endif %}
-              {% endfor %}
-            ]
-          }
-        </script>
-        <button
-          type="button"
-          x-ref="comboTrigger"
-          @click="toggle($event)"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition"
+        <!-- Searchable Module Combobox (teleported to body) -->
+        <div
+          class="relative"
+          x-data="cfComboboxApp()"
+          @keydown.escape.window="open = false"
         >
-          <span class="text-[var(--accent)]">{{ icon('layers', 13) }}</span>
-          <span class="capitalize" x-text="activeLabel"></span>
-          <span class="text-[var(--text-muted)] transition-transform" :class="{ 'rotate-180': open }">{{ icon('chevron-down', 12) }}</span>
-        </button>
+          <script type="application/json" data-cf-combo-config>
+            {
+              "mode": "navigate",
+              "minWidth": 230,
+              "selected": {{ (selected_module or 'all') | tojson }},
+              "urlTemplate": "/docs/browser?module={value}&per_page={per_page}&q={search}",
+              "options": [
+                {"value": "all", "label": {{ ('Todos los módulos (' ~ total_docs ~ ')') | tojson }}}{% if available_modules %},{% endif %}
+                {% for mod in available_modules %}
+                {"value": {{ mod | tojson }}, "label": {{ mod | tojson }}}{% if not loop.last %},{% endif %}
+                {% endfor %}
+              ]
+            }
+          </script>
+          <button
+            type="button"
+            x-ref="comboTrigger"
+            @click="toggle($event)"
+            class="cf-btn-secondary capitalize"
+          >
+            <span class="text-[var(--text-muted)]">{{ icon('layers', 13) }}</span>
+            <span x-text="activeLabel"></span>
+            <span class="text-[var(--text-muted)] transition-transform" :class="{ 'rotate-180': open }">{{ icon('chevron-down', 12) }}</span>
+          </button>
 
-        <template x-teleport="body">
-          <div x-show="open" x-transition @click.outside="closeIfOutside($event)" :style="panelPos" style="display: none;" class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5">
-            <div class="relative">
-              <input type="text" x-ref="comboSearch" x-model="search" placeholder="Filtrar módulo..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
-              <span class="absolute left-2.5 top-2 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 12) }}</span>
+          <template x-teleport="body">
+            <div x-show="open" x-transition @click.outside="closeIfOutside($event)" :style="panelPos" style="display: none;" class="fixed z-[9999] rounded-lg bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-xl p-1.5 space-y-1">
+              <div class="relative">
+                <input type="text" x-ref="comboSearch" x-model="search" placeholder="Filtrar módulo..." class="cf-input h-8 pl-7 pr-2.5 text-xs">
+                <span class="absolute left-2.5 top-2.5 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 12) }}</span>
+              </div>
+              <div class="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar">
+                <template x-for="opt in filteredOptions" :key="opt.value">
+                  <button type="button" @click="pick(opt.value)" :class="selected === opt.value ? 'bg-[var(--surface-soft)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between capitalize cursor-pointer">
+                    <span class="truncate" x-text="opt.label"></span>
+                    <span x-show="selected === opt.value" class="text-[var(--brand-accent-text)] shrink-0">{{ icon('check', 12) }}</span>
+                  </button>
+                </template>
+                <template x-if="filteredOptions.length === 0">
+                  <div class="px-2.5 py-2 text-[11px] text-[var(--text-muted)] text-center">Sin coincidencias</div>
+                </template>
+              </div>
             </div>
-            <div class="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar">
-              <template x-for="opt in filteredOptions" :key="opt.value">
-                <button type="button" @click="pick(opt.value)" :class="selected === opt.value ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between capitalize cursor-pointer">
-                  <span class="truncate" x-text="opt.label"></span>
-                  <span x-show="selected === opt.value" class="text-[var(--accent)] shrink-0">{{ icon('check', 12) }}</span>
-                </button>
-              </template>
-              <template x-if="filteredOptions.length === 0">
-                <div class="px-2.5 py-2 text-[11px] text-[var(--text-muted)] italic text-center">Sin coincidencias</div>
-              </template>
-            </div>
-          </div>
-        </template>
+          </template>
+        </div>
+
+        <!-- Quiet Module Quick Filters (monochromatic active state) -->
+        <div class="hidden lg:flex items-center gap-1 overflow-x-auto custom-scrollbar">
+          <a
+            href="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query }}"
+            hx-get="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query }}"
+            hx-target="#docs-browser-container"
+            hx-select="#docs-browser-container"
+            hx-push-url="true"
+            class="h-8 inline-flex items-center px-2.5 rounded-md text-xs font-medium transition cursor-pointer shrink-0 {% if not selected_module or selected_module == 'all' %}bg-[var(--primary-bg)] text-[var(--primary-fg)]{% else %}text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)]{% endif %}"
+          >
+            Todos <span class="ml-1 cf-mono-meta opacity-75">({{ total_docs }})</span>
+          </a>
+          {% for mod in available_modules[:5] %}
+          <a
+            href="/docs/browser?module={{ mod }}&per_page={{ per_page }}&q={{ search_query }}"
+            hx-get="/docs/browser?module={{ mod }}&per_page={{ per_page }}&q={{ search_query }}"
+            hx-target="#docs-browser-container"
+            hx-select="#docs-browser-container"
+            hx-push-url="true"
+            class="h-8 inline-flex items-center px-2.5 rounded-md text-xs font-medium capitalize transition cursor-pointer shrink-0 {% if selected_module == mod %}bg-[var(--primary-bg)] text-[var(--primary-fg)]{% else %}text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)]{% endif %}"
+          >
+            {{ mod }}
+          </a>
+          {% endfor %}
+        </div>
       </div>
 
-      <!-- Quick Pills (first 5 modules) -->
-      <div class="hidden lg:flex items-center space-x-1.5 overflow-x-auto custom-scrollbar">
-        <a
-          href="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query }}"
-          hx-get="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query }}"
+      <div class="flex items-center gap-2 w-full md:w-auto">
+        <div class="md:w-72 flex-1">
+          {{ debounced_search(
+            "search-input",
+            "q",
+            search_query,
+            "Buscar por título, módulo o etiqueta...",
+            "/docs/browser",
+            "#docs-browser-container",
+            "#module-filter-input, #per-page-input",
+            "/docs/browser?module=" ~ (selected_module or 'all') ~ "&per_page=" ~ per_page ~ "&q="
+          ) }}
+        </div>
+
+        <select
+          id="per-page-input"
+          name="per_page"
+          aria-label="Documentos por página"
+          hx-get="/docs/browser"
+          hx-trigger="change"
           hx-target="#docs-browser-container"
           hx-select="#docs-browser-container"
           hx-push-url="true"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 {% if not selected_module or selected_module == 'all' %}bg-indigo-600 text-white shadow-xs{% else %}bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800{% endif %}"
+          hx-include="#search-input, #module-filter-input"
+          class="cf-select w-auto cf-mono-meta text-xs cursor-pointer shrink-0"
         >
-          Todos ({{ total_docs }})
-        </a>
-        {% for mod in available_modules[:5] %}
-        <a
-          href="/docs/browser?module={{ mod }}&per_page={{ per_page }}&q={{ search_query }}"
-          hx-get="/docs/browser?module={{ mod }}&per_page={{ per_page }}&q={{ search_query }}"
-          hx-target="#docs-browser-container"
-          hx-select="#docs-browser-container"
-          hx-push-url="true"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition cursor-pointer shrink-0 {% if selected_module == mod %}bg-indigo-600 text-white shadow-xs{% else %}bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800{% endif %}"
-        >
-          {{ mod }}
-        </a>
-        {% endfor %}
+          <option value="9" {% if per_page == 9 %}selected{% endif %}>9 / pág</option>
+          <option value="18" {% if per_page == 18 %}selected{% endif %}>18 / pág</option>
+          <option value="27" {% if per_page == 27 %}selected{% endif %}>27 / pág</option>
+        </select>
       </div>
     </div>
 
-    <div class="flex items-center gap-2.5 w-full md:w-auto">
-      <div class="md:w-72 flex-1">
-        {{ debounced_search(
-          "search-input",
-          "q",
-          search_query,
-          "Buscar por título, módulo o etiqueta...",
-          "/docs/browser",
-          "#docs-browser-container",
-          "#module-filter-input, #per-page-input",
-          "/docs/browser?module=" ~ (selected_module or 'all') ~ "&per_page=" ~ per_page ~ "&q="
-        ) }}
-      </div>
+    <!-- Removable Active Filter Chips (Jira style) -->
+    {% if (selected_module and selected_module != 'all') or search_query %}
+    <div class="flex flex-wrap items-center gap-1.5 text-xs" aria-label="Filtros activos">
+      {% if selected_module and selected_module != 'all' %}
+      <span class="cf-chip">
+        <span class="text-[var(--text-muted)]">Módulo:</span>
+        <span class="capitalize">{{ selected_module }}</span>
+        <a
+          href="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query or '' }}"
+          hx-get="/docs/browser?module=all&per_page={{ per_page }}&q={{ search_query or '' }}"
+          hx-target="#docs-browser-container"
+          hx-select="#docs-browser-container"
+          hx-push-url="true"
+          class="cf-chip-remove"
+          aria-label="Quitar filtro de módulo"
+        >{{ icon('x', 11) }}</a>
+      </span>
+      {% endif %}
 
-      <select
-        id="per-page-input"
-        name="per_page"
-        aria-label="Documentos por página"
-        hx-get="/docs/browser"
-        hx-trigger="change"
+      {% if search_query %}
+      <span class="cf-chip">
+        <span class="text-[var(--text-muted)]">Búsqueda:</span>
+        <span class="cf-mono-meta">{{ search_query }}</span>
+        <a
+          href="/docs/browser?module={{ selected_module or 'all' }}&per_page={{ per_page }}&q="
+          hx-get="/docs/browser?module={{ selected_module or 'all' }}&per_page={{ per_page }}&q="
+          hx-target="#docs-browser-container"
+          hx-select="#docs-browser-container"
+          hx-push-url="true"
+          class="cf-chip-remove"
+          aria-label="Quitar búsqueda"
+        >{{ icon('x', 11) }}</a>
+      </span>
+      {% endif %}
+
+      <a
+        href="/docs/browser?per_page={{ per_page }}"
+        hx-get="/docs/browser?per_page={{ per_page }}"
         hx-target="#docs-browser-container"
         hx-select="#docs-browser-container"
         hx-push-url="true"
-        hx-include="#search-input, #module-filter-input"
-        class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono cursor-pointer shrink-0"
+        class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 transition"
       >
-        <option value="9" {% if per_page == 9 %}selected{% endif %}>9 / pág</option>
-        <option value="18" {% if per_page == 18 %}selected{% endif %}>18 / pág</option>
-        <option value="27" {% if per_page == 27 %}selected{% endif %}>27 / pág</option>
-      </select>
+        Limpiar filtros
+      </a>
     </div>
+    {% endif %}
   </div>
 
-  <!-- Documents Grid -->
+  <!-- Plane-Style Hairline Document List (1px divide-y, 6px status dots, hover actions) -->
   {% if docs | length > 0 %}
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    {% for doc in docs %}
-    <article class="group relative flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 hover:border-indigo-400/60 dark:hover:border-indigo-500/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-      <div class="space-y-3">
-        <div class="flex items-center justify-between text-xs gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="px-2.5 py-0.5 rounded-md font-semibold capitalize bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[10px] font-mono">
-              {{ doc.module_name or 'general' }}
-            </span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold {% if doc.status.value == 'published' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20{% elif doc.status.value == 'draft' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20{% elif doc.status.value == 'in_review' %}bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20{% else %}bg-slate-200 dark:bg-slate-800 text-slate-500{% endif %}">
-              {{ doc.status.value | editorial_status_label }} · v{{ doc.current_version }}
-            </span>
-            {% if doc.published_version %}
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20" title="{% if doc.current_version > doc.published_version %}Versión v{{ doc.published_version }} indexada para IA; hay un borrador v{{ doc.current_version }} en curso{% else %}Versión v{{ doc.published_version }} indexada y disponible para la IA{% endif %}">
-              IA: v{{ doc.published_version }}{% if doc.current_version > doc.published_version %} (+borrador){% endif %}
-            </span>
-            {% else %}
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[var(--surface-soft)] text-[var(--text-muted)] border border-[var(--border)]" title="Aún no publicado; los agentes públicos no ven este documento">
-              Sin publicar
+  <div class="cf-list">
+    <div class="hidden md:grid md:grid-cols-[minmax(0,1fr)_120px_130px_110px_88px_104px] items-center gap-3 px-4 py-2 border-b border-[var(--border)] bg-[var(--surface-base)] text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <span>Documento</span>
+      <span>Módulo</span>
+      <span>Estado</span>
+      <span>Índice IA</span>
+      <span class="text-right">Tamaño</span>
+      <span class="text-right">Acciones</span>
+    </div>
+
+    <div class="divide-y divide-[var(--border)]">
+      {% for doc in docs %}
+      <article class="group relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_120px_130px_110px_88px_104px] items-center gap-2 md:gap-3 px-4 py-3 hover:bg-[var(--surface-soft)] transition">
+        <!-- Title + Path + Tags -->
+        <div class="min-w-0 space-y-0.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span
+              class="cf-status-dot {% if doc.status.value == 'published' %}cf-status-dot--published{% elif doc.status.value == 'in_review' %}cf-status-dot--review{% elif doc.status.value == 'deprecated' %}cf-status-dot--expired{% else %}cf-status-dot--draft{% endif %}"
+              title="{{ doc.status.value | editorial_status_label }}"
+            ></span>
+            <h2 class="text-[13px] font-medium text-[var(--text-primary)] group-hover:text-[var(--brand-accent-text)] truncate transition">
+              <a href="/docs/view/{{ doc.path }}?project={{ doc.project_slug }}" class="after:absolute after:inset-0 focus:outline-none">
+                {{ doc.title }}
+              </a>
+            </h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-3.5 text-[11px] text-[var(--text-muted)]">
+            <span class="cf-mono-meta truncate max-w-[260px]" title="{{ doc.path }}">{{ doc.path }}</span>
+            {% if doc.tags and doc.tags | length > 0 %}
+            <span class="hidden sm:inline text-[var(--border-strong)]" aria-hidden="true">·</span>
+            <span class="hidden sm:inline-flex items-center gap-1.5 cf-mono-meta text-[10px]">
+              {% for tag in doc.tags[:3] %}<span>#{{ tag }}</span>{% endfor %}
+              {% if doc.tags | length > 3 %}<span>+{{ (doc.tags | length) - 3 }}</span>{% endif %}
             </span>
             {% endif %}
           </div>
-          <span class="font-mono text-slate-400 dark:text-slate-500 text-[11px] truncate max-w-[125px]" title="{{ doc.path }}">
-            {{ doc.path.split('/')[-1] }}
+        </div>
+
+        <!-- Module -->
+        <div class="hidden md:block text-xs text-[var(--text-secondary)] capitalize truncate cf-mono-meta text-[11px]">
+          {{ doc.module_name or 'general' }}
+        </div>
+
+        <!-- Status Dot + Version -->
+        <div class="flex items-center gap-3 md:block pl-3.5 md:pl-0">
+          <span class="cf-status text-xs">
+            <span class="cf-status-dot md:hidden {% if doc.status.value == 'published' %}cf-status-dot--published{% elif doc.status.value == 'in_review' %}cf-status-dot--review{% elif doc.status.value == 'deprecated' %}cf-status-dot--expired{% else %}cf-status-dot--draft{% endif %}"></span>
+            <span>{{ doc.status.value | editorial_status_label }}</span>
+            <span class="cf-mono-meta text-[11px] text-[var(--text-muted)]">v{{ doc.current_version }}</span>
           </span>
         </div>
 
-        <h2 class="text-base font-semibold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition line-clamp-2 leading-snug">
-          <a href="/docs/view/{{ doc.path }}?project={{ doc.project_slug }}" class="after:absolute after:inset-0 focus:outline-none">
-            {{ doc.title }}
-          </a>
-        </h2>
-
-        {% if doc.tags and doc.tags | length > 0 %}
-        <div class="flex flex-wrap gap-1.5">
-          {% for tag in doc.tags[:3] %}
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
-            #{{ tag }}
+        <!-- AI Index State -->
+        <div class="hidden md:block">
+          {% if doc.published_version %}
+          <span
+            class="cf-status text-[11px] cf-mono-meta"
+            title="{% if doc.current_version > doc.published_version %}Versión v{{ doc.published_version }} indexada para IA; hay un borrador v{{ doc.current_version }} en curso{% else %}Versión v{{ doc.published_version }} indexada y disponible para la IA{% endif %}"
+          >
+            <span class="cf-status-dot {% if doc.current_version > doc.published_version %}cf-status-dot--review{% else %}cf-status-dot--published{% endif %}"></span>
+            <span class="text-[var(--text-secondary)]">v{{ doc.published_version }}{% if doc.current_version > doc.published_version %}*{% endif %}</span>
           </span>
-          {% endfor %}
-          {% if doc.tags | length > 3 %}
-          <span class="text-[10px] font-mono text-slate-400 px-1">+{{ (doc.tags | length) - 3 }}</span>
+          {% else %}
+          <span class="text-[11px] text-[var(--text-muted)]" title="Aún no publicado; los agentes públicos no ven este documento">Sin publicar</span>
           {% endif %}
         </div>
-        {% endif %}
-      </div>
 
-      <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-        <div class="flex items-center space-x-2 min-w-0">
-          <span class="truncate max-w-[110px]" title="Autor">{{ doc.author or 'Equipo' }}</span>
-          <span class="text-slate-300 dark:text-slate-700">·</span>
-          <span class="font-mono text-[11px] text-slate-400">{{ doc.word_count }} pal.</span>
+        <!-- Word count -->
+        <div class="hidden md:block text-right cf-mono-meta text-[11px] text-[var(--text-muted)]">
+          {{ doc.word_count }} pal.
         </div>
-        <div class="relative z-10 flex items-center space-x-3">
+
+        <!-- Hover / Focus Quick Actions -->
+        <div class="relative z-10 flex items-center justify-end gap-1 pl-3.5 md:pl-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
           <a
             href="/books/editor?path={{ doc.path }}&project={{ doc.project_slug or active_project }}"
-            class="inline-flex items-center space-x-1 font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition"
+            class="cf-btn-ghost h-7 px-2 text-[11px]"
             title="Editar documento"
           >
-            <i class="fa-solid fa-pen-to-square text-[10px]"></i>
+            {{ icon('edit', 12) }}
             <span>Editar</span>
           </a>
-          <span class="inline-flex items-center space-x-1 font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition">
-            <span>Abrir</span>
-            <i class="fa-solid fa-arrow-right text-[10px]"></i>
-          </span>
+          <a
+            href="/docs/view/{{ doc.path }}?project={{ doc.project_slug }}"
+            class="cf-btn-ghost h-7 px-1.5 text-[11px]"
+            title="Abrir documento"
+            aria-label="Abrir {{ doc.title }}"
+          >
+            {{ icon('arrow-right', 12) }}
+          </a>
         </div>
-      </div>
-    </article>
-    {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
   </div>
   {% else %}
-  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-12 text-center space-y-3 shadow-xs">
-    <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 dark:text-indigo-400 text-xl">
-      <i class="fa-solid fa-folder-open"></i>
+  <div class="cf-surface px-6 py-12 text-center space-y-3">
+    <div class="w-10 h-10 mx-auto rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)]">
+      {{ icon('book', 18) }}
     </div>
-    <h3 class="text-base font-bold text-slate-900 dark:text-white">No se encontraron documentos</h3>
-    <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+    <h3 class="text-sm font-semibold text-[var(--text-primary)]">No se encontraron documentos</h3>
+    <p class="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
       {% if search_query %}
-      No hay resultados para "<span class="text-indigo-600 dark:text-indigo-300 font-mono">{{ search_query }}</span>".
+      No hay resultados para «<span class="cf-mono-meta text-[var(--text-primary)]">{{ search_query }}</span>».
       {% else %}
       Esta vista aún no tiene documentos. Crea el primero para comenzar a consultar con agentes IA.
       {% endif %}
     </p>
-    <div class="pt-2 flex items-center justify-center gap-3">
+    <div class="pt-1 flex items-center justify-center gap-2">
       {% if search_query or (selected_module and selected_module != 'all') %}
       <a
         href="/docs/browser"
@@ -242,16 +316,14 @@
         hx-target="#docs-browser-container"
         hx-select="#docs-browser-container"
         hx-push-url="true"
-        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+        class="cf-btn-secondary"
       >
         Limpiar filtros
       </a>
       {% endif %}
-      <a
-        href="/books/editor"
-        class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm shadow-indigo-600/20"
-      >
-        Crear documento
+      <a href="/books/editor" class="cf-btn-primary">
+        {{ icon('plus', 13) }}
+        <span>Crear documento</span>
       </a>
     </div>
   </div>

@@ -1,4 +1,4 @@
-// Grounded RAG Chat SSE Stream Controller (Auto-resize textarea, Stop, Reset & Actionable Errors)
+// Grounded RAG Chat SSE Stream Controller (Editorial Precision — Clean Thread, Mono Citations & Trust Seal)
 (function() {
   const messagesContainer = document.getElementById('chat-messages');
   const promptInput = document.getElementById('prompt-input');
@@ -85,7 +85,7 @@
       activeEventSource = null;
     }
     setStreamingState(false);
-    window.$toast?.info?.('Generación detenida.', 'Chat IA');
+    window.$toast?.info?.('Generación detenida.', 'Preguntar');
     if (promptInput) promptInput.focus();
   };
 
@@ -112,31 +112,38 @@
     if (!query) return;
     lastQuery = query;
 
+    const welcomeEl = document.getElementById('chat-welcome-block');
+    if (welcomeEl) welcomeEl.classList.add('hidden');
+
     promptInput.value = '';
     autoResizeInput();
     setStreamingState(true);
 
+    // Editorial user prompt (quiet hairline block, no heavy colored bubble)
     messagesContainer.insertAdjacentHTML('beforeend', `
-      <div class="flex items-start justify-end space-x-3">
-        <div class="p-3.5 rounded-2xl rounded-tr-none bg-indigo-600 text-sm text-white shadow-xs max-w-xl whitespace-pre-wrap">${escapeHtml(query)}</div>
+      <div class="pt-2 border-t border-[var(--border)] first:border-t-0 first:pt-0 space-y-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Pregunta</div>
+        <div class="text-sm font-medium text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">${escapeHtml(query)}</div>
       </div>`);
     scrollToBottom();
 
     const assistantId = 'resp-' + Date.now();
     const citationsId = 'cit-' + Date.now();
     messagesContainer.insertAdjacentHTML('beforeend', `
-      <div class="flex items-start space-x-3">
-        <div class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 text-sm mt-1">
-          <i class="fa-solid fa-robot"></i>
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <span class="cf-status-dot cf-status-dot--published"></span>
+          <span class="font-medium text-[var(--text-secondary)]">ContextForge</span>
         </div>
-        <div class="space-y-2 max-w-2xl w-full">
-          <div id="${citationsId}" class="flex flex-wrap items-center gap-2 pb-0.5"></div>
-          <div id="${assistantId}" class="p-4 rounded-2xl rounded-tl-none bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--text-primary)] leading-relaxed chat-markdown shadow-xs" aria-live="polite">
-            <span class="inline-flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-spinner fa-spin"></i>Buscando en documentos y generando respuesta...</span>
-          </div>
-          <div id="trust-${assistantId}"></div>
-          <div id="actions-${assistantId}" class="hidden pt-1 flex flex-wrap items-center gap-2 text-xs"></div>
+        <div id="${citationsId}" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="${assistantId}" class="text-sm text-[var(--text-primary)] leading-relaxed chat-markdown" aria-live="polite">
+          <span class="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--brand-accent)] animate-pulse"></span>
+            <span>Buscando en documentos y generando respuesta...</span>
+          </span>
         </div>
+        <div id="trust-${assistantId}"></div>
+        <div id="actions-${assistantId}" class="hidden pt-1 flex flex-wrap items-center gap-1.5 text-xs"></div>
       </div>`);
     scrollToBottom();
 
@@ -176,12 +183,16 @@
             g.count += 1;
             if (c.header && !g.headers.includes(c.header)) g.headers.push(c.header);
           });
-          let pills = '<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 self-center mr-1 inline-flex items-center gap-1"><i class="fa-solid fa-book-bookmark text-indigo-500 text-[10px]"></i>Fuentes:</span>';
+          let pills = '<span class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mr-1">Fuentes</span>';
+          let idx = 0;
           grouped.forEach(g => {
-            const countBadge = g.count > 1 ? `<span class="px-1 rounded bg-indigo-500/20 text-[9px]">${g.count}</span>` : '';
-            const revBadge = g.last_reviewed_at ? `<span class="px-1 rounded ${g.freshness_status === 'expired' ? 'bg-amber-500/25 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'} text-[9px]" title="Última revisión">${g.last_reviewed_at}</span>` : '';
+            idx += 1;
+            const countBadge = g.count > 1 ? `<span class="text-[var(--text-muted)]">×${g.count}</span>` : '';
+            const revDot = g.last_reviewed_at
+              ? `<span class="cf-status-dot ${g.freshness_status === 'expired' ? 'cf-status-dot--review' : 'cf-status-dot--published'}" title="Revisado: ${g.last_reviewed_at}"></span>`
+              : '';
             const tip = (g.headers.join(' | ') + (g.steward_name ? ` · Responsable: ${g.steward_name}` : '') || g.cleanPath).replace(/"/g, '&quot;');
-            pills += `<a href="/docs/view/${g.cleanPath}" class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] hover:bg-indigo-100 transition" title="${tip}"><i class="fa-solid fa-file-code text-[10px]"></i><span>${g.pill}</span>${revBadge}${countBadge}</a>`;
+            pills += `<a href="/docs/view/${g.cleanPath}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--brand-accent-soft)] border border-[var(--brand-accent-border)] text-[var(--brand-accent-text)] cf-mono-meta text-[11px] hover:underline transition" title="${tip}">${revDot}<span>[${idx}] ${g.pill}</span>${countBadge}</a>`;
           });
           citationsElem.innerHTML = pills;
         }
@@ -218,13 +229,14 @@
       if (actionsElem) {
         actionsElem.classList.remove('hidden');
         actionsElem.innerHTML = `
-          <button type="button" class="btn-cp-resp px-2.5 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-soft)] text-[var(--text-secondary)] border border-[var(--border)] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-regular fa-copy text-[10px]"></i><span>Copiar</span></button>
-          <button type="button" class="btn-open-ed px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-[#141722] text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-pen-to-square text-[10px]"></i><span>Abrir en Editor</span></button>
-          <button type="button" class="btn-dl-md px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-[#141722] text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-download text-[10px]"></i><span>Descargar .md</span></button>
-          <button type="button" class="btn-vote-up px-2 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-emerald-50 dark:hover:bg-[#141722] text-[var(--text-secondary)] hover:text-emerald-600 border border-[var(--border)] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta útil"><i class="fa-regular fa-thumbs-up text-[10px]"></i><span>Útil</span></button>
-          <button type="button" class="btn-vote-down px-2 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-rose-50 dark:hover:bg-[#141722] text-[var(--text-secondary)] hover:text-rose-600 border border-[var(--border)] text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Respuesta incompleta o incorrecta"><i class="fa-regular fa-thumbs-down text-[10px]"></i><span>No útil</span></button>
-          <button type="button" class="btn-report-gap px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-[#141722] text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Registrar pregunta sin respuesta en Salud"><i class="fa-solid fa-flag text-[10px]"></i><span>Reportar pregunta sin respuesta</span></button>
-          <button type="button" class="btn-ask-steward px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-[#141722] text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 text-[11px] inline-flex items-center gap-1 cursor-pointer" title="Escalar esta duda al responsable del documento o del proyecto"><i class="fa-solid fa-user-check text-[10px]"></i><span>Preguntar al responsable</span></button>`;
+          <button type="button" class="btn-cp-resp cf-btn-ghost h-7 px-2 text-[11px]">Copiar</button>
+          <button type="button" class="btn-open-ed cf-btn-ghost h-7 px-2 text-[11px]">Abrir en Editor</button>
+          <button type="button" class="btn-dl-md cf-btn-ghost h-7 px-2 text-[11px]">Descargar .md</button>
+          <span class="text-[var(--border-strong)]" aria-hidden="true">|</span>
+          <button type="button" class="btn-vote-up cf-btn-ghost h-7 px-2 text-[11px]" title="Respuesta útil">Útil</button>
+          <button type="button" class="btn-vote-down cf-btn-ghost h-7 px-2 text-[11px]" title="Respuesta incompleta o incorrecta">No útil</button>
+          <button type="button" class="btn-report-gap cf-btn-ghost h-7 px-2 text-[11px]" title="Registrar pregunta sin respuesta en Salud">Reportar vacío</button>
+          <button type="button" class="btn-ask-steward cf-btn-ghost h-7 px-2 text-[11px]" title="Escalar esta duda al responsable del documento o del proyecto">Preguntar al responsable</button>`;
         const capturedQuery = query, capturedText = fullText;
         const proj = getActiveProjectSlug();
         const sendFeedback = async (vote) => {
@@ -276,17 +288,13 @@
       if (firstToken) {
         assistantElem.innerHTML = `
           <div class="space-y-2.5 text-xs">
-            <p class="text-rose-500 dark:text-rose-400 font-medium flex items-center gap-1.5">
-              <i class="fa-solid fa-circle-exclamation"></i>
+            <p class="text-[var(--danger-text)] font-medium flex items-center gap-1.5">
+              <span class="cf-status-dot cf-status-dot--danger"></span>
               <span>No se pudo conectar con el motor de IA configurado.</span>
             </p>
             <div class="flex flex-wrap items-center gap-2">
-              <a href="/settings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
-                <i class="fa-solid fa-sliders text-[10px]"></i><span>Ir a Ajustes</span>
-              </a>
-              <button type="button" onclick="window.askQuestion(${JSON.stringify(lastQuery)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer transition">
-                <i class="fa-solid fa-rotate-right text-[10px]"></i><span>Reintentar</span>
-              </button>
+              <a href="/settings" class="cf-btn-primary">Ir a Ajustes</a>
+              <button type="button" onclick="window.askQuestion(${JSON.stringify(lastQuery)})" class="cf-btn-secondary">Reintentar</button>
             </div>
           </div>`;
       }
