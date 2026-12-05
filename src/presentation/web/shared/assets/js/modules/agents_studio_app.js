@@ -11,6 +11,7 @@ function agentsStudioApp() {
     templatesCatalog: boot.templatesCatalog || [],
     allowPublicCliAgents: Boolean(boot.allowPublicCliAgents),
     tab: 'config',
+    advancedMode: false,
     isNew: !first,
     saving: false,
     playQuestion: '',

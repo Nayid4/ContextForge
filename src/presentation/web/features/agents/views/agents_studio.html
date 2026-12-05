@@ -94,48 +94,79 @@
         </div>
       </div>
 
-      <!-- TAB 1: CONFIGURE AGENT -->
-      <div x-show="tab === 'config'" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-5 shadow-xs text-xs">
-        <div x-show="isNew && templatesCatalog.length" class="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-          <span class="font-semibold text-slate-500 dark:text-slate-400">Plantillas rápidas:</span>
+      <!-- Guided 4-step Workflow Bar (Definir -> Probar -> Evaluar -> Conectar) -->
+      <ol aria-label="Flujo de creación de agente" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+        <li>
+          <button type="button" @click="tab = 'config'" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer" :class="tab === 'config' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
+            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">1</span>
+            <span>Definir</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" @click="tab = 'playground'" :disabled="isNew" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer disabled:opacity-45" :class="tab === 'playground' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
+            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">2</span>
+            <span>Probar</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" @click="tab = 'evals'; loadEvals()" :disabled="isNew" class="w-full px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 cursor-pointer disabled:opacity-45" :class="tab === 'evals' ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'">
+            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">3</span>
+            <span>Evaluar</span>
+          </button>
+        </li>
+        <li>
+          <a :href="`/docs/integration-guide?project=${encodeURIComponent(projectSlug)}&agent=${encodeURIComponent(form.slug || '')}`" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] transition flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center bg-[var(--surface-soft)] border border-[var(--border)]">4</span>
+            <span>Conectar</span>
+          </a>
+        </li>
+      </ol>
+
+      <!-- TAB 1: CONFIGURE AGENT (Simple default / Advanced toggle) -->
+      <div x-show="tab === 'config'" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 space-y-5 shadow-xs text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <div class="space-y-0.5">
+            <h3 class="text-xs font-bold text-[var(--text-primary)]" x-text="advancedMode ? 'Configuración avanzada del agente' : 'Configuración simple del agente'"></h3>
+            <p class="text-[11px] text-[var(--text-secondary)]" x-text="advancedMode ? 'Ajusta prompt del sistema, modelo, temperatura, top-k, respaldo documental y cuota diaria.' : 'Define lo esencial para poner a funcionar tu agente; los hiperparámetros usan valores seguros por defecto.'"></p>
+          </div>
+          <div class="inline-flex p-0.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)]" role="group" aria-label="Nivel de configuración">
+            <button type="button" @click="advancedMode = false" :aria-pressed="String(!advancedMode)" :class="!advancedMode ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Modo simple</button>
+            <button type="button" @click="advancedMode = true" :aria-pressed="String(advancedMode)" :class="advancedMode ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer">Modo avanzado</button>
+          </div>
+        </div>
+
+        <div x-show="isNew && templatesCatalog.length" class="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
+          <span class="font-semibold text-[var(--text-secondary)]">Plantillas rápidas:</span>
           <template x-for="tpl in templatesCatalog" :key="tpl.template_id">
             <button type="button" @click="applyTemplate(tpl)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-medium cursor-pointer transition" x-text="tpl.name"></button>
           </template>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nombre del agente *</label>
-            <input type="text" x-model="form.name" placeholder="ej. Arquitecto Backend" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">Nombre del agente *</label>
+            <input type="text" x-model="form.name" placeholder="ej. Arquitecto Backend" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Identificador (slug)</label>
-            <input type="text" x-model="form.slug" :disabled="!isNew" placeholder="arquitecto-backend" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono disabled:opacity-60">
-            <p class="text-[10px] font-mono text-slate-400 mt-1">Modelo OpenAI: <strong x-text="`${projectSlug}/${form.slug || 'slug'}`"></strong></p>
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">Identificador (slug)</label>
+            <input type="text" x-model="form.slug" :disabled="!isNew" placeholder="arquitecto-backend" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono disabled:opacity-60">
+            <p class="text-[10px] font-mono text-[var(--text-muted)] mt-1">Modelo OpenAI: <strong x-text="`${projectSlug}/${form.slug || 'slug'}`"></strong></p>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Visibilidad y alcance de acceso (BR-18)</label>
-            <select x-model="form.visibility" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">Visibilidad y alcance de acceso (BR-18)</label>
+            <select x-model="form.visibility" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
               <option value="private">private — Solo Curator / Admin</option>
               <option value="internal">internal — Equipo autenticado del proyecto</option>
               <option value="public">public — Habilitado para Widget externo (solo publicados, sin CLI)</option>
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Cuota diaria máxima (solicitudes/día)</label>
-            <input type="number" min="10" max="100000" x-model.number="form.daily_quota_requests" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">Límites de tema</label>
+            <input type="text" x-model="form.topic_boundaries" placeholder="ej. Solo arquitectura y pagos" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Proveedor LLM del agente</label>
-            <select x-model="form.llm_provider" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
-              <option value="">(Heredar motor global activo)</option>
-              <template x-for="p in providers" :key="p.provider">
-                <option :value="p.provider" x-text="`${p.name} [${p.egress === 'local' ? 'LOCAL' : 'CLOUD'}] (${p.provider})`"></option>
-              </template>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Modelo específico (opcional)</label>
-            <input type="text" x-model="form.llm_model" placeholder="ej. gemini-3.8-flash-low, gpt-4o-mini, llama3.1:8b" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
+          <div class="md:col-span-2">
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">Mensaje de bienvenida</label>
+            <input type="text" x-model="form.welcome_message" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)]">
           </div>
         </div>
 
@@ -162,42 +193,54 @@
           <span>CLI en sandbox habilitado para pruebas en agente <strong>public</strong> (<code>ALLOW_PUBLIC_CLI_AGENTS=true</code>). En producción multiusuario se recomienda motor HTTP/API Cloud.</span>
         </div>
 
-        <div>
-          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">System Prompt (Personalidad e instrucciones)</label>
-          <textarea x-model="form.system_prompt" rows="4" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs"></textarea>
-        </div>
+        <!-- Advanced Mode Parameters (hidden in Modo simple) -->
+        <div x-show="advancedMode" style="display: none;" class="space-y-4 pt-4 border-t border-[var(--border)]">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Cuota diaria máxima (solicitudes/día)</label>
+              <input type="number" min="10" max="100000" x-model.number="form.daily_quota_requests" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+            </div>
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Proveedor LLM del agente</label>
+              <select x-model="form.llm_provider" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+                <option value="">(Heredar motor global activo)</option>
+                <template x-for="p in providers" :key="p.provider">
+                  <option :value="p.provider" x-text="`${p.name} [${p.egress === 'local' ? 'LOCAL' : 'CLOUD'}] (${p.provider})`"></option>
+                </template>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Modelo específico (opcional)</label>
+              <input type="text" x-model="form.llm_model" placeholder="ej. gemini-3.8-flash-low, gpt-4o-mini, llama3.1:8b" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+            </div>
+          </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Top-K fragmentos (<span x-text="form.top_k"></span>)</label>
-            <input type="range" min="1" max="15" x-model.number="form.top_k" class="w-full accent-indigo-600">
+            <label class="block font-semibold text-[var(--text-primary)] mb-1">System Prompt (Personalidad e instrucciones)</label>
+            <textarea x-model="form.system_prompt" rows="4" class="w-full p-3 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono text-xs"></textarea>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Respaldo en documentos (<span x-text="form.min_grounding_score"></span>)</label>
-            <input type="range" min="0" max="0.8" step="0.05" x-model.number="form.min_grounding_score" class="w-full accent-indigo-600">
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Temperatura (<span x-text="form.temperature"></span>)</label>
-            <input type="range" min="0" max="1" step="0.05" x-model.number="form.temperature" class="w-full accent-indigo-600">
-          </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Mensaje de bienvenida</label>
-            <input type="text" x-model="form.welcome_message" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Top-K fragmentos (<span x-text="form.top_k"></span>)</label>
+              <input type="range" min="1" max="15" x-model.number="form.top_k" class="w-full accent-indigo-600">
+            </div>
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Respaldo en documentos (<span x-text="form.min_grounding_score"></span>)</label>
+              <input type="range" min="0" max="0.8" step="0.05" x-model.number="form.min_grounding_score" class="w-full accent-indigo-600">
+            </div>
+            <div>
+              <label class="block font-semibold text-[var(--text-primary)] mb-1">Temperatura (<span x-text="form.temperature"></span>)</label>
+              <input type="range" min="0" max="1" step="0.05" x-model.number="form.temperature" class="w-full accent-indigo-600">
+            </div>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Límites de tema</label>
-            <input type="text" x-model="form.topic_boundaries" placeholder="ej. Solo arquitectura y pagos" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
-          </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <span class="font-semibold text-slate-600 dark:text-slate-300">Estados permitidos (BR-04):</span>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="published" x-model="form.allowed_statuses" @change="refreshDocCount()"><span>published</span></label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="in_review" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>in_review</span></label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="draft" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>draft</span></label>
+          <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--border)]">
+            <span class="font-semibold text-[var(--text-secondary)]">Estados permitidos (BR-04):</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="published" x-model="form.allowed_statuses" @change="refreshDocCount()"><span>Publicado</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="in_review" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>En revisión</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="draft" x-model="form.allowed_statuses" :disabled="form.visibility === 'public'" @change="refreshDocCount()"><span>Borrador</span></label>
+          </div>
         </div>
       </div>
 
