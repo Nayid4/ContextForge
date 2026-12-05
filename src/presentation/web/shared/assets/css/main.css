@@ -7,11 +7,11 @@ body {
   color: var(--text-primary);
 }
 .cf-fade-in-up {
-  animation: cfFadeUp var(--motion-base) ease-out both;
+  animation: cfFadeUp var(--motion-base) ease-out;
 }
 @keyframes cfFadeUp {
   from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 .htmx-indicator {
   opacity: 0;

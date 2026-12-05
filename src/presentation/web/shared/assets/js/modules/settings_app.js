@@ -14,6 +14,7 @@ function llmSettingsApp() {
     activeProvider: boot.activeProvider || 'ollama',
     selectedProvider: boot.activeProvider || 'ollama',
     modelComboOpen: false,
+    modelComboStyle: 'position:fixed;z-index:9999;',
     modelSearch: '',
     discoveringModels: false,
     discoveredModelsCache: {},
@@ -104,7 +105,16 @@ function llmSettingsApp() {
     newWebhookUrl: '',
     newWebhookSecret: '',
 
-    init() { this.discoverCliEngines(true); },
+    init() {
+      this.discoverCliEngines(true);
+      this._repositionModelCombo = () => {
+        if (this.modelComboOpen && this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
+          this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+        }
+      };
+      window.addEventListener('resize', this._repositionModelCombo, { passive: true });
+      window.addEventListener('scroll', this._repositionModelCombo, true);
+    },
     filteredConfigs() {
       if (this.activeCategory === 'all') return this.configs;
       return this.configs.filter(c => c.engine_type === this.activeCategory);
@@ -123,7 +133,15 @@ function llmSettingsApp() {
     async openModelCombo() {
       this.modelComboOpen = !this.modelComboOpen;
       if (this.modelComboOpen) {
-        this.$nextTick(() => this.$refs.modelSearchInput?.focus());
+        if (this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
+          this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+        }
+        this.$nextTick(() => {
+          if (this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {
+            this.modelComboStyle = window.cfFloatingPanelStyle(this.$refs.modelComboTrigger, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+          }
+          this.$refs.modelSearchInput?.focus();
+        });
         const cfg = this.getCurrentConfig();
         if (cfg && cfg.provider && !this.discoveredModelsCache[cfg.provider]) {
           this.discoverModelsForCurrent(true);

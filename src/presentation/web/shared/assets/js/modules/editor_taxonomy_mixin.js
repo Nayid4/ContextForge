@@ -7,10 +7,56 @@ window.cfEditorTaxonomyMixin = function() {
     availableTags: boot.tags || [],
     moduleOpen: false,
     moduleSearch: '',
+    modulePanelStyle: 'position:fixed;z-index:9999;',
     projectOpen: false,
     projectSearch: '',
+    projectPanelStyle: 'position:fixed;z-index:9999;',
     tagOpen: false,
     tagSearch: '',
+    tagPanelStyle: 'position:fixed;z-index:9999;',
+    wysiwygHeadingStyle: 'position:fixed;z-index:9999;',
+    wysiwygColorStyle: 'position:fixed;z-index:9999;',
+
+    cfFloatFor(refName, minWidth = 240, estHeight = 260) {
+      const el = this.$refs && this.$refs[refName];
+      return window.cfFloatingPanelStyle
+        ? window.cfFloatingPanelStyle(el, { minWidth, estHeight })
+        : 'position:fixed;z-index:9999;';
+    },
+    toggleModuleMenu() {
+      this.moduleOpen = !this.moduleOpen;
+      if (this.moduleOpen) {
+        this.projectOpen = false;
+        this.tagOpen = false;
+        this.modulePanelStyle = this.cfFloatFor('moduleTrigger', 250, 260);
+        this.$nextTick(() => {
+          this.modulePanelStyle = this.cfFloatFor('moduleTrigger', 250, 260);
+          this.$refs.modInput?.focus();
+        });
+      }
+    },
+    toggleProjectMenu() {
+      this.projectOpen = !this.projectOpen;
+      if (this.projectOpen) {
+        this.moduleOpen = false;
+        this.tagOpen = false;
+        this.projectPanelStyle = this.cfFloatFor('projectTrigger', 240, 220);
+        this.$nextTick(() => {
+          this.projectPanelStyle = this.cfFloatFor('projectTrigger', 240, 220);
+          this.$refs.projInput?.focus();
+        });
+      }
+    },
+    openTagMenu() {
+      this.tagOpen = true;
+      this.moduleOpen = false;
+      this.projectOpen = false;
+      this.tagPanelStyle = this.cfFloatFor('tagTrigger', 240, 220);
+      this.$nextTick(() => {
+        this.tagPanelStyle = this.cfFloatFor('tagTrigger', 240, 220);
+        this.$refs.tagInputField?.focus();
+      });
+    },
 
     getModuleName(slug) {
       const hit = this.availableModules.find(m => m.slug === slug);
