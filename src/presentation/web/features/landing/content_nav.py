@@ -32,6 +32,7 @@ TOP_LINKS: tuple[tuple[str, str], ...] = (
     ("/docs", "Documentación"),
     ("#sandbox", "Sandbox"),
     ("#integraciones", "Integraciones"),
+    ("/api/docs", "API"),
 )
 
 

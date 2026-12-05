@@ -10,10 +10,10 @@
   </div>
 
   <div id="panel-dep-local" role="tabpanel" aria-labelledby="tab-dep-local" data-tabpanel-group="deploy-env">
-    {{ code('deploy-local', 'bash', 'pip install -r requirements.txt\npython -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000', 'Terminal (127.0.0.1)') }}
+    {{ code('deploy-local', 'bash', 'git clone https://github.com/Nayid4/ContextForge.git\ncd ContextForge\npip install -r requirements.txt\npython -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000', 'Terminal (127.0.0.1)') }}
   </div>
   <div id="panel-dep-docker" role="tabpanel" aria-labelledby="tab-dep-docker" data-tabpanel-group="deploy-env" hidden>
-    {{ code('deploy-docker', 'bash', 'docker compose up -d --build', 'Docker Compose (AUTH_MODE=enterprise_rbac)') }}
+    {{ code('deploy-docker', 'bash', 'git clone https://github.com/Nayid4/ContextForge.git\ncd ContextForge\ndocker compose up -d --build', 'Docker Compose (AUTH_MODE=enterprise_rbac)') }}
   </div>
   <div id="panel-dep-vercel" role="tabpanel" aria-labelledby="tab-dep-vercel" data-tabpanel-group="deploy-env" hidden>
     {{ code('deploy-cli', 'bash', snippets.DEPLOY_CLI, 'Vercel CLI') }}

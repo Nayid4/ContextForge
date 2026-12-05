@@ -64,9 +64,14 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
 .cf-p-copybtn:hover { background: var(--surface-soft); border-color: var(--accent); color: var(--accent); }
 .cf-p-ci-badge { padding: .1rem .45rem; border-radius: 999px; background: var(--success-soft); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); font-size: .68rem; font-weight: 600; }
 .cf-p-try-out { padding: .85rem 1rem; border-top: 1px solid var(--code-border); background: var(--surface-raised); color: var(--text-primary); font-size: .86rem; }
-.cf-p-envbox { margin-bottom: 1rem; padding: .7rem .75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-soft); display: grid; gap: .35rem; }
-.cf-p-envbox label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
-.cf-p-envbox select { width: 100%; padding: .38rem .55rem; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font: 12px var(--font-mono); }
+
+/* Unified footer aligned with landing page */
+.cf-p-footer { border-top: 1px solid var(--border); padding: 2rem 1.25rem; text-align: center; color: var(--text-muted); font-size: .84rem; background: var(--surface-base); }
+.cf-p-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.25rem; }
+.cf-p-footer-links a { color: var(--text-secondary); font-weight: 500; }
+.cf-p-footer-links a:hover { color: var(--accent); }
+.cf-p-footer p { margin: .65rem 0 0; }
+.cf-p-footer code { font-family: var(--font-mono); font-size: .84em; background: var(--surface-soft); border: 1px solid var(--border); padding: .08em .38em; border-radius: 6px; color: var(--text-primary); }
 
 /* Ask Docs Side Drawer */
 .cf-p-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 110; width: min(440px, 95vw); background: var(--surface-raised); border-left: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; }

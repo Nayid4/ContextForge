@@ -89,9 +89,15 @@ PAGES: tuple[DocPage, ...] = (
         blocks=(
             DocSectionBlock(
                 anchor="instalar",
-                heading="1. Instalar el paquete",
-                body="El núcleo del paquete vive en src/shared/contextforge/ y no exige ninguna dependencia externa obligatoria.",
-                code="pip install -e .",
+                heading="1. Clonar e instalar el paquete",
+                body="El núcleo del paquete vive en src/shared/contextforge/ dentro del repositorio oficial https://github.com/Nayid4/ContextForge y no exige ninguna dependencia externa obligatoria.",
+                code=(
+                    "# Instalación directa desde GitHub\n"
+                    "pip install git+https://github.com/Nayid4/ContextForge.git\n\n"
+                    "# O en modo editable clonando el repositorio\n"
+                    "git clone https://github.com/Nayid4/ContextForge.git\n"
+                    "cd ContextForge && pip install -e ."
+                ),
                 code_lang="bash",
                 code_label="Terminal",
             ),
@@ -147,8 +153,13 @@ PAGES: tuple[DocPage, ...] = (
             DocSectionBlock(
                 anchor="local",
                 heading="1. Arranque local seguro (127.0.0.1)",
-                body="En modo local la plataforma enlaza solo a 127.0.0.1 para proteger el acceso monousuario.",
-                code="pip install -r requirements.txt\npython -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000",
+                body="Clona el repositorio oficial y arranca en modo local enlazado solo a 127.0.0.1 para proteger el acceso monousuario.",
+                code=(
+                    "git clone https://github.com/Nayid4/ContextForge.git\n"
+                    "cd ContextForge\n"
+                    "pip install -r requirements.txt\n"
+                    "python -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000"
+                ),
                 code_lang="bash",
                 code_label="Local",
             ),
@@ -156,7 +167,11 @@ PAGES: tuple[DocPage, ...] = (
                 anchor="docker",
                 heading="2. Arranque con Docker Compose (equipo con RBAC)",
                 body="Docker Compose arranca por defecto en AUTH_MODE=enterprise_rbac con persistencia en volumen.",
-                code="docker compose up -d --build",
+                code=(
+                    "git clone https://github.com/Nayid4/ContextForge.git\n"
+                    "cd ContextForge\n"
+                    "docker compose up -d --build"
+                ),
                 code_lang="bash",
                 code_label="Docker",
                 callout_kind="NOTE",
@@ -381,9 +396,9 @@ PAGES: tuple[DocPage, ...] = (
     DocPage(
         section="guias",
         slug="configurar-motor-ia",
-        title="Elegir y configurar el motor de IA",
-        summary="Configura motores HTTP locales (Ollama, LM Studio), APIs Cloud (Gemini, OpenAI, Anthropic) o fallback extractivo soberano.",
-        goal="Probar y activar un proveedor LLM desde Ajustes verificando su clase de egreso.",
+        title="Elegir y configurar motores IA, RAG y Embeddings",
+        summary="Configura cualquiera de los 14 motores LLM (OpenAI, Gemini, Anthropic, OpenRouter, DeepSeek, LM Studio, Ollama, CLIs o fallback) y presets multi-proveedor de embeddings.",
+        goal="Probar y activar un proveedor de generación y un proveedor de embeddings desde Ajustes verificando su clase de egreso.",
         prerequisites=("Rol Admin en la plataforma.",),
         estimated_minutes=7,
         level="Intermedio",
@@ -391,10 +406,15 @@ PAGES: tuple[DocPage, ...] = (
         blocks=(
             DocSectionBlock(
                 anchor="seleccion",
-                heading="1. Privacidad local frente a API en la nube",
-                body="En Ajustes (/settings), pestaña Workspace: Motores IA, cada proveedor muestra si procesa en tu equipo (Local) o en la nube (Nube). Guarda la clave (cifrada con AES-256-GCM en reposo), ejecuta Probar conexión y luego activa el motor.",
+                heading="1. Motores de generación multi-proveedor (Local, Cloud API o CLI)",
+                body="En Ajustes (/settings), pestaña Workspace: Motores IA, puedes elegir entre 14 proveedores (Google Gemini API, OpenAI GPT-4o/o3, Anthropic Claude, OpenRouter, DeepSeek, LM Studio Local, Ollama Local, CLIs locales o motor extractivo sin red). Cada proveedor muestra su catálogo de modelos en vivo y su clase de egreso (Local o Nube). Las claves se cifran con AES-256-GCM en reposo o se leen desde .env.",
                 callout_kind="TIP",
                 callout_text="Si no necesitas un LLM externo para validar búsquedas y citas, extractive_fallback opera 100% en local sin costo ni egreso de red.",
+            ),
+            DocSectionBlock(
+                anchor="embeddings-rag",
+                heading="2. Embeddings y parámetros RAG multi-proveedor",
+                body="En la pestaña Workspace: RAG y Embeddings puedes elegir presets de embeddings para OpenAI (text-embedding-3-small/large), Google Gemini (text-embedding-004), OpenRouter, LM Studio Local, Ollama Local (nomic-embed-text, mxbai-embed-large, bge-m3) o Soberano 4-gram sin red, además de ajustar temperatura, umbral mínimo de respaldo (BR-08), ocultación DLP (BR-13) y degradación automática (BR-16).",
             ),
         ),
         verification="El chip superior izquierdo del workspace cambia automáticamente a IA local o IA nube según el motor activado.",

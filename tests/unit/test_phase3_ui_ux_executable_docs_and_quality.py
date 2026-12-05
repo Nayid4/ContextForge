@@ -13,15 +13,23 @@ from presentation.mcp.server import get_document_full, list_project_structure, m
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_phase3_executable_docs_env_selector_ci_badge_and_ask_docs() -> None:
+def test_phase3_executable_docs_aligned_with_landing_and_ask_docs() -> None:
     with TestClient(app) as client:
+        landing = client.get("/")
+        assert landing.status_code == 200
+        assert "https://github.com/Nayid4/ContextForge" in landing.text
+
         page = client.get("/docs/empezar/quickstart-paquete-python")
         assert page.status_code == 200
         html = page.text
-        assert 'id="docs-env-select"' in html
+        assert 'id="docs-env-select"' not in html
+        assert "Entorno de snippets" not in html
+        assert "https://github.com/Nayid4/ContextForge" in html
+        assert "https://github.com/Nayid4/ContextForge.git" in html
         assert 'id="docs-ask-drawer"' in html
         assert "Verificado en CI" in html
         assert "data-docs-try-query" in html
+        assert "cf-p-footer" in html
 
         ask = client.post("/ui/docs/ask", json={"question": "¿Qué herramientas expone el servidor MCP?"})
         assert ask.status_code == 200

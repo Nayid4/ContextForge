@@ -95,35 +95,6 @@
         timer = setTimeout(function () { runSearch(input.value); }, 140);
       });
     }
-    /* Persistent environment selector (Local / Docker / Vercel) updating snippet URLs safely */
-    var ENV_URLS = {
-      local: "http://127.0.0.1:8000",
-      docker: "http://localhost:8000",
-      vercel: "https://tu-instancia.vercel.app",
-    };
-    var envSelect = document.getElementById("docs-env-select");
-    function applyEnv(envKey) {
-      var base = ENV_URLS[envKey] || ENV_URLS.local;
-      document.querySelectorAll("pre[data-code-raw]").forEach(function (pre) {
-        var raw = pre.getAttribute("data-code-raw") || "";
-        var updated = raw
-          .replace(/http:\/\/127\.0\.0\.1:8000/g, base)
-          .replace(/https:\/\/tu-instancia/g, base);
-        var codeEl = pre.querySelector("code");
-        if (codeEl) codeEl.textContent = updated;
-      });
-    }
-    if (envSelect) {
-      var savedEnv = "local";
-      try { savedEnv = localStorage.getItem("cf_docs_env") || "local"; } catch (e) {}
-      envSelect.value = ENV_URLS[savedEnv] ? savedEnv : "local";
-      applyEnv(envSelect.value);
-      envSelect.addEventListener("change", function () {
-        try { localStorage.setItem("cf_docs_env", envSelect.value); } catch (e) {}
-        applyEnv(envSelect.value);
-      });
-    }
-
     /* Executable "Probar" buttons against stateless sandbox */
     document.querySelectorAll("[data-docs-try-query]").forEach(function (btn) {
       btn.addEventListener("click", function () {
