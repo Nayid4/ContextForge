@@ -126,7 +126,7 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
   .cf-p-brand { font-size: .9rem; gap: .4rem; }
   .cf-p-searchbtn { padding: .42rem .55rem; }
   .cf-p-searchbtn span, .cf-p-searchbtn kbd, #docs-ask-open span { display: none; }
-  #docs-ask-open { padding: .42rem .55rem; }
-  .cf-p-topbar .cf-p-btn { padding: .4rem .6rem; font-size: .76rem; }
-  .cf-p-topbar .cf-p-btn svg { display: none; }
+  #docs-ask-open { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .cf-p-topbar a.cf-p-btn { padding: .38rem .55rem; font-size: .74rem; }
+  .cf-p-topbar a.cf-p-btn svg { display: none; }
 }
