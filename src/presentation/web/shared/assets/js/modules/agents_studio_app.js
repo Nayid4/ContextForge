@@ -25,6 +25,8 @@ function agentsStudioApp() {
     widgetColor: '#4f46e5',
     widgetOriginInput: window.location.origin,
     issuedPubKey: '',
+    currentUserRole: null,
+    canIssueApiKeys: false,
     form: first
       ? { visibility: 'internal', daily_quota_requests: 500, ...first }
       : {
@@ -49,6 +51,16 @@ function agentsStudioApp() {
 
     init() {
       this.refreshDocCount();
+      fetch('/api/v1/auth/me')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          this.currentUserRole = d && d.role ? d.role : null;
+          this.canIssueApiKeys = this.currentUserRole === 'Admin';
+        })
+        .catch(() => {
+          this.currentUserRole = null;
+          this.canIssueApiKeys = false;
+        });
     },
 
     get selectedProviderMeta() {
@@ -153,7 +165,7 @@ function agentsStudioApp() {
         if (idx >= 0) this.agents.splice(idx, 1, data);
         else this.agents.push(data);
         this.selectAgent(data);
-        window.$toast?.success?.(`Agente "${data.name}" guardado (v${data.current_version}).`, 'Agent Studio');
+        window.$toast?.success?.(`Agente "${data.name}" guardado (v${data.current_version}).`, 'Agentes');
       } catch (err) {
         window.$toast?.error?.(err.message);
       } finally {
@@ -163,6 +175,13 @@ function agentsStudioApp() {
 
     async issueWidgetPublishableKey() {
       if (this.isNew) return;
+      if (!this.canIssueApiKeys) {
+        window.$toast?.warning?.(
+          'Solo el rol Admin puede emitir claves publicables cf_pub_*. Solicita una clave a tu administrador.',
+          'Permiso requerido'
+        );
+        return;
+      }
       try {
         const origins = (this.widgetOriginInput || '')
           .split(',')

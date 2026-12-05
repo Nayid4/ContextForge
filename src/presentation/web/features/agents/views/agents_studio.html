@@ -266,12 +266,22 @@
               <input type="color" x-model="widgetColor" class="w-7 h-7 rounded cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent">
             </label>
             <input type="text" x-model="widgetOriginInput" placeholder="https://tu-sitio.com" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
-            <button type="button" @click="issueWidgetPublishableKey()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-[11px] font-semibold cursor-pointer">
+            <button
+              type="button"
+              @click="issueWidgetPublishableKey()"
+              :disabled="!canIssueApiKeys"
+              :title="canIssueApiKeys ? 'Emitir una clave publicable cf_pub_* restringida a este agente y origen' : 'Solo un Administrador puede emitir claves cf_pub_*'"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[11px] font-semibold cursor-pointer"
+            >
               <i class="fa-solid fa-key mr-1"></i>Generar clave `cf_pub_*`
             </button>
             <button type="button" @click="launchWidgetPreview()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold cursor-pointer shadow-xs">
-              <i class="fa-solid fa-comments mr-1.5"></i>Probar Widget aquí en vivo
+              <i class="fa-solid fa-comments mr-1.5"></i>Probar widget en vivo
             </button>
+          </div>
+          <div x-show="currentUserRole && !canIssueApiKeys" style="display: none;" role="note" class="flex items-start gap-2 p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-[11px]">
+            <i class="fa-solid fa-shield-halved mt-0.5 shrink-0"></i>
+            <span>Solo el rol <strong>Admin</strong> puede emitir claves publicables <code class="font-mono">cf_pub_*</code>. Solicita a tu administrador una clave ligada a este agente y a tus orígenes permitidos.</span>
           </div>
           <pre class="p-3.5 rounded-xl bg-slate-950 text-amber-200 font-mono text-[11px] overflow-x-auto" x-text="`<script\n  src='${baseUrl}/static/js/contextforge-chat-widget.js'\n  data-project='${projectSlug}'\n  data-agent='${form.slug}'\n  data-endpoint='${baseUrl}'\n  data-color='${widgetColor}'\n  data-publishable-key='${issuedPubKey || 'cf_pub_REEMPLAZAR'}'\n  data-title='${form.name}'\n  defer></script>`"></pre>
         </div>
