@@ -28,14 +28,37 @@ function llmSettingsApp() {
     savingSystemSettings: false,
     embeddingStatus: null,
     reindexingEmbeddings: false,
+    embeddingPresets: boot.embeddingPresets || [],
+    selectedEmbeddingPresetId: '',
     systemSettings: {
       docs_path: boot.docsPath || './docs',
-      ollama_url: boot.ollamaUrl || 'http://127.0.0.1:11434',
+      ollama_url: boot.ollamaUrl ?? 'http://127.0.0.1:11434',
       embedding_model: boot.embeddingModel || 'nomic-embed-text',
       temperature: boot.temperature ?? 0.2,
       min_grounding_score: boot.minGroundingScore ?? 0.15,
       enable_dlp_redaction: boot.enableDlpRedaction ?? true,
       enable_extractive_fallback: boot.enableExtractiveFallback ?? true,
+    },
+    inferEmbeddingPresetId() {
+      const url = (this.systemSettings.ollama_url || '').toLowerCase();
+      const model = (this.systemSettings.embedding_model || '').toLowerCase();
+      if (model.includes('4gram') || (!url && model === 'sovereign-4gram')) return 'sovereign_4gram';
+      if (url.includes('generativelanguage.googleapis.com') || model.includes('gemini') || model.includes('text-embedding-004')) return 'gemini';
+      if (url.includes('api.openai.com') || model.startsWith('text-embedding-3')) return 'openai';
+      if (url.includes('openrouter.ai')) return 'openrouter';
+      if (url.includes(':1234')) return 'lmstudio';
+      if (url.includes(':11434')) return 'ollama';
+      return this.selectedEmbeddingPresetId || 'openai';
+    },
+    getCurrentEmbeddingPreset() {
+      const pid = this.selectedEmbeddingPresetId || this.inferEmbeddingPresetId();
+      return (this.embeddingPresets || []).find((p) => p.id === pid) || (this.embeddingPresets || [])[0] || null;
+    },
+    applyEmbeddingPreset(preset) {
+      if (!preset) return;
+      this.selectedEmbeddingPresetId = preset.id;
+      this.systemSettings.ollama_url = preset.endpoint || '';
+      this.systemSettings.embedding_model = preset.default_model || '';
     },
     applyEngineGoal(goal) {
       this.advisorGoal = goal;
@@ -106,6 +129,7 @@ function llmSettingsApp() {
     newWebhookSecret: '',
 
     init() {
+      this.selectedEmbeddingPresetId = this.inferEmbeddingPresetId();
       this.discoverCliEngines(true);
       this._repositionModelCombo = () => {
         if (this.modelComboOpen && this.$refs.modelComboTrigger && window.cfFloatingPanelStyle) {

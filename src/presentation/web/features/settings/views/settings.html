@@ -46,21 +46,21 @@
   </div>
 
   <!-- Workspace vs Project Separated Tabs (SET-12) -->
-  <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 gap-1">
-    <button type="button" @click="settingsTab = 'llm'" :class="settingsTab === 'llm' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-      <i class="fa-solid fa-microchip text-[11px]"></i><span>Workspace: Motores IA</span>
+  <div class="inline-flex flex-wrap p-1 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] gap-1">
+    <button type="button" @click="settingsTab = 'llm'" :class="settingsTab === 'llm' ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+      {{ icon('cpu', 13) }}<span>Workspace: Motores IA</span>
     </button>
-    <button type="button" @click="settingsTab = 'rag'; loadEmbeddingStatus()" :class="settingsTab === 'rag' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-      <i class="fa-solid fa-brain text-[11px]"></i><span>Workspace: RAG y Embeddings</span>
+    <button type="button" @click="settingsTab = 'rag'; loadEmbeddingStatus()" :class="settingsTab === 'rag' ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+      {{ icon('sparkles', 13) }}<span>Workspace: RAG y Embeddings</span>
     </button>
-    <button type="button" @click="settingsTab = 'storage'" :class="settingsTab === 'storage' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-      <i class="fa-solid fa-database text-[11px]"></i><span>Workspace: BD y Storage</span>
+    <button type="button" @click="settingsTab = 'storage'" :class="settingsTab === 'storage' ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+      {{ icon('database', 13) }}<span>Workspace: BD y Storage</span>
     </button>
-    <button type="button" @click="settingsTab = 'security'; loadSecurityAndAudit()" :class="settingsTab === 'security' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-      <i class="fa-solid fa-shield-halved text-[11px]"></i><span>Workspace: Seguridad RBAC y Auditoría</span>
+    <button type="button" @click="settingsTab = 'security'; loadSecurityAndAudit()" :class="settingsTab === 'security' ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+      {{ icon('shield', 13) }}<span>Workspace: Seguridad RBAC y Auditoría</span>
     </button>
     <a href="/projects#webhooks" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition inline-flex items-center gap-1.5">
-      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i><span>Webhooks y Portabilidad en Proyecto y equipo</span>
+      {{ icon('external-link', 12) }}<span>Webhooks y Portabilidad en Proyecto y equipo</span>
     </a>
   </div>
 
@@ -77,15 +77,15 @@
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
         <button type="button" @click="applyEngineGoal('privacy')" :class="advisorGoal === 'privacy' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--border-strong)]'" class="p-3 rounded-xl border text-left transition space-y-0.5 cursor-pointer">
-          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><i class="fa-solid fa-house-lock text-emerald-500 text-[11px]"></i><span>Privacidad total</span></div>
+          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><span class="text-emerald-500">{{ icon('lock', 13) }}</span><span>Privacidad total</span></div>
           <p class="text-[11px] text-[var(--text-secondary)]">Todo en tu equipo; nada sale de tu red.</p>
         </button>
         <button type="button" @click="applyEngineGoal('quality')" :class="advisorGoal === 'quality' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--border-strong)]'" class="p-3 rounded-xl border text-left transition space-y-0.5 cursor-pointer">
-          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-indigo-500 text-[11px]"></i><span>Máxima calidad</span></div>
+          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><span class="text-[var(--accent)]">{{ icon('sparkles', 13) }}</span><span>Máxima calidad</span></div>
           <p class="text-[11px] text-[var(--text-secondary)]">APIs Cloud líderes con ocultación DLP.</p>
         </button>
         <button type="button" @click="applyEngineGoal('zero_cost')" :class="advisorGoal === 'zero_cost' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--border-strong)]'" class="p-3 rounded-xl border text-left transition space-y-0.5 cursor-pointer">
-          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><i class="fa-solid fa-coins text-amber-500 text-[11px]"></i><span>Sin costo ni API keys</span></div>
+          <div class="font-bold text-[var(--text-primary)] flex items-center gap-1.5"><span class="text-amber-500">{{ icon('coins', 13) }}</span><span>Sin costo ni API keys</span></div>
           <p class="text-[11px] text-[var(--text-secondary)]">Citas verificables sin suscripción externa.</p>
         </button>
       </div>
@@ -94,19 +94,19 @@
 
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Selecciona un proveedor para configurar o activar</h2>
-        <div class="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
-          <button type="button" @click="activeCategory = 'all'" :class="activeCategory === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Selecciona un proveedor para configurar o activar</h2>
+        <div class="flex flex-wrap items-center gap-1 p-1 bg-[var(--surface-soft)] border border-[var(--border)] rounded-xl">
+          <button type="button" @click="activeCategory = 'all'" :class="activeCategory === 'all' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer">
             Todos (<span x-text="configs.length"></span>)
           </button>
-          <button type="button" @click="activeCategory = 'local_http'" :class="activeCategory === 'local_http' ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-house-lock text-[10px]"></i><span>HTTP Local</span>
+          <button type="button" @click="activeCategory = 'local_http'" :class="activeCategory === 'local_http' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+            {{ icon('lock', 12) }}<span>HTTP Local</span>
           </button>
-          <button type="button" @click="activeCategory = 'cloud_api'" :class="activeCategory === 'cloud_api' ? 'bg-sky-600 text-white' : 'text-slate-600 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-cloud text-[10px]"></i><span>Cloud API</span>
+          <button type="button" @click="activeCategory = 'cloud_api'" :class="activeCategory === 'cloud_api' ? 'bg-sky-600 text-white' : 'text-[var(--text-secondary)]'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+            {{ icon('cloud', 12) }}<span>Cloud API</span>
           </button>
-          <button type="button" @click="activeCategory = 'local_cli'" :class="activeCategory === 'local_cli' ? 'bg-amber-600 text-white' : 'text-slate-600 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer" title="Herramientas CLI instaladas en tu host; la mayoría tiene egreso a la nube (BR-21)">
-            <i class="fa-solid fa-terminal text-[10px]"></i><span>CLI (Nube / Local)</span>
+          <button type="button" @click="activeCategory = 'local_cli'" :class="activeCategory === 'local_cli' ? 'bg-amber-600 text-white' : 'text-[var(--text-secondary)]'" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer" title="Herramientas CLI instaladas en tu host; la mayoría tiene egreso a la nube (BR-21)">
+            {{ icon('terminal', 12) }}<span>CLI (Nube / Local)</span>
           </button>
         </div>
       </div>
@@ -122,21 +122,34 @@
     {% include "features/settings/components/ollama_models_grid.html" %}
   </div>
 
-  <!-- TAB 2: WORKSPACE KNOWLEDGE & RAG PARAMETERS (SET-06 — all 7 settings fields + embeddings reindex banner) -->
-  <div x-show="settingsTab === 'rag'" x-transition style="display: none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xs space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+  <!-- TAB 2: WORKSPACE KNOWLEDGE & RAG PARAMETERS (SET-06 — multi-provider embeddings + all 7 settings fields) -->
+  <div x-show="settingsTab === 'rag'" x-transition style="display: none;" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 shadow-xs space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
       <div>
-        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Parámetros Globales de Conocimiento, RAG y Privacidad</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Todos los campos de la tabla <code class="font-mono">settings</code> persisten en BD (BR-08, BR-13, BR-16).</p>
+        <h2 class="text-base font-semibold text-[var(--text-primary)]">Parámetros Globales de Conocimiento, RAG y Embeddings</h2>
+        <p class="text-xs text-[var(--text-secondary)]">Compatible con cualquier proveedor de generación y embeddings (OpenAI, Gemini, OpenRouter, LM Studio, Ollama o 4-gram sin red; BR-08, BR-13, BR-16).</p>
       </div>
       <button
         type="button"
         @click="saveSystemSettings()"
         :disabled="savingSystemSettings"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-[var(--accent-fg)] text-xs font-semibold shadow-xs transition cursor-pointer"
       >
-        <i class="fa-solid fa-floppy-disk" :class="{ 'animate-spin': savingSystemSettings }"></i>
+        {{ icon('save', 14) }}
         <span x-text="savingSystemSettings ? 'Guardando...' : 'Guardar parámetros'"></span>
+      </button>
+    </div>
+
+    <!-- Active RAG Generation Engine Strip -->
+    <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[var(--text-secondary)]">Motor de generación RAG activo:</span>
+        <strong class="font-mono text-[var(--text-primary)]" x-text="getActiveConfig().name || activeProvider"></strong>
+        <code class="px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--accent)] font-mono text-[11px]" x-text="getActiveConfig().default_model"></code>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" :class="getActiveConfig().egress_class === 'local' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'" x-text="getActiveConfig().egress_class === 'local' ? 'IA local' : 'IA nube (DLP)'"></span>
+      </div>
+      <button type="button" @click="settingsTab = 'llm'" class="px-3 py-1 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--accent-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:text-[var(--accent)] text-[11px] font-semibold cursor-pointer transition">
+        Cambiar motor de generación
       </button>
     </div>
 
@@ -145,66 +158,103 @@
       <div class="p-4 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-3" :class="embeddingStatus.needs_reindex ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200' : 'border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-200'">
         <div class="space-y-0.5">
           <div class="font-semibold flex items-center gap-1.5">
-            <i :class="embeddingStatus.needs_reindex ? 'fa-solid fa-triangle-exclamation text-amber-500' : 'fa-solid fa-circle-check text-emerald-500'"></i>
+            <span x-show="embeddingStatus.needs_reindex" class="text-amber-500">{{ icon('alert', 14) }}</span>
+            <span x-show="!embeddingStatus.needs_reindex" class="text-emerald-500">{{ icon('check', 14) }}</span>
             <span x-text="embeddingStatus.needs_reindex ? 'Reindexado de embeddings recomendado' : 'Índice vectorial sincronizado'"></span>
           </div>
           <p x-text="embeddingStatus.warning_message || `Fragmentos indexados: ${embeddingStatus.chunks_total} · Modelo activo: ${embeddingStatus.active_embedding_model}`"></p>
         </div>
-        <button type="button" @click="triggerEmbeddingReindex()" :disabled="reindexingEmbeddings" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate mr-1" :class="reindexingEmbeddings ? 'animate-spin' : ''"></i>
+        <button type="button" @click="triggerEmbeddingReindex()" :disabled="reindexingEmbeddings" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--surface-raised)] hover:bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] disabled:opacity-50 font-semibold cursor-pointer">
+          <span :class="reindexingEmbeddings ? 'animate-spin inline-flex' : 'inline-flex'">{{ icon('refresh', 13) }}</span>
           <span x-text="reindexingEmbeddings ? 'Reindexando...' : 'Reindexar documentos'"></span>
         </button>
       </div>
     </template>
 
+    <!-- Multi-Provider Embedding Presets (Cloud & Local) -->
+    <div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-[var(--text-primary)]">Proveedor de Embeddings (Dense Vectorial o Soberano 4-gram)</span>
+        <span class="text-[11px] text-[var(--text-muted)]">Elige un preset para rellenar endpoint y modelo, o personalízalos debajo.</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+        <template x-for="ep in embeddingPresets" :key="ep.id">
+          <button
+            type="button"
+            @click="applyEmbeddingPreset(ep)"
+            :class="(selectedEmbeddingPresetId || inferEmbeddingPresetId()) === ep.id ? 'border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-indigo-500/30' : 'border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--border-strong)]'"
+            class="p-3 rounded-xl border text-left transition space-y-1 cursor-pointer"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[var(--text-primary)] truncate" x-text="ep.name"></span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0" :class="ep.egress === 'local' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'" x-text="ep.egress === 'local' ? 'Local' : 'Nube'"></span>
+            </div>
+            <div class="font-mono text-[10px] text-[var(--accent)] truncate" x-text="`${ep.default_model} · ${ep.protocol}`"></div>
+            <p class="text-[11px] text-[var(--text-secondary)] leading-snug" x-text="ep.hint"></p>
+          </button>
+        </template>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
       <div>
-        <label for="st-docs-path" class="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Ruta raíz de documentos</label>
-        <input id="st-docs-path" type="text" x-model="systemSettings.docs_path" placeholder="./docs" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl font-mono">
-        <p class="text-[11px] text-slate-500 mt-1">Directorio local donde se sincronizan los archivos Markdown.</p>
+        <label for="st-docs-path" class="block font-medium text-[var(--text-secondary)] mb-1.5">Ruta raíz de documentos</label>
+        <input id="st-docs-path" type="text" x-model="systemSettings.docs_path" placeholder="./docs" class="w-full px-3 py-2 bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-xl font-mono">
+        <p class="text-[11px] text-[var(--text-muted)] mt-1">Directorio local donde se sincronizan los archivos Markdown.</p>
       </div>
 
       <div>
-        <label for="st-ollama-url" class="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">URL de Ollama Local</label>
-        <input id="st-ollama-url" type="text" x-model="systemSettings.ollama_url" placeholder="http://127.0.0.1:11434" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl font-mono">
-        <p class="text-[11px] text-slate-500 mt-1">Endpoint loopback para inferencia y embeddings 100% soberanos.</p>
+        <label for="st-ollama-url" class="block font-medium text-[var(--text-secondary)] mb-1.5">Endpoint de Embeddings / Inferencia HTTP</label>
+        <input id="st-ollama-url" type="text" x-model="systemSettings.ollama_url" placeholder="https://api.openai.com/v1 o http://127.0.0.1:11434" class="w-full px-3 py-2 bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-xl font-mono">
+        <p class="text-[11px] text-[var(--text-muted)] mt-1">Acepta OpenAI/Gemini/OpenRouter/LM Studio (<code class="font-mono">/v1/embeddings</code>), Ollama (<code class="font-mono">/api/embed</code>) o vacío para usar 4-gram sin red.</p>
       </div>
 
       <div>
-        <label for="st-emb-model" class="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Modelo de embeddings</label>
-        <input id="st-emb-model" type="text" x-model="systemSettings.embedding_model" placeholder="nomic-embed-text" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl font-mono">
-        <p class="text-[11px] text-slate-500 mt-1">Al cambiar este modelo, ejecuta <strong>Reindexar documentos</strong> para actualizar los vectores.</p>
+        <label for="st-emb-model" class="block font-medium text-[var(--text-secondary)] mb-1.5">Modelo de embeddings</label>
+        <input id="st-emb-model" type="text" x-model="systemSettings.embedding_model" placeholder="text-embedding-3-small, text-embedding-004 o nomic-embed-text" class="w-full px-3 py-2 bg-[var(--surface-soft)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-xl font-mono">
+        <div class="flex flex-wrap gap-1.5 mt-2" x-show="getCurrentEmbeddingPreset()">
+          <template x-for="mName in (getCurrentEmbeddingPreset()?.models || [])" :key="mName">
+            <button
+              type="button"
+              @click="systemSettings.embedding_model = mName"
+              :class="systemSettings.embedding_model === mName ? 'bg-[var(--accent)] text-white border-[var(--accent)]' : 'bg-[var(--surface-soft)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]'"
+              class="px-2 py-0.5 rounded-lg border font-mono text-[10px] font-semibold cursor-pointer transition"
+              x-text="mName"
+            ></button>
+          </template>
+        </div>
+        <p class="text-[11px] text-[var(--text-muted)] mt-1.5">Al cambiar este modelo, ejecuta <strong>Reindexar documentos</strong> para actualizar los vectores.</p>
       </div>
 
       <div>
-        <label for="st-grounding" class="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          Umbral mínimo de evidencia (BR-08): <span class="font-bold text-indigo-600 dark:text-indigo-400 font-mono" x-text="systemSettings.min_grounding_score"></span>
+        <label for="st-grounding" class="block font-medium text-[var(--text-secondary)] mb-1.5">
+          Umbral mínimo de evidencia (BR-08): <span class="font-bold text-[var(--accent)] font-mono" x-text="systemSettings.min_grounding_score"></span>
         </label>
-        <input id="st-grounding" type="range" min="0.05" max="0.80" step="0.05" x-model.number="systemSettings.min_grounding_score" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg accent-indigo-500 cursor-pointer">
-        <p class="text-[11px] text-slate-500 mt-1">Si ningún fragmento supera este puntaje, el asistente se abstiene en vez de alucinar.</p>
+        <input id="st-grounding" type="range" min="0.05" max="0.80" step="0.05" x-model.number="systemSettings.min_grounding_score" class="w-full h-2 bg-[var(--border)] rounded-lg accent-indigo-500 cursor-pointer">
+        <p class="text-[11px] text-[var(--text-muted)] mt-1">Si ningún fragmento supera este puntaje, el asistente se abstiene en vez de alucinar.</p>
       </div>
 
       <div>
-        <label for="st-temp" class="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          Temperatura de respuesta: <span class="font-bold text-indigo-600 dark:text-indigo-400 font-mono" x-text="systemSettings.temperature"></span>
+        <label for="st-temp" class="block font-medium text-[var(--text-secondary)] mb-1.5">
+          Temperatura de respuesta: <span class="font-bold text-[var(--accent)] font-mono" x-text="systemSettings.temperature"></span>
         </label>
-        <input id="st-temp" type="range" min="0.0" max="1.0" step="0.05" x-model.number="systemSettings.temperature" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg accent-indigo-500 cursor-pointer">
-        <p class="text-[11px] text-slate-500 mt-1">Valores bajos (0.0 – 0.2) producen respuestas técnicas más fieles.</p>
+        <input id="st-temp" type="range" min="0.0" max="1.0" step="0.05" x-model.number="systemSettings.temperature" class="w-full h-2 bg-[var(--border)] rounded-lg accent-indigo-500 cursor-pointer">
+        <p class="text-[11px] text-[var(--text-muted)] mt-1">Valores bajos (0.0 – 0.2) producen respuestas técnicas más fieles.</p>
       </div>
 
       <div class="space-y-3 pt-1">
         <label class="flex items-start gap-2.5 cursor-pointer">
           <input type="checkbox" x-model="systemSettings.enable_dlp_redaction" class="mt-0.5 rounded">
           <span>
-            <strong class="text-slate-800 dark:text-white block">Redacción DLP obligatoria en egreso Nube (BR-13)</strong>
-            <span class="text-[11px] text-slate-500">Anonimiza correos, API keys y secretos antes de enviar contexto a cualquier motor cloud.</span>
+            <strong class="text-[var(--text-primary)] block">Redacción DLP obligatoria en egreso Nube (BR-13)</strong>
+            <span class="text-[11px] text-[var(--text-muted)]">Anonimiza correos, API keys y secretos antes de enviar contexto a cualquier motor cloud.</span>
           </span>
         </label>
         <label class="flex items-start gap-2.5 cursor-pointer">
           <input type="checkbox" x-model="systemSettings.enable_extractive_fallback" class="mt-0.5 rounded">
           <span>
-            <strong class="text-slate-800 dark:text-white block">Degradación automática a Motor Extractivo (BR-16)</strong>
-            <span class="text-[11px] text-slate-500">Si el proveedor LLM falla o vence timeout, responde citando fragmentos literales sin red.</span>
+            <strong class="text-[var(--text-primary)] block">Degradación automática a Motor Extractivo (BR-16)</strong>
+            <span class="text-[11px] text-[var(--text-muted)]">Si el proveedor LLM falla o vence timeout, responde citando fragmentos literales sin red.</span>
           </span>
         </label>
       </div>
@@ -281,6 +331,7 @@ window.__CF_BOOT__ = {
   docsPath: {{ settings.docs_path | tojson }},
   ollamaUrl: {{ settings.ollama_url | tojson }},
   embeddingModel: {{ settings.embedding_model | tojson }},
+  embeddingPresets: {{ (embedding_presets or []) | tojson }},
   temperature: {{ settings.temperature }},
   minGroundingScore: {{ settings.min_grounding_score }},
   enableDlpRedaction: {{ settings.enable_dlp_redaction | tojson }},
@@ -291,6 +342,6 @@ window.__CF_BOOT__ = {
   activeStorage: {{ (active_storage.provider if active_storage else 'local_fs') | tojson }}
 };
 </script>
-<script src="/static/js/modules/settings_infra_mixin.js?v=8"></script>
-<script src="/static/js/modules/settings_app.js?v=8"></script>
+<script src="/static/js/modules/settings_infra_mixin.js?v=9"></script>
+<script src="/static/js/modules/settings_app.js?v=9"></script>
 {% endblock %}

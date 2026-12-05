@@ -33,6 +33,70 @@ RECOMMENDED_MODELS_BY_PROVIDER: dict[str, list[str]] = {
 }
 
 
+EMBEDDING_PROVIDER_PRESETS: list[dict[str, object]] = [
+    {
+        "id": "openai",
+        "name": "OpenAI Embeddings",
+        "egress": "cloud",
+        "protocol": "/v1/embeddings",
+        "endpoint": "https://api.openai.com/v1",
+        "default_model": "text-embedding-3-small",
+        "models": ["text-embedding-3-small", "text-embedding-3-large"],
+        "hint": "Alta precisión multilingüe vía API OpenAI (aplica DLP; bloqueado en solo IA local).",
+    },
+    {
+        "id": "gemini",
+        "name": "Google Gemini Embeddings",
+        "egress": "cloud",
+        "protocol": "/v1/embeddings",
+        "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "default_model": "text-embedding-004",
+        "models": ["text-embedding-004", "gemini-embedding-001"],
+        "hint": "Embeddings densos de Google Gemini vía endpoint OpenAI-compatible (aplica DLP).",
+    },
+    {
+        "id": "openrouter",
+        "name": "OpenRouter / Proxy OpenAI",
+        "egress": "cloud",
+        "protocol": "/v1/embeddings",
+        "endpoint": "https://openrouter.ai/api/v1",
+        "default_model": "openai/text-embedding-3-small",
+        "models": ["openai/text-embedding-3-small", "baai/bge-m3"],
+        "hint": "Gateway multi-modelo compatible con /v1/embeddings (aplica DLP).",
+    },
+    {
+        "id": "lmstudio",
+        "name": "LM Studio Local",
+        "egress": "local",
+        "protocol": "/v1/embeddings",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "default_model": "text-embedding-nomic-embed-text-v1.5",
+        "models": ["text-embedding-nomic-embed-text-v1.5", "text-embedding-bge-m3"],
+        "hint": "Servidor OpenAI-compatible 100% local en tu equipo (apto para solo IA local).",
+    },
+    {
+        "id": "ollama",
+        "name": "Ollama Local",
+        "egress": "local",
+        "protocol": "/api/embed",
+        "endpoint": "http://127.0.0.1:11434",
+        "default_model": "nomic-embed-text",
+        "models": ["nomic-embed-text", "mxbai-embed-large", "bge-m3"],
+        "hint": "Embeddings densos locales vía Ollama en 127.0.0.1 (apto para solo IA local).",
+    },
+    {
+        "id": "sovereign_4gram",
+        "name": "Soberano 4-gram (Sin red)",
+        "egress": "local",
+        "protocol": "in-process",
+        "endpoint": "",
+        "default_model": "sovereign-4gram",
+        "models": ["sovereign-4gram"],
+        "hint": "Búsqueda híbrida BM25 + vectores 4-gram integrada en memoria/SQLite sin servicios externos.",
+    },
+]
+
+
 @router.get("/settings", response_class=HTMLResponse)
 @router.post("/settings/refresh-models", response_class=HTMLResponse)
 async def settings_view(request: Request, c: DependencyContainer = Depends(get_container)) -> HTMLResponse:
@@ -84,7 +148,14 @@ async def settings_view(request: Request, c: DependencyContainer = Depends(get_c
                 "temperature": p.temperature,
                 "max_tokens": p.max_tokens,
                 "is_active": p.is_active,
-                "recommended_embedding_models": ["nomic-embed-text", "mxbai-embed-large", "text-embedding-3-small"],
+                "recommended_embedding_models": [
+                    "text-embedding-3-small",
+                    "text-embedding-004",
+                    "nomic-embed-text",
+                    "mxbai-embed-large",
+                    "bge-m3",
+                    "sovereign-4gram",
+                ],
             }
         )
 
@@ -144,10 +215,11 @@ async def settings_view(request: Request, c: DependencyContainer = Depends(get_c
             "active_llm": active_llm,
             "settings": settings,
             "ollama_models": ollama_models,
+            "embedding_presets": EMBEDDING_PROVIDER_PRESETS,
             "db_configs": db_configs,
             "active_db": next((d for d in db_configs if d["is_active"]), db_configs[0]),
             "storage_configs": storage_configs,
             "active_storage": next((s for s in storage_configs if s["is_active"]), storage_configs[0]),
-            "success_message": "Modelos de Ollama actualizados." if request.method == "POST" else "",
+            "success_message": "Catálogo de modelos actualizado." if request.method == "POST" else "",
         },
     )
