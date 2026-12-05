@@ -1,14 +1,24 @@
 {% from "features/landing/components/macros.html" import code %}
 <section id="deploy" class="cf-section" aria-labelledby="deploy-title">
-  <h2 id="deploy-title">Despliegue en Vercel</h2>
-  <p class="cf-lead">Cloud-native: base de datos, archivos y claves de IA se resuelven por variables de entorno. Sin rutas locales rígidas ni secretos en el cliente.</p>
-  <h3 id="deploy-steps">Pasos</h3>
-  {{ code('deploy-cli', 'bash', snippets.DEPLOY_CLI, 'Terminal') }}
-  {{ code('deploy-json', 'json', snippets.VERCEL_JSON, 'vercel.json') }}
-  <div class="cf-callout warn"><p>{{ icon('alert', 16) }} En Vercel el disco es de solo lectura (<code>/tmp</code> es efímero). Sin <code>DATABASE_URL</code> la app usa SQLite en <code>/tmp</code> solo como demo: los datos se pierden entre despliegues.</p></div>
-  <h3 id="deploy-env">Variables de entorno</h3>
-  <div class="cf-table-wrap" role="region" aria-label="Variables de entorno" tabindex="0"><table class="cf-table">
-    <thead><tr><th>Variable</th><th>Obligatoria</th><th>Origen</th><th>Descripción</th></tr></thead>
-    <tbody>{% for v in env_vars %}<tr><td><code>{{ v.name }}</code></td><td>{{ 'Sí' if v.required else 'Opcional' }}</td><td>{{ 'Integración Vercel' if v.source == 'auto' else 'Manual' }}</td><td>{{ v.description }}</td></tr>{% endfor %}</tbody></table></div>
-  <p>La plantilla completa y comentada está en <a href="{{ github_url }}/blob/main/.env.example" rel="noopener"><code>.env.example</code></a>.</p>
+  <h2 id="deploy-title">Despliega donde quieras</h2>
+  <p class="cf-lead">Corre en tu equipo sin dependencias externas, en Docker para tu equipo con RBAC o en Vercel con PostgreSQL y Blob.</p>
+
+  <div class="cf-tabs" role="tablist" aria-label="Entorno de despliegue" data-tabs="deploy-env">
+    <button class="cf-tab" role="tab" id="tab-dep-local" aria-controls="panel-dep-local" aria-selected="true" type="button">Local</button>
+    <button class="cf-tab" role="tab" id="tab-dep-docker" aria-controls="panel-dep-docker" aria-selected="false" type="button">Docker</button>
+    <button class="cf-tab" role="tab" id="tab-dep-vercel" aria-controls="panel-dep-vercel" aria-selected="false" type="button">Vercel</button>
+  </div>
+
+  <div id="panel-dep-local" role="tabpanel" aria-labelledby="tab-dep-local" data-tabpanel-group="deploy-env">
+    {{ code('deploy-local', 'bash', 'pip install -r requirements.txt\npython -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000', 'Terminal (127.0.0.1)') }}
+  </div>
+  <div id="panel-dep-docker" role="tabpanel" aria-labelledby="tab-dep-docker" data-tabpanel-group="deploy-env" hidden>
+    {{ code('deploy-docker', 'bash', 'docker compose up -d --build', 'Docker Compose (AUTH_MODE=enterprise_rbac)') }}
+  </div>
+  <div id="panel-dep-vercel" role="tabpanel" aria-labelledby="tab-dep-vercel" data-tabpanel-group="deploy-env" hidden>
+    {{ code('deploy-cli', 'bash', snippets.DEPLOY_CLI, 'Vercel CLI') }}
+    <div class="cf-callout warn"><p>{{ icon('alert', 16) }} En Vercel el disco es de solo lectura (<code>/tmp</code> es efímero). Configura <code>DATABASE_URL</code> (PostgreSQL) para persistencia real.</p></div>
+  </div>
+
+  <p><a href="/docs/empezar/quickstart-plataforma-docker" class="cf-link-inline">Ver guía completa de despliegue y variables de entorno {{ icon('arrow-right', 14) }}</a></p>
 </section>
