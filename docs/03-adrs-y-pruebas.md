@@ -39,6 +39,10 @@
 ### 2.1 Preparación del entorno e instalación del paquete
 
 ```bash
+# Clonar el repositorio oficial
+git clone https://github.com/Nayid4/ContextForge.git
+cd ContextForge
+
 # Crear y activar entorno virtual (opcional si ya existe .venv)
 python -m venv .venv
 
@@ -50,6 +54,9 @@ source .venv/bin/activate
 
 # Instalar el componente reutilizable y herramientas de desarrollo
 pip install -e ".[dev]"
+
+# Opcional: instalar dependencias de la plataforma web completa
+pip install -r requirements-dev.txt
 ```
 
 ### 2.2 Ejecutar la aplicación de ejemplo de consola
@@ -61,7 +68,11 @@ python examples/agent_knowledge_cli.py
 ### 2.3 Ejecutar pruebas unitarias modulares y verificar cobertura (>= 70%)
 
 ```bash
+# Suite modular del componente reutilizable (cobertura >= 70% requerida; real >= 96%)
 pytest tests/unit/contextforge --cov=contextforge --cov-report=term-missing --cov-fail-under=70
+
+# Suite completa de la plataforma (dominio, aplicación, infraestructura, API, MCP y UI)
+pytest -q
 ```
 
 ### 2.4 Ejecutar verificación de tipado estricto (`mypy --strict`)
@@ -73,7 +84,11 @@ python -m mypy --strict src/shared/contextforge
 ### 2.5 Ejecutar auditoría automática de calidad (<= 300 líneas, 0 deps, 0 fugas `__all__`, 0 stubs LSP)
 
 ```bash
+# Auditoría estructural del componente distribuible
 python scripts/audit_component_quality.py
+
+# Verificación de drift entre Context.md y el código real
+python scripts/verify_context_drift.py
 ```
 
 *(Todos estos pasos se ejecutan automáticamente en GitHub Actions vía [.github/workflows/ci.yml](../.github/workflows/ci.yml).)*

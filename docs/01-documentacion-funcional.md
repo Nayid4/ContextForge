@@ -19,7 +19,7 @@ Los equipos de software que trabajan con proyectos complejos e integran agentes 
   4. Garantizar extensibilidad (OCP/DIP), tipado estricto y cobertura de pruebas unitarias `>= 70%`.
 
 ### Escenarios de Reutilización
-**ContextForge** se instala como paquete Python (`pip install -e .`) y puede reutilizarse sin modificar su código fuente en:
+**ContextForge** se instala directamente desde el repositorio (`pip install git+https://github.com/Nayid4/ContextForge.git` o clonando `https://github.com/Nayid4/ContextForge.git` y ejecutando `pip install -e .`) y puede reutilizarse sin modificar su código fuente en:
 - **Equipos de desarrollo**: consultar reglas, arquitectura y decisiones de los proyectos con IA sin depender de otros compañeros.
 - **Servicios externos y chats con agentes IA**: consumir la API (REST / OpenAI `/v1` / MCP) o importar `contextforge` para integrar agentes sobre las bases de conocimiento (`ask()`).
 - **Pipelines CI/CD y asistentes de Code Review**: compilar *Context Bundles* acotados en tokens (`compile_bundle()`) con las reglas del módulo afectado.
@@ -39,7 +39,7 @@ Los equipos de software que trabajan con proyectos complejos e integran agentes 
 | **RF-02** | `search(query, top_k, mode, ranking, collection)` | Ejecuta recuperación léxica (`lexical`), semántica (`vector`) o híbrida (`hybrid`) aplicando una estrategia de fusión (`rrf`, `weighted` o personalizada). | 1) Lanza `ValueError` si `query` está vacía o `top_k < 1`. 2) Lanza `UnknownStrategyError` ante modo o ranker inexistente. 3) Permite filtrar por `collection` y retorna `list[SearchHit]` ordenada descendentemente por `score`. |
 | **RF-03** | `ask(question, top_k, mode, ranking, system_prompt)` | Recupera los fragmentos más relevantes, construye un prompt fundamentado, invoca `ILLMProvider` y retorna la respuesta junto con citas exactas (`SourceCitation`). | 1) Lanza `EmptyKnowledgeBaseError` si no hay documentos indexados. 2) Traduce cualquier fallo del proveedor externo a `ProviderUnavailableError`. 3) Funciona sin LLM externo gracias al proveedor local extractivo por defecto. |
 | **RF-04** | `compile_bundle(name, query, document_ids, max_tokens, export_format)` | Selecciona documentos relevantes o explícitos respetando estrictamente `max_tokens` y serializa el paquete usando el `IBundleExporter` elegido (`markdown`, `json`, `xml` o custom). | 1) Lanza `TokenBudgetExceededError` si `max_tokens < 50`. 2) Lanza `UnknownExportFormatError` ante formato no registrado. 3) Reporta `included_doc_ids`, `omitted_doc_ids` y `estimated_tokens <= max_tokens`. |
-| **RF-05** | Extensión sin modificación (`register_*` / `ContextForgeBuilder`) | Permite inyectar nuevas estrategias de chunking, ranking, exportación, reglas de validación, observadores, almacenes y proveedores LLM. | 1) Cualquier clase externa que implemente los contratos de `contextforge.contracts` puede registrarse y usarse sin modificar `src/contextforge/`. |
+| **RF-05** | Extensión sin modificación (`register_*` / `ContextForgeBuilder`) | Permite inyectar nuevas estrategias de chunking, ranking, exportación, reglas de validación, observadores, almacenes y proveedores LLM. | 1) Cualquier clase externa que implemente los contratos de `contextforge.contracts` puede registrarse y usarse sin modificar `src/shared/contextforge/`. |
 
 ---
 
@@ -118,7 +118,7 @@ print(bundle.content)
 
 ## 4. Guía de Extensión (Paso a Paso sin Modificar el Componente)
 
-Todos los puntos de extensión están exportados directamente en `contextforge` (definidos en `src/contextforge/contracts.py`).
+Todos los puntos de extensión están exportados directamente en `contextforge` (definidos en `src/shared/contextforge/contracts.py`).
 
 ### Paso a paso general
 1. Importe el contrato deseado desde `contextforge` (`IBundleExporter`, `IHybridRankingStrategy`, `IChunkingStrategy`, `IDocumentRule`, `ILLMProvider`, `IKnowledgeObserver`, `ILexicalStore`, `IVectorStore`).
