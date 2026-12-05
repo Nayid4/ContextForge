@@ -3,12 +3,17 @@ function integrationDocsApp() {
   const boot = window.__CF_INT_BOOT__ || {};
   const projects = boot.projects || [{ slug: boot.activeProject || 'default', name: boot.activeProject || 'default' }];
   const agents = boot.agents || [];
-  const initialProject = boot.activeProject || (projects[0] && projects[0].slug) || 'default';
+  const params = new URLSearchParams(window.location.search || '');
+  const qProject = (params.get('project') || '').trim();
+  const qAgent = (params.get('agent') || '').trim();
+  const initialProject = (qProject && projects.some(p => p.slug === qProject) ? qProject : null) || boot.activeProject || (projects[0] && projects[0].slug) || 'default';
   const initialProjAgents = agents.filter(a => a.project_slug === initialProject);
-  const initialAgent = (initialProjAgents[0] && initialProjAgents[0].slug) || 'assistant';
+  const initialAgent = (qAgent && initialProjAgents.some(a => a.slug === qAgent) ? qAgent : null) || (initialProjAgents[0] && initialProjAgents[0].slug) || 'assistant';
 
   return {
+    hubStep: 1,
     activeSection: 'openai',
+    selectedChannel: 'openai',
     openaiLang: 'python',
     mcpClient: 'cursor',
     restLang: 'curl',
@@ -20,6 +25,106 @@ function integrationDocsApp() {
     baseUrl: boot.baseUrl || window.location.origin,
     testingConnection: false,
     liveTestResult: null,
+    currentUserRole: null,
+    canIssueKeys: false,
+    diagnosticKey: '',
+
+    init() {
+      fetch('/api/v1/auth/me')
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          this.currentUserRole = d && d.role ? d.role : null;
+          this.canIssueKeys = this.currentUserRole === 'Admin';
+        })
+        .catch(() => {
+          this.currentUserRole = null;
+          this.canIssueKeys = false;
+        });
+    },
+
+    chooseChannel(channel) {
+      this.selectedChannel = channel;
+      if (channel === 'widget') this.switchSection('widget');
+      else if (channel === 'mcp') this.switchSection('mcp');
+      else if (channel === 'openai') this.switchSection('openai');
+      else if (channel === 'python' || channel === 'ide_rules') this.switchSection('api');
+      this.hubStep = 3;
+    },
+
+    credentialMeta() {
+      if (this.selectedChannel === 'widget') {
+        return {
+          kind: 'Clave pública (cf_pub_*)',
+          desc: 'Va en el navegador, es de solo lectura, está limitada por origen (allowed_origins) y solo funciona con agentes public.',
+          needsKey: true,
+        };
+      }
+      if (this.selectedChannel === 'python' || this.selectedChannel === 'ide_rules') {
+        return {
+          kind: 'Sin clave para uso en memoria o exportación local',
+          desc: 'El paquete Python contextforge y las reglas para IDE (/bundles) funcionan directamente sin emitir claves de servidor.',
+          needsKey: false,
+        };
+      }
+      return {
+        kind: 'Clave privada de servidor (cf_live_*)',
+        desc: 'Solo para servidores, bots o tu cliente MCP local. Nunca la incrustes en código de navegador.',
+        needsKey: this.authMode === 'enterprise_rbac',
+      };
+    },
+
+    copyKeyRequest() {
+      const meta = this.credentialMeta();
+      const text = `Solicitud de clave ${meta.kind} para ContextForge\n- Proyecto: ${this.selectedProject}\n- Agente: ${this.selectedProject}/${this.selectedAgent}\n- Canal: ${this.selectedChannel}\n- Alcance mínimo sugerido: 1 agente y cuota diaria controlada.`;
+      if (typeof this.copyCode === 'function') this.copyCode(text, 'Solicitud de clave');
+    },
+
+    diagnosticHints() {
+      return [
+        {
+          id: 'origin',
+          symptom: 'El widget no aparece o da error de origen',
+          cause: 'El dominio anfitrión no está en allowed_origins de la clave cf_pub_*.',
+          actionLabel: 'Revisar claves en Ajustes',
+          actionHref: '/settings',
+        },
+        {
+          id: '401',
+          symptom: 'La API responde HTTP 401',
+          cause: 'La clave está mal copiada, falta el encabezado Authorization / X-API-Key o fue revocada.',
+          actionLabel: 'Emitir clave nueva (Admin)',
+          actionHref: '/settings',
+        },
+        {
+          id: 'private_agent',
+          symptom: 'El agente no aparece en /v1/models',
+          cause: 'El agente tiene visibility=private o no está incluido en allowed_agents de tu clave.',
+          actionLabel: 'Revisar visibilidad en Agentes',
+          actionHref: '/agents',
+        },
+        {
+          id: 'quota',
+          symptom: 'HTTP 429: cuota diaria agotada',
+          cause: 'Se alcanzó daily_quota_requests del agente o de la clave.',
+          actionLabel: 'Ajustar cuota en Agentes',
+          actionHref: '/agents',
+        },
+        {
+          id: 'sovereign',
+          symptom: 'Bloqueo en proyecto Solo IA local',
+          cause: 'El proyecto tiene sovereign_only activo pero el agente usa un motor con egreso a la nube.',
+          actionLabel: 'Cambiar motor del agente',
+          actionHref: '/agents',
+        },
+        {
+          id: 'mcp',
+          symptom: 'El servidor MCP no conecta en enterprise_rbac',
+          cause: 'Falta X-API-Key en la configuración SSE/STDIO. Recuerda que MCP expone 3 herramientas: search_project_context, get_document_full y list_project_structure.',
+          actionLabel: 'Ver referencia MCP',
+          actionHref: '/docs/referencia/herramientas-mcp',
+        },
+      ];
+    },
 
     projectAgents() {
       return this.agents.filter(a => a.project_slug === this.selectedProject);
@@ -66,7 +171,11 @@ function integrationDocsApp() {
           const count = Array.isArray(mData.data) ? mData.data.length : 0;
           this.liveTestResult = { ok: true, latencyMs: ms, message: `Conexión verificada con ${this.baseUrl}: servicio saludable y ${count} agente(s) accesibles en /v1/models.` };
         } else if (mRes.status === 401 || mRes.status === 403) {
+          this.diagnosticKey = '401';
           this.liveTestResult = { ok: true, latencyMs: ms, message: `Servidor saludable en ${this.baseUrl} (modo ${this.authMode}: /v1/models exige Bearer JWT o X-API-Key).` };
+        } else if (mRes.status === 429) {
+          this.diagnosticKey = 'quota';
+          this.liveTestResult = { ok: false, latencyMs: ms, message: `Cuota diaria o límite de tasa alcanzado (HTTP 429). Revisa el diagnóstico abajo.` };
         } else {
           this.liveTestResult = { ok: false, latencyMs: ms, message: `El servidor respondió HTTP ${hRes.status} / ${mRes.status}.` };
         }
@@ -100,7 +209,7 @@ function integrationDocsApp() {
     },
 
     getWidgetSnippet() {
-      return `<script\n  src="${this.baseUrl}/static/js/contextforge-chat-widget.js"\n  data-project="${this.selectedProject}"\n  data-agent="${this.selectedAgent}"\n  data-endpoint="${this.baseUrl}"\n  data-publishable-key="cf_pub_generar_en_configuracion"\n  data-title="Asistente ${this.selectedProject}"\n  defer></script>`;
+      return `<script\n  src="${this.baseUrl}/static/js/contextforge-chat-widget.js"\n  data-project="${this.selectedProject}"\n  data-agent="${this.selectedAgent}"\n  data-endpoint="${this.baseUrl}"\n  data-publishable-key="cf_pub_REEMPLAZAR"\n  data-show-citation-titles="false"\n  data-title="Asistente ${this.selectedProject}"\n  defer></script>`;
     },
 
     getWebhookVerifySnippet() {
