@@ -4,6 +4,6 @@
   <div class="cf-table-wrap" role="region" aria-label="Interfaces de la plataforma" tabindex="0"><table class="cf-table">
     <thead><tr><th>Interfaz</th><th>Ruta</th><th>Descripción</th></tr></thead>
     <tbody>{% for name, path, desc in platform_endpoints %}<tr><td>{{ name }}</td><td><code>{{ path }}</code></td><td>{{ desc }}</td></tr>{% endfor %}</tbody></table></div>
-  <div class="cf-cta-row"><a class="cf-btn cf-btn-primary" href="{{ app_path }}">{{ icon('play', 16) }} Abrir Playground / App</a>
-    <a class="cf-btn" href="/api/docs">{{ icon('terminal', 16) }} OpenAPI</a></div>
+  <div class="cf-cta-row"><a class="cf-btn" href="{{ app_path }}">{{ icon('play', 16) }} Abrir workspace</a>
+    <a class="cf-btn" href="/api/docs">{{ icon('terminal', 16) }} Ver referencia OpenAPI</a></div>
 </section>
