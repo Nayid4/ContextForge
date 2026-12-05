@@ -199,7 +199,7 @@
             placeholder="se-genera-automaticamente"
             class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-mono"
           >
-          <p class="text-[11px] text-slate-400 mt-1 font-mono">Carpeta: ./docs/<span x-text="newSlug || 'mi-proyecto'"></span>/</p>
+          <p class="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Almacenamiento: Base de datos (exportable a .md, .zip y JSON)</p>
         </div>
 
         <div>
@@ -242,8 +242,11 @@
           <option value="{{ proj.slug }}">{{ proj.name }} ({{ proj.slug }})</option>
           {% endfor %}
         </select>
-        <a :href="`/api/v1/projects/${encodeURIComponent(webhookProjectSlug)}/export`" :download="`${webhookProjectSlug}-bundle.json`" class="px-3.5 py-1.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold transition inline-flex items-center gap-1.5">
-          <i class="fa-solid fa-download text-[11px] text-[var(--accent)]"></i><span>Exportar proyecto JSON</span>
+        <a :href="`/api/v1/projects/${encodeURIComponent(webhookProjectSlug)}/export-markdown`" :download="`${webhookProjectSlug}-markdown.zip`" class="cf-btn-secondary">
+          {{ icon('download', 12) }}<span>Exportar Markdown (.zip)</span>
+        </a>
+        <a :href="`/api/v1/projects/${encodeURIComponent(webhookProjectSlug)}/export`" :download="`${webhookProjectSlug}-bundle.json`" class="cf-btn-secondary">
+          {{ icon('download', 12) }}<span>Exportar proyecto JSON</span>
         </a>
       </div>
     </div>

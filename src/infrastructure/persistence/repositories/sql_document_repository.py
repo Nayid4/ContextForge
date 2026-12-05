@@ -128,7 +128,7 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
         document: DocumentAggregate,
         new_version: DocumentVersionEntity | None = None,
         *,
-        write_to_disk: bool = True,
+        write_to_disk: bool = False,
     ) -> DocumentAggregate:
         async with self._sm() as s:
             row = (await s.execute(select(BookORM).where(BookORM.id == document.id))).scalar_one_or_none()
@@ -219,10 +219,6 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
             ).scalar_one_or_none()
             if row is None:
                 return False
-            root = (await self._resolve_project_root(s, project_slug)).resolve()
-            target = (root / norm_path).resolve()
-            if target.is_relative_to(root) and target.exists() and target.is_file():
-                target.unlink()
             await s.execute(delete(DocumentVersionORM).where(DocumentVersionORM.book_id == row.id))
             await s.delete(row)
             await s.commit()

@@ -410,6 +410,50 @@ async def resolve_document_sync_conflict(
     }
 
 
+async def _build_markdown_export_response(
+    *,
+    path: str,
+    project: str,
+    principal: AuthPrincipal,
+    c: DependencyContainer,
+) -> Response:
+    doc = await c.doc_repo.get_by_path(path, project_slug=project)
+    if doc is None:
+        raise DomainException(DomainError.not_found("document_not_found", f"Documento '{path}' no encontrado."))
+    can_draft = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=project)
+    if doc.status != EditorialStatus.PUBLISHED and can_draft.is_error:
+        raise DomainException(DomainError.forbidden("draft_export_forbidden", "Solo usuarios editores pueden exportar documentos sin publicar (BR-05)."))
+    raw_name = Path(doc.path).name or "documento.md"
+    safe_name = raw_name if raw_name.lower().endswith(".md") else f"{raw_name}.md"
+    return Response(
+        content=doc.content_markdown,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
+@router.get("/export")
+async def export_single_document_markdown(
+    path: str = Query(..., min_length=1),
+    project: str = Query("default"),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
+    c: DependencyContainer = Depends(get_container),
+) -> Response:
+    """Exporta el contenido Markdown almacenado en BD como archivo .md descargable."""
+    return await _build_markdown_export_response(path=path, project=project, principal=principal, c=c)
+
+
+@router.get("/export/{project}/{doc_path:path}")
+async def export_single_document_markdown_by_path(
+    project: str,
+    doc_path: str,
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
+    c: DependencyContainer = Depends(get_container),
+) -> Response:
+    """Exporta el contenido Markdown almacenado en BD usando ruta limpia (sin query params)."""
+    return await _build_markdown_export_response(path=doc_path, project=project, principal=principal, c=c)
+
+
 @router.delete("")
 async def delete_document(
     request: Request,

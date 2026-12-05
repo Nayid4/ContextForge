@@ -1,5 +1,4 @@
 from __future__ import annotations
-from pathlib import Path
 from application.projects.commands.CreateProject.CreateProjectCommand import CreateProjectCommand
 from domain.common import DomainError, ErrorOr
 from domain.projects import IProjectRepositoryPort, ProjectEntity
@@ -24,6 +23,5 @@ class CreateProjectCommandHandler:
         existing = await self._repo.get_by_slug(proj.slug)
         if existing is not None:
             return ErrorOr.fail(DomainError.conflict("duplicate_project_slug", f"Ya existe un proyecto con el slug '{proj.slug}' (BR-01)."))
-        Path(proj.path).mkdir(parents=True, exist_ok=True)
         saved = await self._repo.save(proj)
         return ErrorOr.ok(saved)

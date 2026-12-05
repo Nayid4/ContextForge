@@ -49,6 +49,15 @@
         <span class="hidden sm:inline">Copiar cita</span>
       </button>
 
+      <a
+        href="/api/v1/documents/export/{{ doc.project_slug }}/{{ doc.path }}"
+        class="cf-btn-ghost"
+        title="Exportar este documento como archivo Markdown (.md)"
+      >
+        {{ icon('download', 13) }}
+        <span class="hidden sm:inline">Exportar .md</span>
+      </a>
+
       <button
         type="button"
         @click="propsOpen = !propsOpen"

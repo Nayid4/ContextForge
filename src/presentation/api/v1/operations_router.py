@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import re
 from typing import Any
 import uuid
-from fastapi import APIRouter, Depends, Query, Request
+import zipfile
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from domain.agents import AgentEntity, AgentEvalCaseEntity
 from domain.common import DomainError, DomainException
@@ -455,6 +457,45 @@ async def delete_project_webhook(
         client_ip=request.client.host if request.client else "local",
     )
     return {"deleted": deleted, "webhook_id": webhook_id}
+
+
+@router.get("/projects/{slug}/export-markdown")
+async def export_project_markdown_zip(
+    slug: str,
+    request: Request,
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="slug")),
+    c: DependencyContainer = Depends(get_container),
+) -> Response:
+    """Exporta todos los documentos Markdown del proyecto (almacenados en BD) como archivo .zip."""
+    proj = await c.project_repo.get_by_slug(slug)
+    if proj is None:
+        raise DomainException(DomainError.not_found("project_not_found", f"Proyecto '{slug}' no encontrado."))
+    docs = await c.doc_repo.list_all(project_slug=slug)
+    can_draft = not principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=slug).is_error
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for d in docs:
+            if d.status != EditorialStatus.PUBLISHED and not can_draft:
+                continue
+            rel = d.path.lstrip("/").replace("\\", "/")
+            if not rel or ".." in rel.split("/"):
+                continue
+            zf.writestr(rel, d.content_markdown or "")
+    await c.event_store.append_audit(
+        actor_id=principal.subject_id,
+        role=principal.role.value,
+        project_slug=slug,
+        operation="project.export_markdown",
+        resource_id=slug,
+        succeeded=True,
+        latency_ms=0.0,
+        client_ip=request.client.host if request.client else "local",
+    )
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{slug}-markdown.zip"'},
+    )
 
 
 # --- Portable Full Project Export / Import ---
