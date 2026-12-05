@@ -18,6 +18,8 @@ function agentsStudioApp() {
     playLoading: false,
     playResult: null,
     versions: [],
+    compareFrom: '',
+    compareTo: '',
     evalCases: [],
     evalRunning: false,
     evalReport: null,
@@ -239,7 +241,41 @@ function agentsStudioApp() {
       if (res.ok) {
         const data = await res.json();
         this.versions = data.versions || [];
+        if (this.versions.length >= 2) {
+          this.compareFrom = String(this.versions[1].version_number);
+          this.compareTo = String(this.versions[0].version_number);
+        } else if (this.versions.length === 1) {
+          this.compareFrom = String(this.versions[0].version_number);
+          this.compareTo = String(this.versions[0].version_number);
+        }
       }
+    },
+
+    versionDiffRows() {
+      const a = this.versions.find((v) => String(v.version_number) === String(this.compareFrom));
+      const b = this.versions.find((v) => String(v.version_number) === String(this.compareTo));
+      if (!a || !b) return [];
+      const snapA = a.snapshot || a;
+      const snapB = b.snapshot || b;
+      const fields = [
+        ['Resumen de cambio', 'change_summary'],
+        ['Nombre', 'name'],
+        ['Visibilidad', 'visibility'],
+        ['Proveedor LLM', 'llm_provider'],
+        ['Modelo', 'llm_model'],
+        ['Temperatura', 'temperature'],
+        ['Top-K fragmentos', 'top_k'],
+        ['Respaldo documental', 'min_grounding_score'],
+        ['Cuota diaria', 'daily_quota_requests'],
+        ['System Prompt', 'system_prompt'],
+      ];
+      return fields.map(([label, key]) => {
+        const va = snapA[key] !== undefined ? snapA[key] : a[key];
+        const vb = snapB[key] !== undefined ? snapB[key] : b[key];
+        const sa = Array.isArray(va) ? va.join(', ') : String(va ?? '—');
+        const sb = Array.isArray(vb) ? vb.join(', ') : String(vb ?? '—');
+        return { label, before: sa, after: sb, changed: sa !== sb };
+      });
     },
 
     async rollbackAgent(targetVersion) {

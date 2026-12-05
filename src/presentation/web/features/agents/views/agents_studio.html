@@ -330,21 +330,67 @@
         </div>
       </div>
 
-      <!-- TAB 4: AGENT VERSIONS & ROLLBACK -->
-      <div x-show="tab === 'versions'" style="display: none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-3 shadow-xs text-xs">
-        <h3 class="font-bold text-slate-900 dark:text-white">Historial inmutable de versiones del agente</h3>
-        <template x-for="v in versions" :key="v.version_id">
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div>
-              <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400" x-text="`v${v.version_number}`"></span>
-              <span class="ml-2 text-slate-700 dark:text-slate-300" x-text="v.change_summary"></span>
-              <span class="ml-2 font-mono text-[10px] text-slate-400" x-text="v.author_id"></span>
-            </div>
-            <button type="button" x-show="v.version_number !== form.current_version" @click="rollbackAgent(v.version_number)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer">
-              Restaurar
-            </button>
+      <!-- TAB 4: AGENT VERSIONS, VISUAL DIFF & ROLLBACK -->
+      <div x-show="tab === 'versions'" style="display: none;" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 space-y-4 shadow-xs text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-[var(--text-primary)]">Historial inmutable y comparador visual de versiones</h3>
+          <div x-show="versions.length >= 2" class="flex flex-wrap items-center gap-2 text-[11px]">
+            <label class="text-[var(--text-muted)]">Comparar:</label>
+            <select x-model="compareFrom" aria-label="Versión base a comparar" class="px-2.5 py-1 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] font-mono text-[var(--text-primary)]">
+              <template x-for="v in versions" :key="'from-' + v.version_id">
+                <option :value="String(v.version_number)" x-text="`v${v.version_number}`"></option>
+              </template>
+            </select>
+            <span class="text-[var(--text-muted)]">frente a</span>
+            <select x-model="compareTo" aria-label="Versión destino a comparar" class="px-2.5 py-1 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] font-mono text-[var(--text-primary)]">
+              <template x-for="v in versions" :key="'to-' + v.version_id">
+                <option :value="String(v.version_number)" x-text="`v${v.version_number}`"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+
+        <!-- Side-by-side visual diff table -->
+        <template x-if="versions.length >= 2 && compareFrom && compareTo">
+          <div class="overflow-x-auto rounded-xl border border-[var(--border)]">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-[var(--surface-soft)] text-[var(--text-muted)] uppercase tracking-wider text-[10px]">
+                <tr>
+                  <th class="px-3 py-2">Campo</th>
+                  <th class="px-3 py-2 font-mono" x-text="`v${compareFrom}`"></th>
+                  <th class="px-3 py-2 font-mono" x-text="`v${compareTo}`"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                <template x-for="row in versionDiffRows()" :key="row.label">
+                  <tr :class="row.changed ? 'bg-amber-500/10' : ''">
+                    <td class="px-3 py-2 font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                      <span x-text="row.label"></span>
+                      <span x-show="row.changed" class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px]">Cambió</span>
+                    </td>
+                    <td class="px-3 py-2 font-mono text-[var(--text-secondary)] break-words max-w-[260px]" x-text="row.before"></td>
+                    <td class="px-3 py-2 font-mono text-[var(--text-primary)] break-words max-w-[260px]" x-text="row.after"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
           </div>
         </template>
+
+        <div class="space-y-2">
+          <template x-for="v in versions" :key="v.version_id">
+            <div class="p-3 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] flex items-center justify-between gap-2">
+              <div>
+                <span class="font-mono font-bold text-[var(--accent)]" x-text="`v${v.version_number}`"></span>
+                <span class="ml-2 text-[var(--text-primary)]" x-text="v.change_summary"></span>
+                <span class="ml-2 font-mono text-[10px] text-[var(--text-muted)]" x-text="v.author_id"></span>
+              </div>
+              <button type="button" x-show="v.version_number !== form.current_version" @click="rollbackAgent(v.version_number)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer">
+                Restaurar versión
+              </button>
+            </div>
+          </template>
+        </div>
       </div>
       <!-- TAB 5: CONTINUOUS AGENT EVALUATION -->
       <div x-show="tab === 'evals'" style="display: none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-xs text-xs">
