@@ -4,6 +4,8 @@ function llmSettingsApp() {
   return {
     settingsTab: 'llm',
     activeCategory: 'all',
+    advisorGoal: '',
+    advisorHint: '',
     activeProject: boot.activeProject || 'default',
     authMode: boot.authMode || 'local',
     bindHost: boot.bindHost || '127.0.0.1',
@@ -34,6 +36,33 @@ function llmSettingsApp() {
       enable_dlp_redaction: boot.enableDlpRedaction ?? true,
       enable_extractive_fallback: boot.enableExtractiveFallback ?? true,
     },
+    applyEngineGoal(goal) {
+      this.advisorGoal = goal;
+      const pick = (preferredList) => {
+        for (const id of preferredList) {
+          const found = (this.configs || []).find((c) => c.provider === id);
+          if (found) return found;
+        }
+        return (this.configs || [])[0] || null;
+      };
+      if (goal === 'privacy') {
+        this.activeCategory = 'local_http';
+        const target = pick(['ollama', 'lmstudio', 'extractive_fallback']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado para privacidad total: Ollama local o LM Studio (nada sale de tu red; compatible con proyectos Solo IA local).';
+      } else if (goal === 'quality') {
+        this.activeCategory = 'cloud_api';
+        const target = pick(['gemini', 'openai', 'anthropic', 'openrouter']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado para máxima calidad: Gemini, OpenAI o Anthropic API (con ocultación DLP antes de enviar fragmentos).';
+      } else if (goal === 'zero_cost') {
+        this.activeCategory = 'all';
+        const target = pick(['extractive_fallback', 'ollama']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado sin costo ni API keys: Fallback extractivo local u Ollama en tu equipo.';
+      }
+    },
+
     dbConfigs: boot.dbConfigs || [],
     activeDatabase: boot.activeDatabase || 'sqlite',
     selectedDatabase: boot.activeDatabase || 'sqlite',
