@@ -375,20 +375,24 @@ async def create_draft_revision_from_published(
     payload: DraftRevisionPayload,
     request: Request,
     response: Response,
+    if_match: str | None = Header(default=None, alias="If-Match"),
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
-    """BR-04: Creates a new draft revision of a published document without modifying live published_version or RAG."""
+    """BR-04 & BR-03: Creates a new draft revision of a published document with optimistic concurrency and tag preservation."""
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
     if chk.is_error:
         raise DomainException(chk.first_error)
     doc = await c.doc_repo.get_by_path(payload.path, project_slug=payload.project_slug)
     if doc is None:
         raise DomainException(DomainError.not_found("document_not_found", f"Documento '{payload.path}' no encontrado."))
+    exp_ver = payload.expected_version if payload.expected_version is not None else _parse_if_match_version(if_match)
     ver_res = doc.apply_edit(
         title=payload.title,
         content_markdown=payload.content_markdown,
+        tags=payload.tags,
         author=principal.display_name,
+        expected_version=exp_ver,
         create_draft_revision=True,
         change_summary=payload.change_summary,
     )
