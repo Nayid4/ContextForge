@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Documentación | ContextForge{% endblock %}</title>
+  <meta name="description" content="Documentación de ContextForge ordenada por intención: Empezar, Guías, Referencia y Conceptos.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 22V10l7 6 7-6v12' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="/static/js/theme.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/ui_components.css">
+  <link rel="stylesheet" href="/static/css/docs_portal.css">
+</head>
+<body class="cf-portal">
+  <a class="skip-link" href="#docs-main">Saltar al contenido</a>
+
+  <header class="cf-p-topbar">
+    <button id="docs-nav-toggle" type="button" class="cf-p-iconbtn cf-p-menu-btn" aria-label="Abrir índice de documentación" aria-controls="docs-tree" aria-expanded="false">{{ icon('menu', 18) }}</button>
+    <a class="cf-p-brand" href="/" aria-label="ContextForge, página principal">
+      <span class="cf-p-brand-mark" aria-hidden="true">{{ icon('layers', 17) }}</span>
+      <span>ContextForge</span>
+    </a>
+    <nav class="cf-p-nav" aria-label="Navegación superior">
+      <a href="/">Producto</a>
+      <a href="/docs" aria-current="page">Documentación</a>
+      <a href="/#sandbox">Sandbox</a>
+      <a href="/api/docs">API</a>
+    </nav>
+    <span class="cf-p-spacer"></span>
+    <button id="docs-search-open" type="button" class="cf-p-searchbtn" aria-label="Buscar en la documentación (Ctrl+K)">
+      {{ icon('search', 15) }}
+      <span>Buscar documentación...</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+    <button id="theme-toggle" type="button" class="cf-p-iconbtn" aria-pressed="false" aria-label="Cambiar tema" title="Cambiar tema">
+      <span data-theme-icon="light">{{ icon('sun', 18) }}</span>
+      <span data-theme-icon="dark" hidden>{{ icon('moon', 18) }}</span>
+    </button>
+    <a class="cf-p-btn" href="/app">Abrir workspace {{ icon('arrow-right', 15) }}</a>
+  </header>
+
+  <div id="docs-scrim" class="cf-p-scrim" aria-hidden="true"></div>
+
+  <div class="cf-p-shell {% block shell_class %}{% endblock %}">
+    <aside id="docs-tree" class="cf-p-tree" aria-label="Índice por intención">
+      {% for sec in sections %}
+      <details class="cf-p-group" {% if sec.key == 'empezar' or sec.key == active_section %}open{% endif %}>
+        <summary>{{ sec.label }}</summary>
+        <ul class="cf-p-links">
+          {% for item in pages_by_section[sec.key] %}
+          <li>
+            <a href="/docs/{{ item.section }}/{{ item.slug }}" {% if item.section == active_section and item.slug == active_slug %}aria-current="page"{% endif %}>
+              {{ item.title }}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+    </aside>
+
+    {% block body %}{% endblock %}
+  </div>
+
+  <!-- Ctrl+K Search Modal -->
+  <div id="docs-search-modal" class="cf-p-modal" role="dialog" aria-modal="true" aria-label="Buscar en la documentación" hidden>
+    <div class="cf-p-modal-box">
+      <div class="cf-p-modal-head">
+        {{ icon('search', 16) }}
+        <input id="docs-search-input" type="search" placeholder="Busca guías, API Python, MCP, widget, RBAC..." autocomplete="off">
+        <kbd style="font-family:var(--font-mono);font-size:.72rem;color:var(--text-muted)">ESC</kbd>
+      </div>
+      <div id="docs-search-results" class="cf-p-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/docs_search.js" defer></script>
+</body>
+</html>

@@ -13,6 +13,7 @@ from presentation.web.features.home.routes import router as home_router
 from presentation.web.features.integrations.routes import router as integrations_router
 from presentation.web.features.landing.routes import router as landing_router
 from presentation.web.features.knowledge_health.routes import router as knowledge_health_router
+from presentation.web.features.product_docs.routes import router as product_docs_router
 from presentation.web.features.projects.routes import router as projects_router
 from presentation.web.features.rag_chat.routes import router as rag_chat_router
 from presentation.web.features.settings.routes import router as settings_router
@@ -30,3 +31,4 @@ web_router.include_router(bundler_router)
 web_router.include_router(projects_router)
 web_router.include_router(settings_router)
 web_router.include_router(integrations_router)
+web_router.include_router(product_docs_router)

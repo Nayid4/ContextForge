@@ -1,0 +1,88 @@
+{% extends "features/product_docs/layouts/docs_base.html" %}
+
+{% block title %}{{ page.title }} — Documentación | ContextForge{% endblock %}
+
+{% block body %}
+<main id="docs-main" class="cf-p-main" tabindex="-1">
+  <nav class="cf-p-crumbs" aria-label="Migas de pan">
+    <a href="/">ContextForge</a>
+    <span>/</span>
+    <a href="/docs">Documentación</a>
+    <span>/</span>
+    <span>{{ section_meta.label }}</span>
+  </nav>
+
+  <h1 style="font-size:clamp(1.65rem,3.5vw,2.2rem);margin:0;letter-spacing:-.025em">{{ page.title }}</h1>
+
+  <div class="cf-p-meta">
+    <span class="cf-p-pill">{{ page.estimated_minutes }} min</span>
+    <span class="cf-p-pill">Nivel: {{ page.level }}</span>
+    <span class="cf-p-pill">Revisado: {{ page.reviewed_at }}</span>
+    <span class="cf-p-pill">Componente v{{ component_version }}</span>
+  </div>
+
+  <section class="cf-p-openbox" aria-label="Resumen y requisitos">
+    <div><strong>Lo que lograrás:</strong> {{ page.goal }}</div>
+    <div>
+      <strong>Antes de empezar:</strong>
+      <ul>
+        {% for req in page.prerequisites %}
+        <li>{{ req }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {% for blk in page.blocks %}
+  <section id="{{ blk.anchor }}" class="cf-p-block">
+    <h2>{{ blk.heading }}</h2>
+    <p>{{ blk.body }}</p>
+    {% if blk.code %}
+    <div class="cf-p-codewrap">
+      <div class="cf-p-codehead">
+        <span>{{ blk.code_label or blk.code_lang }}</span>
+        <button type="button" class="cf-p-copybtn" data-docs-copy>Copiar</button>
+      </div>
+      <pre><code>{{ blk.code }}</code></pre>
+    </div>
+    {% endif %}
+    {% if blk.callout_text %}
+    <div class="cf-p-callout cf-p-callout--{{ blk.callout_kind or 'NOTE' }}">
+      <strong>{{ blk.callout_kind or 'NOTA' }}:</strong> {{ blk.callout_text }}
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section id="verificacion" class="cf-p-verify">
+    <h2>Cómo saber que funcionó</h2>
+    <p>{{ page.verification }}</p>
+  </section>
+
+  <section class="cf-p-next" aria-label="Siguientes pasos">
+    <h2 style="font-size:1.05rem;margin:0">Siguientes pasos</h2>
+    <div class="cf-p-next-links">
+      {% for href, label in page.next_links %}
+      <a class="cf-p-btn {% if loop.first %}cf-p-btn-primary{% endif %}" href="{{ href }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="cf-p-vote" data-docs-vote="{{ page.section }}-{{ page.slug }}">
+      <span>¿Te sirvió esta página?</span>
+      <button type="button" class="cf-p-btn" data-vote="si">Sí</button>
+      <button type="button" class="cf-p-btn" data-vote="no">No</button>
+      <span data-vote-status aria-live="polite"></span>
+    </div>
+  </section>
+</main>
+
+<aside class="cf-p-toc" aria-label="En esta página">
+  <h2>En esta página</h2>
+  <ul>
+    {% for blk in page.blocks %}
+    <li><a href="#{{ blk.anchor }}">{{ blk.heading }}</a></li>
+    {% endfor %}
+    <li><a href="#verificacion">Cómo saber que funcionó</a></li>
+  </ul>
+</aside>
+{% endblock %}
