@@ -109,7 +109,10 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
   .cf-p-tree { position: fixed; z-index: 60; inset: var(--docs-topbar-h) auto 0 0; width: min(86vw, 300px); background: var(--surface-raised); transform: translateX(-104%); transition: transform var(--motion-base) ease; box-shadow: var(--shadow); }
   body.docs-nav-open .cf-p-tree { transform: none; }
   body.docs-nav-open .cf-p-scrim { display: block; position: fixed; inset: var(--docs-topbar-h) 0 0 0; z-index: 55; background: rgba(0, 0, 0, .45); }
-  .cf-p-topbar { gap: .45rem; padding: 0 .75rem; }
+  .cf-p-topbar { gap: .38rem; padding: 0 .65rem; }
+  .cf-p-brand { font-size: .9rem; gap: .4rem; }
+  .cf-p-searchbtn { padding: .42rem .55rem; }
   .cf-p-searchbtn span, .cf-p-searchbtn kbd { display: none; }
-  .cf-p-btn { padding: .42rem .68rem; font-size: .8rem; }
+  .cf-p-topbar .cf-p-btn { padding: .4rem .6rem; font-size: .76rem; }
+  .cf-p-topbar .cf-p-btn svg { display: none; }
 }
