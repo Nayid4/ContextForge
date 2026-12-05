@@ -39,3 +39,8 @@
   body.nav-open .cf-scrim { display: block; position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 55; background: rgba(0,0,0,.45); }
   .cf-main { padding: 0 1.1rem 3rem; }
 }
+@media (max-width: 640px) {
+  .cf-topbar { gap: .45rem; padding: 0 .75rem; }
+  .cf-topbar .cf-btn { padding: .42rem .68rem; font-size: .8rem; white-space: nowrap; }
+  .cf-brand { gap: .45rem; font-size: .95rem; }
+}
