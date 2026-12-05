@@ -1,11 +1,11 @@
 /* ContextForge docs landing — code blocks, install tabs, sandbox, visual manual figures. */
-.cf-code { position: relative; margin: 1rem 0 1.4rem; border-radius: var(--radius); background: var(--bg-code); border: 1px solid #26272b; overflow: hidden; }
-.cf-code-head { display: flex; align-items: center; justify-content: space-between; padding: .45rem .6rem .45rem .9rem; border-bottom: 1px solid #1f2024; color: #9aa0a6; font: 600 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.cf-code { position: relative; margin: 1rem 0 1.4rem; border-radius: var(--radius); background: var(--bg-code); border: 1px solid var(--code-border); overflow: hidden; }
+.cf-code-head { display: flex; align-items: center; justify-content: space-between; padding: .45rem .6rem .45rem .9rem; background: var(--code-header-bg); border-bottom: 1px solid var(--code-border); color: var(--text-secondary); font: 600 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
 .cf-code pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; font: .84rem/1.65 var(--font-mono); color: var(--code-fg); tab-size: 4; }
 .cf-code code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
-.cf-copy { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border-radius: 7px; border: 1px solid #34363b; background: #17181b; color: #d4d4d8; font: 600 .74rem var(--font-sans); cursor: pointer; }
-.cf-copy:hover { background: #202226; }
-.cf-copy.done { color: #4ade80; border-color: #1f5c36; background: #0e2418; }
+.cf-copy { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font: 600 .74rem var(--font-sans); cursor: pointer; }
+.cf-copy:hover { background: var(--surface-soft); border-color: var(--accent); color: var(--accent); }
+.cf-copy.done { color: var(--success); border-color: var(--success); background: var(--success-soft); }
 .tk-kw { color: var(--code-kw); } .tk-str { color: var(--code-str); } .tk-num { color: var(--code-num); } .tk-cm { color: var(--code-comment); font-style: italic; } .tk-fn { color: var(--code-fn); }
 .cf-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--border); margin-bottom: .6rem; }
 .cf-tab { border: 0; background: transparent; padding: .32rem .8rem; border-radius: 7px; font: 600 .84rem var(--font-sans); color: var(--fg-muted); cursor: pointer; }

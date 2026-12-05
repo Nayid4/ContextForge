@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}ContextForge | Base de Conocimiento para Agentes IA{% endblock %}</title>
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/ui_components.css">
-  <script src="/static/js/theme.js"></script>
-  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=6">
+  <link rel="stylesheet" href="/static/css/ui_components.css?v=6">
+  <script src="/static/js/theme.js?v=6"></script>
+  <link rel="stylesheet" href="/static/css/main.css?v=6">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -16,7 +16,14 @@
         extend: {
           colors: {
             brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' },
-            surface: { base: '#0a0b10', sidebar: '#11131a', card: '#161922', cardHover: '#1c202d', border: '#232738', borderLight: '#30364c' }
+            surface: {
+              base: 'var(--surface-base)',
+              sidebar: 'var(--surface-sidebar)',
+              card: 'var(--surface-raised)',
+              cardHover: 'var(--surface-soft)',
+              border: 'var(--border)',
+              borderLight: 'var(--border-strong)'
+            }
           },
           fontFamily: {
             sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
@@ -28,24 +35,25 @@
   </script>
   <script src="https://unpkg.com/htmx.org@2.0.3"></script>
   <script src="https://unpkg.com/htmx-ext-sse@2.2.2/sse.js"></script>
-  <script src="/static/js/modules/searchable_combobox.js?v=4"></script>
+  <script src="/static/js/modules/searchable_combobox.js?v=6"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link id="cf-hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <link id="cf-hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" disabled>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <script src="/static/js/modules/markdown_renderer.js?v=4"></script>
+  <script src="/static/js/modules/markdown_renderer.js?v=5"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <script src="/static/js/icons.js"></script>
-  <script src="/static/js/skeleton_loader.js"></script>
-  <script src="/static/js/trust_seal.js"></script>
+  <script src="/static/js/icons.js?v=6"></script>
+  <script src="/static/js/skeleton_loader.js?v=6"></script>
+  <script src="/static/js/trust_seal.js?v=6"></script>
   <script src="/static/js/confirm_modal.js"></script>
   <script src="/static/js/realtime_client.js"></script>
-  <link rel="stylesheet" href="/static/css/base_theme_part1.css">
-  <link rel="stylesheet" href="/static/css/base_theme_part2.css?v=4">
-  <link rel="stylesheet" href="/static/css/base_theme_part3.css">
+  <link rel="stylesheet" href="/static/css/base_theme_part1.css?v=6">
+  <link rel="stylesheet" href="/static/css/base_theme_part2.css?v=6">
+  <link rel="stylesheet" href="/static/css/base_theme_part3.css?v=6">
 </head>
 <body class="h-full bg-[var(--surface-base)] text-[var(--text-primary)] flex overflow-hidden selection:bg-brand-500 selection:text-white" x-data="{ sidebarOpen: false }">
 
@@ -58,30 +66,30 @@
   {% include "layouts/partials/sidebar_nav.html" %}
 
   <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-    <header class="h-14 border-b border-slate-200 dark:border-[#1e2235] bg-white/90 dark:bg-[#0e1017]/90 backdrop-blur px-4 sm:px-6 flex items-center justify-between shrink-0">
+    <header class="h-14 border-b border-[var(--border)] bg-[var(--surface-raised)]/95 backdrop-blur px-4 sm:px-6 flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-2.5 min-w-0">
         <button type="button" @click="sidebarOpen = !sidebarOpen" class="md:hidden p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)] transition cursor-pointer" aria-label="Abrir menú lateral">
           {{ icon('menu', 18) }}
         </button>
-        <nav aria-label="Ruta actual" class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-zinc-400 truncate">
+        <nav aria-label="Ruta actual" class="flex items-center space-x-1.5 text-xs text-[var(--text-secondary)] truncate">
           <a href="/app" class="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition">ContextForge</a>
-          <span class="text-slate-300 dark:text-zinc-700">/</span>
-          <a href="/projects" id="topbar-project-slug" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#161922] text-slate-600 dark:text-zinc-300 font-mono text-[11px] hover:text-indigo-600 dark:hover:text-indigo-300 transition" title="Cambiar proyecto activo">default</a>
-          <span class="text-slate-300 dark:text-zinc-700">/</span>
+          <span class="text-[var(--border-strong)]">/</span>
+          <a href="/projects" id="topbar-project-slug" class="px-1.5 py-0.5 rounded bg-[var(--surface-soft)] text-[var(--text-secondary)] font-mono text-[11px] hover:text-[var(--accent)] transition" title="Cambiar proyecto activo">default</a>
+          <span class="text-[var(--border-strong)]">/</span>
           <span id="topbar-section-label" class="font-medium text-[var(--text-primary)] truncate">{% block page_crumb %}Biblioteca{% endblock %}</span>
         </nav>
       </div>
 
       <div class="flex items-center space-x-2">
-        <div id="cf-ws-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-100 dark:bg-zinc-800/70 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700/80 transition" title="Estado de sincronización en tiempo real">
+        <div id="cf-ws-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-medium bg-[var(--surface-soft)] text-[var(--text-secondary)] border border-[var(--border)] transition" title="Estado de sincronización en tiempo real">
           <span id="cf-ws-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="cf-ws-status-label">Conectando...</span>
           <span id="cf-ws-peers-count" class="font-mono text-[10px]"></span>
         </div>
 
         <button id="btn-theme-toggle" type="button" onclick="window.toggleTheme()" class="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--surface-soft)] border border-[var(--border)] transition cursor-pointer" title="Cambiar tema claro / oscuro" aria-label="Alternar modo claro u oscuro">
-          <span data-theme-icon="light">{{ icon('sun', 15) }}</span>
-          <span data-theme-icon="dark" hidden>{{ icon('moon', 15) }}</span>
+          <span data-theme-icon="light">{{ icon('moon', 15) }}</span>
+          <span data-theme-icon="dark" hidden>{{ icon('sun', 15) }}</span>
         </button>
 
         {% block header_cta %}
@@ -102,11 +110,11 @@
 
   {% include "layouts/partials/command_palette_modal.html" %}
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-  <script src="/static/js/modules/base_1.js?v=7"></script>
+  <script src="/static/js/modules/base_1.js?v=8"></script>
   <script src="/static/js/modules/cf_ui_kit.js?v=1"></script>
   {% include "layouts/partials/toast_center.html" %}
-  <script src="/static/js/modules/base_toast_theme.js"></script>
-  <script src="/static/js/modules/base_attachment_cards.js?v=6"></script>
+  <script src="/static/js/modules/base_toast_theme.js?v=6"></script>
+  <script src="/static/js/modules/base_attachment_cards.js?v=7"></script>
   <script src="/static/js/modules/base_2.js?v=2"></script>
   {% include "shared/components/file_preview_modal.html" %}
   {% include "shared/components/scoped_chat_drawer.html" %}

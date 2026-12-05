@@ -64,8 +64,8 @@
     const style = document.createElement('style');
     style.id = 'cf-embed-widget-styles';
     style.textContent = `
-      #cf-embed-widget-root { position:fixed; bottom:20px; right:20px; z-index:9999; font-family:Inter,system-ui,-apple-system,sans-serif; --cfw-bg:#ffffff; --cfw-soft:#f1f5f9; --cfw-border:#e2e8f0; --cfw-fg:#0f172a; --cfw-muted:#475569; --cfw-accent:#4f46e5; }
-      #cf-embed-widget-root[data-cfw-theme="dark"] { --cfw-bg:#11131a; --cfw-soft:#161922; --cfw-border:#232738; --cfw-fg:#f1f5f9; --cfw-muted:#94a3b8; }
+      #cf-embed-widget-root { position:fixed; bottom:20px; right:20px; z-index:9999; font-family:Inter,system-ui,-apple-system,sans-serif; --cfw-bg:#ffffff; --cfw-soft:#f1f5f9; --cfw-border:#e2e8f0; --cfw-fg:#0f172a; --cfw-muted:#475569; --cfw-accent:#4f46e5; --cfw-code-bg:#f1f5f9; --cfw-code-fg:#0f172a; }
+      #cf-embed-widget-root[data-cfw-theme="dark"] { --cfw-bg:#11131a; --cfw-soft:#161922; --cfw-border:#232738; --cfw-fg:#f1f5f9; --cfw-muted:#94a3b8; --cfw-code-bg:#0b0e17; --cfw-code-fg:#e2e8f0; }
       #cf-w-panel { display:none; width:370px; max-width:92vw; height:500px; background:var(--cfw-bg); color:var(--cfw-fg); border:1px solid var(--cfw-border); border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,.32); flex-direction:column; overflow:hidden; margin-bottom:12px; }
       #cf-w-head { padding:10px 14px; background:var(--cfw-soft); border-bottom:1px solid var(--cfw-border); display:flex; justify-content:space-between; align-items:center; gap:8px; }
       #cf-w-close { min-width:44px; min-height:44px; display:inline-grid; place-items:center; background:transparent; border:1px solid transparent; border-radius:10px; color:var(--cfw-muted); cursor:pointer; font-size:16px; }
@@ -77,7 +77,7 @@
       .cfw-skel-line { height:10px; border-radius:6px; background:var(--cfw-border); animation:cfwPulse 1.2s ease-in-out infinite; }
       @keyframes cfwPulse { 0%,100% { opacity:.9; } 50% { opacity:.4; } }
       @media (prefers-reduced-motion: reduce) { .cfw-skel-line { animation:none; } }
-      .cfw-pre { background:#0f172a; color:#e2e8f0; padding:8px; border-radius:8px; overflow:auto; font-family:monospace; font-size:11px; margin:6px 0; }
+      .cfw-pre { background:var(--cfw-code-bg); color:var(--cfw-code-fg); border:1px solid var(--cfw-border); padding:8px; border-radius:8px; overflow:auto; font-family:monospace; font-size:11px; margin:6px 0; }
       .cfw-code { background:rgba(99,102,241,.16); padding:1px 4px; border-radius:4px; font-family:monospace; font-size:11px; }
       .cfw-seal { margin-top:8px; padding-top:6px; border-top:1px solid var(--cfw-border); font-size:11px; color:var(--cfw-muted); }
       .cfw-actions { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; }

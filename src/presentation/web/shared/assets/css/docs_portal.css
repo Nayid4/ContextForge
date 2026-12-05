@@ -58,12 +58,12 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
 .cf-p-block { margin: 1.75rem 0; }
 .cf-p-block h2 { font-size: 1.32rem; margin: 0 0 .5rem; letter-spacing: -.015em; }
 .cf-p-block p { margin: 0 0 .85rem; color: var(--text-secondary); }
-.cf-p-codewrap { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--code-surface); margin: .85rem 0; }
-.cf-p-codehead { display: flex; align-items: center; justify-content: space-between; padding: .42rem .8rem; font-size: .75rem; font-family: var(--font-mono); color: var(--code-comment); border-bottom: 1px solid rgba(255,255,255,.08); }
-.cf-p-copybtn { border: 1px solid rgba(255,255,255,.16); background: transparent; color: var(--code-fg); font-size: .74rem; padding: .2rem .55rem; border-radius: 6px; cursor: pointer; }
-.cf-p-copybtn:hover { background: rgba(255,255,255,.08); }
-.cf-p-ci-badge { padding: .1rem .45rem; border-radius: 999px; background: rgba(16,185,129,.18); color: #6ee7b7; font-size: .68rem; font-weight: 600; }
-.cf-p-try-out { padding: .85rem 1rem; border-top: 1px solid rgba(255,255,255,.1); background: var(--surface-raised); color: var(--text-primary); font-size: .86rem; }
+.cf-p-codewrap { border: 1px solid var(--code-border); border-radius: var(--radius-sm); overflow: hidden; background: var(--code-surface); margin: .85rem 0; }
+.cf-p-codehead { display: flex; align-items: center; justify-content: space-between; padding: .42rem .8rem; font-size: .75rem; font-family: var(--font-mono); background: var(--code-header-bg); color: var(--text-secondary); border-bottom: 1px solid var(--code-border); }
+.cf-p-copybtn { border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font-size: .74rem; padding: .2rem .55rem; border-radius: 6px; cursor: pointer; }
+.cf-p-copybtn:hover { background: var(--surface-soft); border-color: var(--accent); color: var(--accent); }
+.cf-p-ci-badge { padding: .1rem .45rem; border-radius: 999px; background: var(--success-soft); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); font-size: .68rem; font-weight: 600; }
+.cf-p-try-out { padding: .85rem 1rem; border-top: 1px solid var(--code-border); background: var(--surface-raised); color: var(--text-primary); font-size: .86rem; }
 .cf-p-envbox { margin-bottom: 1rem; padding: .7rem .75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-soft); display: grid; gap: .35rem; }
 .cf-p-envbox label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 .cf-p-envbox select { width: 100%; padding: .38rem .55rem; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font: 12px var(--font-mono); }

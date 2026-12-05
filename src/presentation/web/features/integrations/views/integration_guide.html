@@ -219,7 +219,7 @@
         <button type="button" @click="copyCode(getOpenAiSnippet(), 'Snippet OpenAI')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">Copiar</button>
       </div>
     </div>
-    <pre class="p-4 rounded-xl bg-slate-950 text-indigo-200 font-mono text-xs overflow-x-auto" x-text="getOpenAiSnippet()"></pre>
+    <pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getOpenAiSnippet()"></pre>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
       <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
         <div class="font-semibold text-slate-800 dark:text-white">Límites de entrada y seguridad</div>
@@ -252,7 +252,7 @@
         </div>
         <button type="button" @click="copyCode(getWebhookVerifySnippet(), 'Verificación HMAC')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">Copiar verificación Python</button>
       </div>
-      <pre class="p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs overflow-x-auto" x-text="getWebhookVerifySnippet()"></pre>
+      <pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getWebhookVerifySnippet()"></pre>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -290,7 +290,7 @@
         <span class="text-slate-600 dark:text-slate-400 font-medium">Ejecución en terminal (Newman):</span>
         <button type="button" @click="copyCode(`newman run ContextForge.postman_collection.json --env-var baseUrl=${baseUrl} --env-var project_slug=${selectedProject}`, 'Comando Newman')" class="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Copiar comando</button>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 text-orange-200 text-xs font-mono overflow-x-auto">
+      <div class="p-3 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] text-xs font-mono overflow-x-auto">
         <code x-text="`newman run ContextForge.postman_collection.json --env-var &quot;baseUrl=${baseUrl}&quot; --env-var &quot;project_slug=${selectedProject}&quot;`"></code>
       </div>
     </div>

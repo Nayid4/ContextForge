@@ -16,7 +16,9 @@
   --surface-overlay: #ffffff;
   --surface-soft: #f1f5f9;
   --surface-sidebar: #ffffff;
-  --code-surface: #0f172a;
+  --code-surface: #f1f5f9;
+  --code-header-bg: #e2e8f0;
+  --code-border: #cbd5e1;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -39,13 +41,13 @@
   --info: #2563eb;
   --info-soft: #eff6ff;
 
-  /* Code syntax tokens */
-  --code-fg: #e2e8f0;
-  --code-comment: #94a3b8;
-  --code-kw: #a5b4fc;
-  --code-str: #86efac;
-  --code-num: #7dd3fc;
-  --code-fn: #fde68a;
+  /* Code syntax tokens — Light mode (high contrast on #f1f5f9) */
+  --code-fg: #0f172a;
+  --code-comment: #64748b;
+  --code-kw: #4338ca;
+  --code-str: #047857;
+  --code-num: #0369a1;
+  --code-fn: #b45309;
 
   /* Shape, elevation, typography & motion */
   --radius: 12px;
@@ -80,14 +82,24 @@
 }
 
 :root[data-theme="dark"],
-:root.dark {
+:root.dark:not([data-theme="light"]) {
   /* Semantic tokens — Dark mode (Slate + Indigo) */
   --surface-base: #0a0b10;
   --surface-raised: #11131a;
   --surface-overlay: #161922;
   --surface-soft: #1c202d;
   --surface-sidebar: #11131a;
-  --code-surface: #07090e;
+  --code-surface: #0b0e17;
+  --code-header-bg: #151926;
+  --code-border: #232738;
+
+  /* Code syntax tokens — Dark mode */
+  --code-fg: #e2e8f0;
+  --code-comment: #94a3b8;
+  --code-kw: #a5b4fc;
+  --code-str: #86efac;
+  --code-num: #7dd3fc;
+  --code-fn: #fde68a;
 
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;

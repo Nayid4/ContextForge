@@ -313,9 +313,9 @@ window.cfEditorWysiwygMixin = function() {
       diagramWrap.textContent = src;
 
       const editorWrap = document.createElement('div');
-      editorWrap.className = 'hidden p-3 border-t border-slate-200 dark:border-[#232738] bg-slate-950 space-y-2';
+      editorWrap.className = 'hidden p-3 border-t border-[var(--border)] bg-[var(--code-surface)] space-y-2';
       editorWrap.innerHTML = `
-        <textarea rows="5" class="cf-m-ta w-full p-2.5 rounded-lg bg-[#0a0c12] text-emerald-300 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
+        <textarea rows="5" class="cf-m-ta w-full p-2.5 rounded-lg bg-[var(--surface-raised)] text-[var(--text-primary)] font-mono text-xs border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
         <div class="flex justify-end gap-2">
           <button type="button" class="cf-m-apply px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer">Aplicar diagrama</button>
         </div>`;

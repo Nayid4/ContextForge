@@ -69,12 +69,21 @@
     }
   }
 
+  function syncHighlightStylesheets(isDark) {
+    var lightSheet = document.getElementById("cf-hljs-light");
+    var darkSheet = document.getElementById("cf-hljs-dark");
+    if (lightSheet) lightSheet.disabled = isDark;
+    if (darkSheet) darkSheet.disabled = !isDark;
+  }
+
   function applyTheme(theme) {
     var normalized = theme === "dark" ? "dark" : "light";
+    var isDark = normalized === "dark";
     var root = document.documentElement;
     root.setAttribute("data-theme", normalized);
-    root.classList.toggle("dark", normalized === "dark");
-    root.classList.toggle("light", normalized === "light");
+    root.classList.toggle("dark", isDark);
+    root.classList.toggle("light", !isDark);
+    syncHighlightStylesheets(isDark);
     syncControls(normalized);
     return normalized;
   }
@@ -87,7 +96,12 @@
     var normalized = applyTheme(theme);
     safeSet(normalized);
     if (typeof window.renderMermaidDiagrams === "function") {
-      window.renderMermaidDiagrams();
+      window.renderMermaidDiagrams(document, true);
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("cf:themechange", { detail: { theme: normalized } }));
+    } catch (e) {
+      /* ignore */
     }
     return normalized;
   }
@@ -108,7 +122,9 @@
   applyTheme(resolveInitialTheme());
 
   document.addEventListener("DOMContentLoaded", function () {
-    syncControls(getTheme());
+    var current = getTheme();
+    syncHighlightStylesheets(current === "dark");
+    syncControls(current);
     var landingBtn = document.getElementById("theme-toggle");
     if (landingBtn && !landingBtn.dataset.cfThemeBound) {
       landingBtn.dataset.cfThemeBound = "1";

@@ -77,7 +77,7 @@
         if (lower.endsWith('.md') && window.renderMarkdown) {
           bodyEl.innerHTML = `<div class="prose-dark">${window.renderMarkdown(txt)}</div>`;
         } else {
-          bodyEl.innerHTML = `<pre class="p-4 rounded-xl bg-slate-900 text-slate-200 text-xs font-mono overflow-auto whitespace-pre-wrap">${txt.replace(/</g, '&lt;')}</pre>`;
+          bodyEl.innerHTML = `<pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] text-xs font-mono overflow-auto whitespace-pre-wrap">${txt.replace(/</g, '&lt;')}</pre>`;
         }
       }
     } catch (err) {
