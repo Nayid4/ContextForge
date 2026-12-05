@@ -4,6 +4,8 @@ function llmSettingsApp() {
   return {
     settingsTab: 'llm',
     activeCategory: 'all',
+    advisorGoal: '',
+    advisorHint: '',
     activeProject: boot.activeProject || 'default',
     authMode: boot.authMode || 'local',
     bindHost: boot.bindHost || '127.0.0.1',
@@ -12,6 +14,8 @@ function llmSettingsApp() {
     activeProvider: boot.activeProvider || 'ollama',
     selectedProvider: boot.activeProvider || 'ollama',
     modelComboOpen: false,
+    modelComboPos: {},
+    _modelComboTriggerEl: null,
     modelSearch: '',
     discoveringModels: false,
     discoveredModelsCache: {},
@@ -25,15 +29,65 @@ function llmSettingsApp() {
     savingSystemSettings: false,
     embeddingStatus: null,
     reindexingEmbeddings: false,
+    embeddingPresets: boot.embeddingPresets || [],
+    selectedEmbeddingPresetId: '',
     systemSettings: {
       docs_path: boot.docsPath || './docs',
-      ollama_url: boot.ollamaUrl || 'http://127.0.0.1:11434',
+      ollama_url: boot.ollamaUrl ?? 'http://127.0.0.1:11434',
       embedding_model: boot.embeddingModel || 'nomic-embed-text',
       temperature: boot.temperature ?? 0.2,
       min_grounding_score: boot.minGroundingScore ?? 0.15,
       enable_dlp_redaction: boot.enableDlpRedaction ?? true,
       enable_extractive_fallback: boot.enableExtractiveFallback ?? true,
     },
+    inferEmbeddingPresetId() {
+      const url = (this.systemSettings.ollama_url || '').toLowerCase();
+      const model = (this.systemSettings.embedding_model || '').toLowerCase();
+      if (model.includes('4gram') || (!url && model === 'sovereign-4gram')) return 'sovereign_4gram';
+      if (url.includes('generativelanguage.googleapis.com') || model.includes('gemini') || model.includes('text-embedding-004')) return 'gemini';
+      if (url.includes('api.openai.com') || model.startsWith('text-embedding-3')) return 'openai';
+      if (url.includes('openrouter.ai')) return 'openrouter';
+      if (url.includes(':1234')) return 'lmstudio';
+      if (url.includes(':11434')) return 'ollama';
+      return this.selectedEmbeddingPresetId || 'openai';
+    },
+    getCurrentEmbeddingPreset() {
+      const pid = this.selectedEmbeddingPresetId || this.inferEmbeddingPresetId();
+      return (this.embeddingPresets || []).find((p) => p.id === pid) || (this.embeddingPresets || [])[0] || null;
+    },
+    applyEmbeddingPreset(preset) {
+      if (!preset) return;
+      this.selectedEmbeddingPresetId = preset.id;
+      this.systemSettings.ollama_url = preset.endpoint || '';
+      this.systemSettings.embedding_model = preset.default_model || '';
+    },
+    applyEngineGoal(goal) {
+      this.advisorGoal = goal;
+      const pick = (preferredList) => {
+        for (const id of preferredList) {
+          const found = (this.configs || []).find((c) => c.provider === id);
+          if (found) return found;
+        }
+        return (this.configs || [])[0] || null;
+      };
+      if (goal === 'privacy') {
+        this.activeCategory = 'local_http';
+        const target = pick(['ollama', 'lmstudio', 'extractive_fallback']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado para privacidad total: Ollama local o LM Studio (nada sale de tu red; compatible con proyectos Solo IA local).';
+      } else if (goal === 'quality') {
+        this.activeCategory = 'cloud_api';
+        const target = pick(['gemini', 'openai', 'anthropic', 'openrouter']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado para máxima calidad: Gemini, OpenAI o Anthropic API (con ocultación DLP antes de enviar fragmentos).';
+      } else if (goal === 'zero_cost') {
+        this.activeCategory = 'all';
+        const target = pick(['extractive_fallback', 'ollama']);
+        if (target && typeof this.selectProvider === 'function') this.selectProvider(target);
+        this.advisorHint = 'Recomendado sin costo ni API keys: Fallback extractivo local u Ollama en tu equipo.';
+      }
+    },
+
     dbConfigs: boot.dbConfigs || [],
     activeDatabase: boot.activeDatabase || 'sqlite',
     selectedDatabase: boot.activeDatabase || 'sqlite',
@@ -75,7 +129,18 @@ function llmSettingsApp() {
     newWebhookUrl: '',
     newWebhookSecret: '',
 
-    init() { this.discoverCliEngines(true); },
+    init() {
+      this.selectedEmbeddingPresetId = this.inferEmbeddingPresetId();
+      this.discoverCliEngines(true);
+      this._repositionModelCombo = () => {
+        const trg = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+        if (this.modelComboOpen && trg && window.cfFloatingPanelPos) {
+          this.modelComboPos = window.cfFloatingPanelPos(trg, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+        }
+      };
+      window.addEventListener('resize', this._repositionModelCombo, { passive: true });
+      window.addEventListener('scroll', this._repositionModelCombo, true);
+    },
     filteredConfigs() {
       if (this.activeCategory === 'all') return this.configs;
       return this.configs.filter(c => c.engine_type === this.activeCategory);
@@ -91,10 +156,24 @@ function llmSettingsApp() {
     },
     getCurrentConfig() { return this.configs.find(c => c.provider === this.selectedProvider) || this.configs[0] || {}; },
     getActiveConfig() { return this.configs.find(c => c.provider === this.activeProvider) || this.configs[0] || {}; },
-    async openModelCombo() {
-      this.modelComboOpen = !this.modelComboOpen;
+    async openModelCombo(evt) {
+      if (evt && evt.currentTarget) {
+        this._modelComboTriggerEl = evt.currentTarget;
+      }
+      const next = !this.modelComboOpen;
+      const trg = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+      if (next && trg && window.cfFloatingPanelPos) {
+        this.modelComboPos = window.cfFloatingPanelPos(trg, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+      }
+      this.modelComboOpen = next;
       if (this.modelComboOpen) {
-        this.$nextTick(() => this.$refs.modelSearchInput?.focus());
+        this.$nextTick(() => {
+          const el = this._modelComboTriggerEl || this.$refs.modelComboTrigger;
+          if (el && window.cfFloatingPanelPos) {
+            this.modelComboPos = window.cfFloatingPanelPos(el, { minWidth: 280, maxWidth: 460, estHeight: 280 });
+          }
+          this.$refs.modelSearchInput?.focus();
+        });
         const cfg = this.getCurrentConfig();
         if (cfg && cfg.provider && !this.discoveredModelsCache[cfg.provider]) {
           this.discoverModelsForCurrent(true);

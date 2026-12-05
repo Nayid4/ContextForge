@@ -1,0 +1,166 @@
+/* ContextForge — Shared UI Components (Skeletons with cross-fade & Trust Seal).
+ * Strict semantic token usage only; supports light/dark and prefers-reduced-motion.
+ */
+@keyframes cfSkeletonPulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.45; }
+}
+
+.cf-skeleton-wrap {
+  display: grid;
+  gap: 0.65rem;
+  opacity: 1;
+  transition: opacity var(--motion-fast) ease;
+}
+
+.cf-skeleton-wrap.is-leaving {
+  opacity: 0;
+}
+
+.cf-skeleton-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  animation: cfSkeletonPulse 1.3s ease-in-out infinite;
+}
+
+.cf-skeleton-line {
+  height: 0.85rem;
+  border-radius: 6px;
+}
+
+.cf-skeleton-card {
+  padding: 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cf-skeleton-slow {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cf-crossfade-in {
+  animation: cfCrossFadeIn var(--motion-base) ease-out both;
+}
+
+@keyframes cfCrossFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Sello de confianza (Trust Seal) */
+.cf-trust-seal {
+  margin-top: 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+.cf-trust-seal--verified {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  background: var(--success-soft);
+}
+
+.cf-trust-seal--partial {
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+  background: var(--warning-soft);
+}
+
+.cf-trust-seal--ungrounded {
+  border-color: var(--border-strong);
+  background: var(--surface-soft);
+}
+
+.cf-trust-seal > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cf-trust-seal > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cf-trust-seal__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.cf-trust-seal__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cf-trust-seal--verified .cf-trust-seal__dot { background: var(--success); }
+.cf-trust-seal--partial .cf-trust-seal__dot { background: var(--warning); }
+.cf-trust-seal--ungrounded .cf-trust-seal__dot { background: var(--text-muted); }
+
+.cf-trust-seal__toggle {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.cf-trust-seal__body {
+  padding: 0.6rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.cf-trust-seal__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cf-trust-seal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.cf-trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-skeleton-box { animation: none; }
+  .cf-crossfade-in { animation: none; }
+  .cf-skeleton-wrap { transition: none; }
+}

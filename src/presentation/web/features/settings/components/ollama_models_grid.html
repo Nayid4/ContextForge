@@ -1,13 +1,40 @@
-{% if ollama_models %}
-<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 space-y-3 shadow-xs">
-  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Modelos detectados en Ollama Local</h3>
-  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-    {% for m in ollama_models %}
-    <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-between text-xs">
-      <span class="font-mono font-semibold text-slate-800 dark:text-white truncate">{{ m.name }}</span>
-      <button type="button" data-model="{{ m.name }}" @click="getCurrentConfig().default_model = $el.dataset.model; saveConfig(getCurrentConfig())" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-semibold cursor-pointer">Usar</button>
+<!-- Multi-Provider Available & Detected Models Grid (adapts to whichever provider is selected) -->
+<div class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 space-y-3 shadow-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        Modelos disponibles para <span class="text-[var(--text-primary)]" x-text="getCurrentConfig().name || selectedProvider"></span>
+      </h3>
+      <p class="text-[11px] text-[var(--text-muted)]" x-text="modelDiscoveryNote || 'Selecciona cualquier modelo recomendado o consulta en vivo el catálogo del proveedor activo.'"></p>
     </div>
-    {% endfor %}
+    <button
+      type="button"
+      @click="discoverModelsForCurrent(false)"
+      :disabled="discoveringModels"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--accent-soft)] text-[var(--text-primary)] hover:text-[var(--accent)] border border-[var(--border)] text-[11px] font-semibold cursor-pointer transition disabled:opacity-50"
+    >
+      <span :class="discoveringModels ? 'animate-spin inline-flex' : 'inline-flex'">{{ icon('refresh', 12) }}</span>
+      <span x-text="discoveringModels ? 'Consultando...' : 'Consultar modelos en vivo'"></span>
+    </button>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+    <template x-for="m in filteredModels().slice(0, 12)" :key="m.id">
+      <div
+        class="p-3 rounded-xl border flex items-center justify-between gap-2 text-xs transition"
+        :class="getCurrentConfig().default_model === m.id ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'"
+      >
+        <div class="min-w-0">
+          <div class="font-mono font-semibold text-[var(--text-primary)] truncate" x-text="m.id"></div>
+          <div x-show="m.label && m.label !== m.id" class="text-[10px] text-[var(--text-muted)] truncate" x-text="m.label"></div>
+        </div>
+        <button
+          type="button"
+          @click="getCurrentConfig().default_model = m.id; saveConfig(getCurrentConfig())"
+          :class="getCurrentConfig().default_model === m.id ? 'bg-emerald-600 text-white' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white'"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer shrink-0 transition"
+          x-text="getCurrentConfig().default_model === m.id ? 'En uso' : 'Usar'"
+        ></button>
+      </div>
+    </template>
   </div>
 </div>
-{% endif %}

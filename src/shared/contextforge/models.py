@@ -134,3 +134,5 @@ class ContextForgeConfig:
     chunk_overlap_chars: int = 120
     max_document_chars: int = 250_000
     enable_audit_trail: bool = True
+    async_event_dispatch: bool = False
+    collect_all_validation_errors: bool = False

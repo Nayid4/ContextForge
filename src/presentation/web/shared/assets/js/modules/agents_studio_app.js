@@ -11,12 +11,15 @@ function agentsStudioApp() {
     templatesCatalog: boot.templatesCatalog || [],
     allowPublicCliAgents: Boolean(boot.allowPublicCliAgents),
     tab: 'config',
+    advancedMode: false,
     isNew: !first,
     saving: false,
     playQuestion: '',
     playLoading: false,
     playResult: null,
     versions: [],
+    compareFrom: '',
+    compareTo: '',
     evalCases: [],
     evalRunning: false,
     evalReport: null,
@@ -25,6 +28,8 @@ function agentsStudioApp() {
     widgetColor: '#4f46e5',
     widgetOriginInput: window.location.origin,
     issuedPubKey: '',
+    currentUserRole: null,
+    canIssueApiKeys: false,
     form: first
       ? { visibility: 'internal', daily_quota_requests: 500, ...first }
       : {
@@ -49,6 +54,16 @@ function agentsStudioApp() {
 
     init() {
       this.refreshDocCount();
+      fetch('/api/v1/auth/me')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          this.currentUserRole = d && d.role ? d.role : null;
+          this.canIssueApiKeys = this.currentUserRole === 'Admin';
+        })
+        .catch(() => {
+          this.currentUserRole = null;
+          this.canIssueApiKeys = false;
+        });
     },
 
     get selectedProviderMeta() {
@@ -153,7 +168,7 @@ function agentsStudioApp() {
         if (idx >= 0) this.agents.splice(idx, 1, data);
         else this.agents.push(data);
         this.selectAgent(data);
-        window.$toast?.success?.(`Agente "${data.name}" guardado (v${data.current_version}).`, 'Agent Studio');
+        window.$toast?.success?.(`Agente "${data.name}" guardado (v${data.current_version}).`, 'Agentes');
       } catch (err) {
         window.$toast?.error?.(err.message);
       } finally {
@@ -163,6 +178,13 @@ function agentsStudioApp() {
 
     async issueWidgetPublishableKey() {
       if (this.isNew) return;
+      if (!this.canIssueApiKeys) {
+        window.$toast?.warning?.(
+          'Solo el rol Admin puede emitir claves publicables cf_pub_*. Solicita una clave a tu administrador.',
+          'Permiso requerido'
+        );
+        return;
+      }
       try {
         const origins = (this.widgetOriginInput || '')
           .split(',')
@@ -219,7 +241,41 @@ function agentsStudioApp() {
       if (res.ok) {
         const data = await res.json();
         this.versions = data.versions || [];
+        if (this.versions.length >= 2) {
+          this.compareFrom = String(this.versions[1].version_number);
+          this.compareTo = String(this.versions[0].version_number);
+        } else if (this.versions.length === 1) {
+          this.compareFrom = String(this.versions[0].version_number);
+          this.compareTo = String(this.versions[0].version_number);
+        }
       }
+    },
+
+    versionDiffRows() {
+      const a = this.versions.find((v) => String(v.version_number) === String(this.compareFrom));
+      const b = this.versions.find((v) => String(v.version_number) === String(this.compareTo));
+      if (!a || !b) return [];
+      const snapA = a.snapshot || a;
+      const snapB = b.snapshot || b;
+      const fields = [
+        ['Resumen de cambio', 'change_summary'],
+        ['Nombre', 'name'],
+        ['Visibilidad', 'visibility'],
+        ['Proveedor LLM', 'llm_provider'],
+        ['Modelo', 'llm_model'],
+        ['Temperatura', 'temperature'],
+        ['Top-K fragmentos', 'top_k'],
+        ['Respaldo documental', 'min_grounding_score'],
+        ['Cuota diaria', 'daily_quota_requests'],
+        ['System Prompt', 'system_prompt'],
+      ];
+      return fields.map(([label, key]) => {
+        const va = snapA[key] !== undefined ? snapA[key] : a[key];
+        const vb = snapB[key] !== undefined ? snapB[key] : b[key];
+        const sa = Array.isArray(va) ? va.join(', ') : String(va ?? '—');
+        const sb = Array.isArray(vb) ? vb.join(', ') : String(vb ?? '—');
+        return { label, before: sa, after: sb, changed: sa !== sb };
+      });
     },
 
     async rollbackAgent(targetVersion) {

@@ -474,10 +474,10 @@ async def test_project_members_crud_agents_versioning_rollback_and_openai_gatewa
         assert "chat.completion.chunk" in oai_sse.text
         assert "data: [DONE]" in oai_sse.text
 
-        # 8) Agent Studio Web UI & Chat Selector render cleanly with egress chip & live doc count
+        # 8) Agentes Web UI & Chat Selector render cleanly with egress chip & live doc count
         studio_html = await client.get("/agents")
         assert studio_html.status_code == 200
-        assert "Agent Studio" in studio_html.text
+        assert "Agentes | ContextForge" in studio_html.text
         assert "resolvedEgress" in studio_html.text
         assert "docCount" in studio_html.text
 

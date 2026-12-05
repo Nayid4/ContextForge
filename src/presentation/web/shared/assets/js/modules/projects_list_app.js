@@ -17,6 +17,77 @@ window.projectsListApp = function projectsListApp() {
     newName: '',
     newSlug: '',
     slugEdited: false,
+    webhookProjectSlug: '',
+    projectWebhooks: [],
+    webhooksLoading: false,
+    newWebhookUrl: '',
+    newWebhookSecret: '',
+
+    init() {
+      const boot = window.__CF_PROJECTS_BOOT__ || {};
+      this.webhookProjectSlug = boot.activeProject || 'default';
+      this.loadProjectWebhooks();
+    },
+
+    async loadProjectWebhooks() {
+      if (!this.webhookProjectSlug) return;
+      this.webhooksLoading = true;
+      try {
+        const res = await fetch(`/api/v1/projects/${encodeURIComponent(this.webhookProjectSlug)}/webhooks`);
+        if (res.ok) {
+          const data = await res.json();
+          this.projectWebhooks = data.items || [];
+        } else {
+          this.projectWebhooks = [];
+        }
+      } catch {
+        this.projectWebhooks = [];
+      } finally {
+        this.webhooksLoading = false;
+      }
+    },
+
+    async createProjectWebhook() {
+      const url = (this.newWebhookUrl || '').trim();
+      if (!url) {
+        window.$toast?.warning?.('Ingresa una URL https:// pública para el webhook.', 'Webhooks');
+        return;
+      }
+      try {
+        const res = await fetch(`/api/v1/projects/${encodeURIComponent(this.webhookProjectSlug)}/webhooks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            secret: (this.newWebhookSecret || '').trim() || undefined,
+            events: ['document.published', 'knowledge_gap.opened'],
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          window.$toast?.error?.(data.detail || 'No se pudo registrar el webhook HTTPS.', 'Webhooks');
+          return;
+        }
+        this.newWebhookUrl = '';
+        this.newWebhookSecret = '';
+        window.$toast?.success?.('Webhook HTTPS registrado.', 'Webhooks');
+        await this.loadProjectWebhooks();
+      } catch {
+        window.$toast?.error?.('Error de red al registrar el webhook.', 'Webhooks');
+      }
+    },
+
+    async deleteProjectWebhook(webhookId) {
+      const res = await fetch(`/api/v1/projects/${encodeURIComponent(this.webhookProjectSlug)}/webhooks/${encodeURIComponent(webhookId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        window.$toast?.info?.('Webhook eliminado.', 'Webhooks');
+        await this.loadProjectWebhooks();
+      } else {
+        window.$toast?.error?.('No se pudo eliminar el webhook.', 'Webhooks');
+      }
+    },
 
     computeSlug(val) {
       return (val || '')

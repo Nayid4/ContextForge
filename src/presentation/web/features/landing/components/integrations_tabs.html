@@ -1,0 +1,36 @@
+{% from "features/landing/components/macros.html" import code %}
+<section id="integraciones" class="cf-section" aria-labelledby="int-title">
+  <h2 id="int-title">Conecta tu conocimiento en minutos</h2>
+  <p class="cf-lead">Una misma base de conocimiento servida por cuatro canales estándar para tus servicios, IDE, sitio web o proyecto Python.</p>
+
+  <div class="cf-tabs" role="tablist" aria-label="Canales de integración" data-tabs="integrations">
+    <button class="cf-tab" role="tab" id="tab-int-openai" aria-controls="panel-int-openai" aria-selected="true" type="button">Gateway OpenAI</button>
+    <button class="cf-tab" role="tab" id="tab-int-mcp" aria-controls="panel-int-mcp" aria-selected="false" type="button">MCP (IDE / CLI)</button>
+    <button class="cf-tab" role="tab" id="tab-int-widget" aria-controls="panel-int-widget" aria-selected="false" type="button">Widget web</button>
+    <button class="cf-tab" role="tab" id="tab-int-python" aria-controls="panel-int-python" aria-selected="false" type="button">Paquete Python</button>
+  </div>
+
+  <div id="panel-int-openai" role="tabpanel" aria-labelledby="tab-int-openai" data-tabpanel-group="integrations">
+    <p>Usa el SDK oficial de OpenAI o LangChain apuntando a <code>/v1</code> con <code>model="&lt;proyecto&gt;/&lt;agente&gt;"</code> y streaming SSE.</p>
+    {{ code('int-openai-code', 'python', "from openai import OpenAI\n\nclient = OpenAI(base_url='http://127.0.0.1:8000/v1', api_key='cf_live_REEMPLAZAR')\nresp = client.chat.completions.create(\n    model='default/assistant',\n    messages=[{'role': 'user', 'content': '¿Cuáles son las reglas clave?'}],\n)\nprint(resp.choices[0].message.content)", 'Python (OpenAI SDK)') }}
+    <p><a href="/docs/guias/gateway-openai">Ver guía del Gateway OpenAI {{ icon('arrow-right', 14) }}</a></p>
+  </div>
+
+  <div id="panel-int-mcp" role="tabpanel" aria-labelledby="tab-int-mcp" data-tabpanel-group="integrations" hidden>
+    <p>Conecta Claude Code, Cursor o Antigravity por SSE (<code>/mcp/sse</code>) o STDIO (<code>run_mcp.py</code>). Expone 3 herramientas: <code>search_project_context</code>, <code>get_document_full</code> y <code>list_project_structure</code>.</p>
+    {{ code('int-mcp-code', 'json', '{\n  "mcpServers": {\n    "contextforge": {\n      "url": "http://127.0.0.1:8000/mcp/sse",\n      "headers": { "X-API-Key": "cf_live_REEMPLAZAR" }\n    }\n  }\n}', 'mcp.json') }}
+    <p><a href="/docs/guias/conectar-mcp-ide">Ver guía de conexión MCP {{ icon('arrow-right', 14) }}</a></p>
+  </div>
+
+  <div id="panel-int-widget" role="tabpanel" aria-labelledby="tab-int-widget" data-tabpanel-group="integrations" hidden>
+    <p>Incrusta un chat flotante en cualquier sitio con clave publicable <code>cf_pub_*</code> restringida por origen y agente, intercambiada por JWT efímero.</p>
+    {{ code('int-widget-code', 'html', "<script\n  src='https://tu-instancia/static/js/contextforge-chat-widget.js'\n  data-project='default'\n  data-agent='assistant'\n  data-endpoint='https://tu-instancia'\n  data-publishable-key='cf_pub_REEMPLAZAR'\n  defer></script>", 'HTML') }}
+    <p><a href="/docs/guias/embeber-widget">Ver guía del widget seguro {{ icon('arrow-right', 14) }}</a></p>
+  </div>
+
+  <div id="panel-int-python" role="tabpanel" aria-labelledby="tab-int-python" data-tabpanel-group="integrations" hidden>
+    <p>Consume directamente las 4 operaciones públicas (<code>ingest</code>, <code>search</code>, <code>ask</code>, <code>compile_bundle</code>) con cero dependencias externas y 10 contratos extensibles.</p>
+    {{ code('int-py-code', 'python', "from contextforge import ContextForge\n\nengine = ContextForge()\nengine.ingest(documents)\nrag = engine.ask('¿Cómo funciona la política de reintentos?')\nprint(rag.answer, rag.citations)", 'Python (0 dependencias)') }}
+    <p><a href="/docs/referencia/api-python">Ver referencia completa de la API Python {{ icon('arrow-right', 14) }}</a></p>
+  </div>
+</section>

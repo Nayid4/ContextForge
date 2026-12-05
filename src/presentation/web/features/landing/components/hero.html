@@ -1,23 +1,34 @@
-{% from "features/landing/components/macros.html" import code %}
-<section id="top" class="cf-hero" aria-labelledby="hero-title">
-  <span class="cf-eyebrow">{{ icon('sparkles', 14) }} Docs-as-Code + IA verificable</span>
-  <h1 id="hero-title">Tu conocimiento técnico, <em>consultable por IA</em> con citas.</h1>
-  <p class="cf-lead">ContextForge es un componente Python reutilizable —sin dependencias obligatorias— que indexa tu documentación, la busca de forma híbrida (BM25 + vectorial), responde con citas verificables y compila <em>Context Bundles</em> ajustados a un presupuesto de tokens.</p>
-  <ul class="cf-badges" aria-label="Versión y stack">
-    {% for b in badges %}<li class="cf-badge"><span>{{ b.label }}</span><b>{{ b.value }}</b></li>{% endfor %}
-  </ul>
-  <div class="cf-tabs" role="tablist" aria-label="Método de instalación" data-tabs="install">
-    {% for opt in install_options %}
-    <button class="cf-tab" role="tab" id="tab-{{ opt.key }}" aria-controls="panel-{{ opt.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" type="button">{{ opt.label }}</button>
-    {% endfor %}
+<section id="top" class="cf-hero-split" aria-labelledby="hero-title">
+  <div class="cf-hero-copy">
+    <span class="cf-eyebrow">{{ icon('sparkles', 14) }} Base de conocimiento + IA verificable</span>
+    <h1 id="hero-title">Que tu equipo deje de preguntarse entre sí. <em>Pregunta a tus documentos, con citas.</em></h1>
+    <p class="cf-lead">Una base de conocimiento por proyecto, agentes de IA verificables y cuatro formas de conectarlos a tu software (Gateway OpenAI, MCP, widget web y paquete Python con cero dependencias).</p>
+    <div class="cf-cta-row">
+      <a class="cf-btn cf-btn-primary" href="#sandbox">{{ icon('play', 16) }} Probar sin cuenta</a>
+      <a class="cf-btn" href="/docs/empezar/quickstart-paquete-python">{{ icon('package', 16) }} Instalar paquete Python</a>
+      <a class="cf-link-inline" href="#integraciones">Ver cómo se conecta {{ icon('arrow-right', 15) }}</a>
+    </div>
   </div>
-  {% for opt in install_options %}
-  <div id="panel-{{ opt.key }}" role="tabpanel" aria-labelledby="tab-{{ opt.key }}" data-tabpanel-group="install" {% if not loop.first %}hidden{% endif %}>
-    {{ code('install-' ~ opt.key, 'bash', opt.command, 'Terminal') }}
-  </div>
-  {% endfor %}
-  <div class="cf-cta-row">
-    <a class="cf-btn cf-btn-primary" href="#quickstart">{{ icon('book', 16) }} Explorar Documentación</a>
-    <a class="cf-btn" href="{{ app_path }}">{{ icon('play', 16) }} Abrir Playground / App</a>
+
+  <!-- Lightweight CSS-animated product demo (static under prefers-reduced-motion) -->
+  <div class="cf-hero-demo" aria-label="Vista previa de respuesta con citas verificables">
+    <div class="cf-demo-head">
+      <span class="cf-demo-dot"></span>
+      <span>Proyecto: core-pagos · IA en tu equipo</span>
+    </div>
+    <div class="cf-demo-q">
+      <strong>Pregunta:</strong> ¿Cuántos reintentos tiene un webhook y cómo se firma?
+    </div>
+    <div class="cf-demo-a">
+      <p>Los webhooks reintentan hasta <strong>3 veces con backoff exponencial</strong> y cada envío incluye firma <code>HMAC-SHA256</code> con encabezado <code>X-ContextForge-Timestamp</code> para evitar repetición.</p>
+      <div class="cf-demo-chips">
+        <span class="cf-demo-chip">{{ icon('book', 13) }} guides/webhooks.md · revisado hoy</span>
+        <span class="cf-demo-chip">{{ icon('shield', 13) }} security/br-22.md</span>
+      </div>
+      <div class="cf-demo-seal">
+        <span class="cf-demo-seal-dot" aria-hidden="true"></span>
+        <span>2 citas verificadas · IA en tu equipo · Respaldo alto</span>
+      </div>
+    </div>
   </div>
 </section>

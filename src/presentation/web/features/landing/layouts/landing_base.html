@@ -3,32 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ContextForge — Base de conocimiento, RAG con citas y Context Bundles{% endblock %}</title>
-  <meta name="description" content="Componente Python reutilizable (0 dependencias) para búsqueda híbrida BM25 + vectorial, RAG con citas y Context Bundles para agentes de IA. Documentación, sandbox en vivo y despliegue en Vercel.">
-  <meta property="og:title" content="ContextForge — Documentación">
-  <meta property="og:description" content="Instala, configura y usa el componente reutilizable de ContextForge.">
+  <title>{% block title %}ContextForge — Pregunta a tus documentos con citas verificables{% endblock %}</title>
+  <meta name="description" content="Base de conocimiento por proyecto, agentes de IA con citas verificables, Gateway OpenAI, servidor MCP, widget web y componente Python reutilizable (0 dependencias).">
+  <meta property="og:title" content="ContextForge — Conocimiento técnico consultable por IA con citas">
+  <meta property="og:description" content="Documenta, publica, pregunta con citas y conecta tu conocimiento por API OpenAI, MCP, widget o paquete Python.">
   <meta property="og:type" content="website">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2410c'/%3E%3Cpath d='M9 22V10l7 6 7-6v12' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <script src="/static/js/landing/landing_theme.js"></script>
-  <link rel="stylesheet" href="/static/css/landing_tokens.css">
-  <link rel="stylesheet" href="/static/css/landing_layout.css">
-  <link rel="stylesheet" href="/static/css/landing_components.css">
-  <link rel="stylesheet" href="/static/css/landing_code.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 22V10l7 6 7-6v12' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="/static/js/theme.js?v=6"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css?v=6">
+  <link rel="stylesheet" href="/static/css/ui_components.css?v=6">
+  <link rel="stylesheet" href="/static/css/landing_tokens.css?v=6">
+  <link rel="stylesheet" href="/static/css/landing_layout.css?v=6">
+  <link rel="stylesheet" href="/static/css/landing_components.css?v=6">
+  <link rel="stylesheet" href="/static/css/landing_code.css?v=6">
 </head>
 <body class="cf-docs">
   <a class="skip-link" href="#main">Saltar al contenido</a>
   {% include "features/landing/components/topbar.html" %}
   <div id="nav-scrim" class="cf-scrim" aria-hidden="true"></div>
-  <div class="cf-shell">
-    {% include "features/landing/components/sidebar.html" %}
-    <main id="main" class="cf-main" tabindex="-1">{% block content %}{% endblock %}</main>
-  </div>
+
+  <!-- Mobile Navigation Drawer (desktop uses topbar cleanly without sidebar) -->
+  <aside id="docs-sidebar" class="cf-mobile-drawer" aria-label="Menú de navegación móvil">
+    <nav class="cf-mobile-links">
+      {% for href, label in top_links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+      <a href="{{ github_url }}" rel="noopener">GitHub</a>
+      <a class="cf-btn" href="{{ app_path }}" style="justify-content:center;margin-top:.5rem">{{ icon('play', 15) }} Abrir workspace</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="cf-landing-main" tabindex="-1">{% block content %}{% endblock %}</main>
+
   <footer class="cf-footer">
-    <p style="margin:0">ContextForge · componente <code>v{{ component_version }}</code> · plataforma <code>v{{ platform_version }}</code> · MIT ·
-      <a href="{{ github_url }}" rel="noopener">GitHub</a></p>
+    <div class="cf-footer-links">
+      <a href="/">Producto</a>
+      <a href="/docs">Documentación</a>
+      <a href="/#sandbox">Sandbox</a>
+      <a href="/api/docs">API OpenAPI</a>
+      <a href="/docs/conceptos/calidad-pruebas">Calidad y CI</a>
+      <a href="{{ app_path }}">Workspace</a>
+      <a href="{{ github_url }}" rel="noopener">GitHub</a>
+    </div>
+    <p style="margin:.6rem 0 0">ContextForge · Componente <code>v{{ component_version }}</code> · Plataforma <code>v{{ platform_version }}</code> · Licencia MIT</p>
   </footer>
   <div id="cf-toast" class="cf-toast" role="status" aria-live="polite">{{ icon('check', 16) }}<span data-toast-text></span></div>
+  <script src="/static/js/skeleton_loader.js" defer></script>
+  <script src="/static/js/trust_seal.js" defer></script>
   <script src="/static/js/landing/landing_highlight.js" defer></script>
   <script src="/static/js/landing/landing_ui.js" defer></script>
   <script src="/static/js/landing/landing_sandbox.js" defer></script>

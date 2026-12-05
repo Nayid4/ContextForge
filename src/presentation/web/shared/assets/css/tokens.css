@@ -1,0 +1,137 @@
+/* ContextForge — Unified Design Tokens (single source of truth for landing, workspace, auth & widget).
+ * Brand accent centralized under --brand-accent-* for effortless future rebranding.
+ */
+:root {
+  /* Brand palette (Indigo — single accent source) */
+  --brand-accent-50: #eef2ff;
+  --brand-accent-100: #e0e7ff;
+  --brand-accent-400: #818cf8;
+  --brand-accent-500: #6366f1;
+  --brand-accent-600: #4f46e5;
+  --brand-accent-700: #4338ca;
+
+  /* Semantic tokens — Light mode (Slate + Indigo) */
+  --surface-base: #f8fafc;
+  --surface-raised: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-soft: #f1f5f9;
+  --surface-sidebar: #ffffff;
+  --code-surface: #f1f5f9;
+  --code-header-bg: #e2e8f0;
+  --code-border: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --accent: var(--brand-accent-600);
+  --accent-hover: var(--brand-accent-700);
+  --accent-soft: var(--brand-accent-50);
+  --accent-fg: #ffffff;
+
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+
+  /* Code syntax tokens — Light mode (high contrast on #f1f5f9) */
+  --code-fg: #0f172a;
+  --code-comment: #64748b;
+  --code-kw: #4338ca;
+  --code-str: #047857;
+  --code-num: #0369a1;
+  --code-fn: #b45309;
+
+  /* Shape, elevation, typography & motion */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --motion-instant: 100ms;
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 320ms;
+
+  /* Landing & component compatibility aliases */
+  --bg: var(--surface-base);
+  --bg-elev: var(--surface-raised);
+  --bg-soft: var(--surface-soft);
+  --bg-code: var(--code-surface);
+  --fg: var(--text-primary);
+  --fg-muted: var(--text-secondary);
+  --fg-faint: var(--text-muted);
+  --brand: var(--accent);
+  --brand-hover: var(--accent-hover);
+  --brand-soft: var(--accent-soft);
+  --brand-fg: var(--accent-fg);
+  --ok: var(--success);
+  --ok-soft: var(--success-soft);
+  --err: var(--danger);
+  --err-soft: var(--danger-soft);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"],
+:root.dark:not([data-theme="light"]) {
+  /* Semantic tokens — Dark mode (Slate + Indigo) */
+  --surface-base: #0a0b10;
+  --surface-raised: #11131a;
+  --surface-overlay: #161922;
+  --surface-soft: #1c202d;
+  --surface-sidebar: #11131a;
+  --code-surface: #0b0e17;
+  --code-header-bg: #151926;
+  --code-border: #232738;
+
+  /* Code syntax tokens — Dark mode */
+  --code-fg: #e2e8f0;
+  --code-comment: #94a3b8;
+  --code-kw: #a5b4fc;
+  --code-str: #86efac;
+  --code-num: #7dd3fc;
+  --code-fn: #fde68a;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --border: #232738;
+  --border-strong: #30364c;
+
+  --accent: var(--brand-accent-500);
+  --accent-hover: var(--brand-accent-400);
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-fg: #ffffff;
+
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(59, 130, 246, 0.14);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -13,11 +13,14 @@ from contextforge._internal.constants import (
     MIN_BUNDLE_QUERY_HITS,
 )
 from contextforge._internal.exporters import BundleExporterRegistry
+from contextforge._internal.factories import StrategyFactory
+from contextforge._internal.rules import DocumentRuleChain
 from contextforge._internal.stores import estimate_tokens
-from contextforge.contracts import IClock, ILLMProvider
+from contextforge.contracts import IClock, ILexicalStore, ILLMProvider, IVectorStore
 from contextforge.exceptions import ProviderUnavailableError
 from contextforge.models import (
     ContextBundle,
+    IngestionReport,
     KnowledgeDocument,
     RagResponse,
     SearchHit,
@@ -27,6 +30,43 @@ from contextforge.models import (
 DEFAULT_RAG_SYSTEM_PROMPT = (
     "Answer strictly using the provided knowledge context and cite source numbers like [1]."
 )
+
+
+def execute_ingest_pipeline(
+    *,
+    documents: Sequence[KnowledgeDocument],
+    chunking_strategy: str,
+    strategies: StrategyFactory,
+    rule_chain: DocumentRuleChain,
+    lexical_store: ILexicalStore,
+    vector_store: IVectorStore,
+    documents_by_id: dict[str, KnowledgeDocument],
+    clock: IClock | None = None,
+) -> IngestionReport:
+    """Validate, chunk, and index documents into lexical and vector stores."""
+    active_clock: IClock = clock or SystemClock()
+    started = active_clock.perf_counter()
+    chunker = strategies.get_chunker(chunking_strategy)
+    total_chunks = 0
+    doc_ids: list[str] = []
+
+    for doc in documents:
+        rule_chain.validate_all(doc)
+        chunks = chunker.chunk(doc)
+        lexical_store.index(chunks)
+        vector_store.index(chunks)
+        documents_by_id[doc.doc_id] = doc
+        total_chunks += len(chunks)
+        doc_ids.append(doc.doc_id)
+
+    elapsed = round((active_clock.perf_counter() - started) * 1000.0, LATENCY_PRECISION)
+    return IngestionReport(
+        documents_indexed=len(doc_ids),
+        chunks_created=total_chunks,
+        chunking_strategy=chunker.name,
+        doc_ids=tuple(doc_ids),
+        latency_ms=elapsed,
+    )
 
 
 def execute_rag_pipeline(

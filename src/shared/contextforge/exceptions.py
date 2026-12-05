@@ -19,9 +19,16 @@ class ContextForgeError(Exception):
 class DocumentValidationError(ContextForgeError):
     """Raised when a document fails one or more governance validation rules."""
 
-    def __init__(self, message: str, *, rule_name: str = "unknown") -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        rule_name: str = "unknown",
+        violations: tuple[str, ...] = (),
+    ) -> None:
         super().__init__(message, code="DOCUMENT_VALIDATION_ERROR")
         self.rule_name = rule_name
+        self.violations = violations or (message,)
 
 
 class UnknownStrategyError(ContextForgeError):

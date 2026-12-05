@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 
 from infrastructure.options.runtime_environment import public_app_url
 from presentation.web.features.landing import content_api, content_deploy, content_manual, content_nav, content_snippets
@@ -44,12 +44,6 @@ async def landing_page(request: Request) -> HTMLResponse:
         "public_url": public_app_url(),
     }
     return templates.TemplateResponse(request=request, name="features/landing/views/landing.html", context=context)
-
-
-@router.get("/app", include_in_schema=False)
-async def open_workspace() -> RedirectResponse:
-    """Workspace entry point: the document browser (the original home of the platform)."""
-    return RedirectResponse(url="/docs/browser", status_code=307)
 
 
 @api_router.post("/run", response_model=PlaygroundResult)

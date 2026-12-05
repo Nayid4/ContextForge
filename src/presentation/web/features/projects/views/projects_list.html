@@ -3,8 +3,8 @@
 {% from "shared/components/pagination.html" import pagination %}
 {% from "shared/components/search_input.html" import debounced_search %}
 
-{% block title %}Proyectos | ContextForge{% endblock %}
-{% block page_crumb %}Proyectos{% endblock %}
+{% block title %}Proyecto y equipo | ContextForge{% endblock %}
+{% block page_crumb %}Proyecto y equipo{% endblock %}
 
 {% block content %}
 <div
@@ -16,8 +16,8 @@
 
   {% call page_header(
     'fa-solid fa-layer-group',
-    'Proyectos',
-    'Organiza tu documentación en proyectos independientes para tus agentes IA.',
+    'Proyecto y equipo',
+    'Organiza proyectos independientes, miembros y política de IA local para tus agentes.',
     total_projects ~ ' total'
   ) %}
     <button
@@ -25,12 +25,12 @@
       @click="modalOpen = true; $nextTick(() => $refs.projectNameInput?.focus())"
       class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition cursor-pointer"
     >
-      <i class="fa-solid fa-plus mr-2"></i>Nuevo proyecto
+      <i class="fa-solid fa-plus mr-2"></i>Crear proyecto
     </button>
   {% endcall %}
 
   <!-- Search & Per-Page Bar -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 backdrop-blur shadow-xs">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xs">
     <div class="flex-1 max-w-md">
       {{ debounced_search(
         "projects-search-input",
@@ -227,6 +227,54 @@
       </form>
     </div>
   </div>
+  <!-- Project Webhooks & Portability Section (moved from Ajustes into Proyecto y equipo) -->
+  <section id="webhooks" class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-6 space-y-5 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+      <div>
+        <h2 class="text-sm font-bold text-[var(--text-primary)]">Webhooks HTTPS y Portabilidad del Proyecto</h2>
+        <p class="text-xs text-[var(--text-secondary)]">Notifica eventos firmados con HMAC-SHA256 + protección SSRF y exporta tu proyecto sin secretos.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label for="wh-proj-sel" class="text-[var(--text-muted)] font-medium">Proyecto:</label>
+        <select id="wh-proj-sel" x-model="webhookProjectSlug" @change="loadProjectWebhooks()" class="px-3 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono text-xs">
+          {% for item in projects %}
+          {% set proj = item.entity %}
+          <option value="{{ proj.slug }}">{{ proj.name }} ({{ proj.slug }})</option>
+          {% endfor %}
+        </select>
+        <a :href="`/api/v1/projects/${encodeURIComponent(webhookProjectSlug)}/export`" :download="`${webhookProjectSlug}-bundle.json`" class="px-3.5 py-1.5 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-download text-[11px] text-[var(--accent)]"></i><span>Exportar proyecto JSON</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <input type="url" x-model="newWebhookUrl" placeholder="https://hooks.tuempresa.com/contextforge" class="md:col-span-2 px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+      <input type="password" x-model="newWebhookSecret" placeholder="Secreto HMAC (cifrado AES-256-GCM)" class="px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+    </div>
+    <div class="flex justify-end">
+      <button type="button" @click="createProjectWebhook()" class="px-4 py-2 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-semibold cursor-pointer transition">
+        Registrar webhook HTTPS
+      </button>
+    </div>
+
+    <div class="space-y-2 text-xs">
+      <div x-show="webhooksLoading" class="text-[var(--text-muted)] py-2">Cargando webhooks...</div>
+      <template x-for="wh in projectWebhooks" :key="wh.webhook_id">
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-mono font-semibold text-[var(--text-primary)] truncate" x-text="wh.url"></div>
+            <div class="text-[11px] text-[var(--text-secondary)]" x-text="`Eventos: ${(wh.events || []).join(', ')} · Secreto cifrado: ${wh.has_secret ? 'Sí' : 'No'}`"></div>
+          </div>
+          <button type="button" @click="deleteProjectWebhook(wh.webhook_id)" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white text-[11px] font-semibold cursor-pointer shrink-0">Eliminar</button>
+        </div>
+      </template>
+      <template x-if="!webhooksLoading && projectWebhooks.length === 0">
+        <p class="text-xs text-[var(--text-muted)] italic py-1">No hay webhooks registrados para este proyecto.</p>
+      </template>
+    </div>
+  </section>
+
   <!-- Project Members & Owner RBAC Modal (BR-23) -->
   <div
     x-show="membersModalOpen"
@@ -311,5 +359,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/modules/projects_list_app.js?v=1"></script>
+<script>window.__CF_PROJECTS_BOOT__ = { activeProject: {{ (active_project or 'default') | tojson }} };</script>
+<script src="/static/js/modules/projects_list_app.js?v=2"></script>
 {% endblock %}

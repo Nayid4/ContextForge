@@ -3,16 +3,16 @@
 {% from "shared/components/pagination.html" import pagination %}
 {% from "shared/components/search_input.html" import debounced_search %}
 
-{% block title %}Documentos | ContextForge{% endblock %}
-{% block page_crumb %}Documentos{% endblock %}
+{% block title %}Biblioteca | ContextForge{% endblock %}
+{% block page_crumb %}Biblioteca{% endblock %}
 
 {% block content %}
 <div id="docs-browser-container" class="space-y-6">
 
   {% call page_header(
     'fa-solid fa-book-bookmark',
-    'Documentos',
-    'Base de conocimiento Markdown indexada para búsquedas, chat y agentes IA.',
+    'Biblioteca',
+    'Documentos Markdown de tu proyecto indexados para búsquedas, preguntas con citas y agentes.',
     active_project
   ) %}
     <div id="reindex-badge" class="text-xs"></div>
@@ -32,7 +32,7 @@
   {% endcall %}
 
   <!-- Filter & Live Search Bar -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 backdrop-blur shadow-xs">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xs">
     <div class="flex items-center gap-2 flex-wrap">
       <input type="hidden" id="module-filter-input" name="module" value="{{ selected_module or 'all' }}">
 
@@ -40,12 +40,12 @@
       <div
         class="relative"
         x-data="cfComboboxApp()"
-        @click.outside="open = false"
         @keydown.escape.window="open = false"
       >
         <script type="application/json" data-cf-combo-config>
           {
             "mode": "navigate",
+            "minWidth": 240,
             "selected": {{ (selected_module or 'all') | tojson }},
             "urlTemplate": "/docs/browser?module={value}&per_page={per_page}&q={search}",
             "options": [
@@ -58,31 +58,34 @@
         </script>
         <button
           type="button"
-          @click="toggle()"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition"
+          x-ref="comboTrigger"
+          @click="toggle($event)"
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] hover:border-[var(--accent)]/60 text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition"
         >
-          <i class="fa-solid fa-layer-group text-indigo-500 text-[10px]"></i>
+          <span class="text-[var(--accent)]">{{ icon('layers', 13) }}</span>
           <span class="capitalize" x-text="activeLabel"></span>
-          <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform" :class="{ 'rotate-180': open }"></i>
+          <span class="text-[var(--text-muted)] transition-transform" :class="{ 'rotate-180': open }">{{ icon('chevron-down', 12) }}</span>
         </button>
 
-        <div x-show="open" x-transition style="display: none;" class="absolute left-0 z-40 mt-1.5 w-60 rounded-xl bg-white dark:bg-[#0d0f17] border border-slate-200 dark:border-[#232738] shadow-xl p-2 space-y-1.5">
-          <div class="relative">
-            <input type="text" x-ref="comboSearch" x-model="search" placeholder="Filtrar módulo..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#161922] border border-slate-200 dark:border-[#232738] text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2 text-[10px] text-slate-400 pointer-events-none"></i>
+        <template x-teleport="body">
+          <div x-show="open" x-transition @click.outside="closeIfOutside($event)" :style="panelPos" style="display: none;" class="fixed z-[9999] rounded-xl bg-[var(--surface-overlay)] border border-[var(--border-strong)] shadow-2xl p-2 space-y-1.5">
+            <div class="relative">
+              <input type="text" x-ref="comboSearch" x-model="search" placeholder="Filtrar módulo..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              <span class="absolute left-2.5 top-2 text-[var(--text-muted)] pointer-events-none">{{ icon('search', 12) }}</span>
+            </div>
+            <div class="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar">
+              <template x-for="opt in filteredOptions" :key="opt.value">
+                <button type="button" @click="pick(opt.value)" :class="selected === opt.value ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]'" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between capitalize cursor-pointer">
+                  <span class="truncate" x-text="opt.label"></span>
+                  <span x-show="selected === opt.value" class="text-[var(--accent)] shrink-0">{{ icon('check', 12) }}</span>
+                </button>
+              </template>
+              <template x-if="filteredOptions.length === 0">
+                <div class="px-2.5 py-2 text-[11px] text-[var(--text-muted)] italic text-center">Sin coincidencias</div>
+              </template>
+            </div>
           </div>
-          <div class="max-h-44 overflow-y-auto space-y-0.5 custom-scrollbar">
-            <template x-for="opt in filteredOptions" :key="opt.value">
-              <button type="button" @click="pick(opt.value)" :class="selected === opt.value ? 'bg-indigo-50 dark:bg-indigo-600/25 text-indigo-700 dark:text-indigo-200 font-semibold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between capitalize cursor-pointer">
-                <span class="truncate" x-text="opt.label"></span>
-                <i x-show="selected === opt.value" class="fa-solid fa-check text-indigo-500 text-[10px] shrink-0"></i>
-              </button>
-            </template>
-            <template x-if="filteredOptions.length === 0">
-              <div class="px-2.5 py-2 text-[11px] text-slate-400 italic text-center">Sin coincidencias</div>
-            </template>
-          </div>
-        </div>
+        </template>
       </div>
 
       <!-- Quick Pills (first 5 modules) -->
@@ -157,8 +160,17 @@
               {{ doc.module_name or 'general' }}
             </span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold {% if doc.status.value == 'published' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20{% elif doc.status.value == 'draft' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20{% elif doc.status.value == 'in_review' %}bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20{% else %}bg-slate-200 dark:bg-slate-800 text-slate-500{% endif %}">
-              {{ doc.status.value }} · v{{ doc.current_version }}
+              {{ doc.status.value | editorial_status_label }} · v{{ doc.current_version }}
             </span>
+            {% if doc.published_version %}
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20" title="{% if doc.current_version > doc.published_version %}Versión v{{ doc.published_version }} indexada para IA; hay un borrador v{{ doc.current_version }} en curso{% else %}Versión v{{ doc.published_version }} indexada y disponible para la IA{% endif %}">
+              IA: v{{ doc.published_version }}{% if doc.current_version > doc.published_version %} (+borrador){% endif %}
+            </span>
+            {% else %}
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[var(--surface-soft)] text-[var(--text-muted)] border border-[var(--border)]" title="Aún no publicado; los agentes públicos no ven este documento">
+              Sin publicar
+            </span>
+            {% endif %}
           </div>
           <span class="font-mono text-slate-400 dark:text-slate-500 text-[11px] truncate max-w-[125px]" title="{{ doc.path }}">
             {{ doc.path.split('/')[-1] }}

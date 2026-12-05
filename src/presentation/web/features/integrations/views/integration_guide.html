@@ -1,16 +1,16 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/page_header.html" import page_header %}
 
-{% block title %}Integración y MCP | ContextForge{% endblock %}
-{% block page_crumb %}Integración{% endblock %}
+{% block title %}Conectar | ContextForge{% endblock %}
+{% block page_crumb %}Conectar{% endblock %}
 
 {% block content %}
 <div class="space-y-6 max-w-5xl mx-auto" x-data="integrationDocsApp()">
 
   {% call page_header(
     'fa-solid fa-plug',
-    'Integración Externa',
-    'Conecta tus agentes IA, SDKs OpenAI, editores MCP, webhooks HTTPS o widget web usando el proyecto y agente reales.',
+    'Conectar',
+    'Conecta tus agentes, SDKs OpenAI, editores MCP, webhooks HTTPS o widget web usando el proyecto y agente activos.',
     active_slug,
     'teal'
   ) %}
@@ -24,40 +24,157 @@
     </a>
   {% endcall %}
 
-  <!-- Live Context Selector Bar (Project + Agent + Base URL + Auth Mode - INT-01) -->
-  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs shadow-xs">
-    <div>
-      <label for="int-proj-sel" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Proyecto</label>
-      <select id="int-proj-sel" x-model="selectedProject" @change="syncAgentForProject()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
-        <template x-for="p in projects" :key="p.slug">
-          <option :value="p.slug" x-text="`${p.name} (${p.slug})`"></option>
-        </template>
-      </select>
+  <!-- 5-Step Guided Connect Hub (Agente -> Canal -> Credencial -> Copiar y probar -> Verificar) -->
+  <section class="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 space-y-4 shadow-xs text-xs" aria-labelledby="connect-hub-title">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 id="connect-hub-title" class="text-sm font-bold text-[var(--text-primary)]">Recorrido guiado para conectar un agente</h2>
+        <p class="text-[11px] text-[var(--text-secondary)]">Sigue los cinco pasos: elige agente, canal, credencial, prueba la conexión y verifica resultados.</p>
+      </div>
+      <a href="/docs/guias/conectar-mcp-ide" class="text-[11px] font-semibold text-[var(--accent)] hover:underline">Ver guías completas en /docs</a>
     </div>
-    <div>
-      <label for="int-agent-sel" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
-        Agente
-        <template x-if="selectedAgentObj()">
-          <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono" :class="selectedAgentObj().visibility === 'public' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'" x-text="selectedAgentObj().visibility"></span>
-        </template>
-      </label>
-      <select id="int-agent-sel" x-model="selectedAgent" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
-        <template x-for="a in projectAgents()" :key="a.slug">
-          <option :value="a.slug" x-text="`${a.name} (${a.slug} · ${a.visibility})`"></option>
-        </template>
-        <template x-if="projectAgents().length === 0">
-          <option value="assistant">assistant (sin agentes en este proyecto)</option>
-        </template>
-      </select>
-    </div>
-    <div>
-      <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">URL Base y Autenticación</label>
-      <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono flex items-center justify-between gap-2">
-        <span class="truncate" x-text="baseUrl"></span>
-        <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] shrink-0" x-text="authMode"></span>
+
+    <ol class="grid grid-cols-2 sm:grid-cols-5 gap-2" aria-label="Pasos del Hub Conectar">
+      <li><button type="button" @click="hubStep = 1" :class="hubStep === 1 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition">1. Agente</button></li>
+      <li><button type="button" @click="hubStep = 2" :class="hubStep === 2 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition">2. Canal</button></li>
+      <li><button type="button" @click="hubStep = 3" :class="hubStep === 3 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition">3. Credencial</button></li>
+      <li><button type="button" @click="hubStep = 4" :class="hubStep === 4 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition">4. Probar</button></li>
+      <li><button type="button" @click="hubStep = 5" :class="hubStep === 5 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition">5. Verificar</button></li>
+    </ol>
+
+    <!-- Step 1: Agent & visibility warning -->
+    <div x-show="hubStep === 1" class="space-y-3 pt-1">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label for="int-proj-sel" class="block font-semibold text-[var(--text-primary)] mb-1">Proyecto</label>
+          <select id="int-proj-sel" x-model="selectedProject" @change="syncAgentForProject()" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+            <template x-for="p in projects" :key="p.slug">
+              <option :value="p.slug" x-text="`${p.name} (${p.slug})`"></option>
+            </template>
+          </select>
+        </div>
+        <div>
+          <label for="int-agent-sel" class="block font-semibold text-[var(--text-primary)] mb-1">
+            Agente
+            <template x-if="selectedAgentObj()">
+              <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono" :class="selectedAgentObj().visibility === 'public' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'" x-text="selectedAgentObj().visibility"></span>
+            </template>
+          </label>
+          <select id="int-agent-sel" x-model="selectedAgent" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--text-primary)] font-mono">
+            <template x-for="a in projectAgents()" :key="a.slug">
+              <option :value="a.slug" x-text="`${a.name} (${a.slug} · ${a.visibility})`"></option>
+            </template>
+            <template x-if="projectAgents().length === 0">
+              <option value="assistant">assistant (sin agentes en este proyecto)</option>
+            </template>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-[var(--text-primary)] mb-1">Instancia y autenticación</label>
+          <div class="px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] font-mono flex items-center justify-between gap-2 text-[var(--text-primary)]">
+            <span class="truncate" x-text="baseUrl"></span>
+            <span class="px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] text-[10px] shrink-0" x-text="authMode"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" @click="hubStep = 2" class="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold cursor-pointer transition">Continuar al canal</button>
       </div>
     </div>
-  </div>
+
+    <!-- Step 2: 5 Channels -->
+    <div x-show="hubStep === 2" style="display: none;" class="space-y-3 pt-1">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <button type="button" @click="chooseChannel('widget')" :class="selectedChannel === 'widget' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'" class="p-3 rounded-xl border text-left space-y-1 cursor-pointer transition">
+          <div class="font-bold text-[var(--text-primary)]">Widget web</div>
+          <p class="text-[11px] text-[var(--text-secondary)]">Chat flotante con clave <code>cf_pub_*</code> y origen permitido.</p>
+        </button>
+        <button type="button" @click="chooseChannel('openai')" :class="selectedChannel === 'openai' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'" class="p-3 rounded-xl border text-left space-y-1 cursor-pointer transition">
+          <div class="font-bold text-[var(--text-primary)]">API OpenAI y REST</div>
+          <p class="text-[11px] text-[var(--text-secondary)]">Bots, SDK de OpenAI y servicios con <code>cf_live_*</code>.</p>
+        </button>
+        <button type="button" @click="chooseChannel('mcp')" :class="selectedChannel === 'mcp' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'" class="p-3 rounded-xl border text-left space-y-1 cursor-pointer transition">
+          <div class="font-bold text-[var(--text-primary)]">MCP (CLI / IDE)</div>
+          <p class="text-[11px] text-[var(--text-secondary)]">3 herramientas reales vía SSE o STDIO.</p>
+        </button>
+        <button type="button" @click="chooseChannel('python')" :class="selectedChannel === 'python' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'" class="p-3 rounded-xl border text-left space-y-1 cursor-pointer transition">
+          <div class="font-bold text-[var(--text-primary)]">Paquete Python</div>
+          <p class="text-[11px] text-[var(--text-secondary)]"><code>contextforge</code> en memoria con 0 dependencias.</p>
+        </button>
+        <button type="button" @click="chooseChannel('ide_rules')" :class="selectedChannel === 'ide_rules' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-soft)]'" class="p-3 rounded-xl border text-left space-y-1 cursor-pointer transition">
+          <div class="font-bold text-[var(--text-primary)]">Reglas para IDE</div>
+          <p class="text-[11px] text-[var(--text-secondary)]"><code>CLAUDE.md</code>, <code>.cursorrules</code> y <code>AGENTS.md</code>.</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Credential (Q4: Admin-only issuance, request helper for others) -->
+    <div x-show="hubStep === 3" style="display: none;" class="space-y-3 pt-1">
+      <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] space-y-1.5">
+        <div class="font-bold text-[var(--text-primary)]" x-text="credentialMeta().kind"></div>
+        <p class="text-[11px] text-[var(--text-secondary)]" x-text="credentialMeta().desc"></p>
+      </div>
+      <div x-show="selectedChannel === 'widget' && !isSelectedAgentPublic()" class="p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-[11px]">
+        Este agente no tiene visibilidad <strong>public</strong>. Cámbiala en <a href="/agents" class="underline font-semibold">Agentes</a> antes de embeber el widget.
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <template x-if="credentialMeta().needsKey && canIssueKeys">
+            <a href="/settings" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] hover:bg-[var(--surface-overlay)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">Emitir o gestionar clave en Ajustes</a>
+          </template>
+          <template x-if="credentialMeta().needsKey && !canIssueKeys">
+            <button type="button" @click="copyKeyRequest()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-900 dark:text-amber-200 font-semibold cursor-pointer">
+              Solicitar clave a tu administrador (copiar solicitud)
+            </button>
+          </template>
+          <template x-if="selectedChannel === 'ide_rules'">
+            <a href="/bundles" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">Abrir Paquetes de contexto</a>
+          </template>
+          <template x-if="selectedChannel === 'python'">
+            <a href="/docs/empezar/quickstart-paquete-python" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">Ver Quickstart Python</a>
+          </template>
+        </div>
+        <button type="button" @click="hubStep = 4" class="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold cursor-pointer">Continuar a probar</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Copy & Test + Guided Diagnostics -->
+    <div x-show="hubStep === 4" style="display: none;" class="space-y-3 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-[11px] text-[var(--text-secondary)]">Copia el snippet de tu canal en las pestañas inferiores y ejecuta una verificación real.</p>
+        <div class="flex items-center gap-2">
+          <button type="button" @click="testLiveConnection()" :disabled="testingConnection" class="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold cursor-pointer disabled:opacity-50">
+            <span x-text="testingConnection ? 'Probando...' : 'Probar conexión'"></span>
+          </button>
+          <button type="button" @click="hubStep = 5" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold cursor-pointer">Ver verificación</button>
+        </div>
+      </div>
+
+      <!-- Guided Error Diagnostics Accordion -->
+      <details class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-3" :open="Boolean(diagnosticKey)">
+        <summary class="cursor-pointer font-semibold text-[var(--text-primary)]">Diagnóstico guiado de errores de integración</summary>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-3">
+          <template x-for="d in diagnosticHints()" :key="d.id">
+            <div class="p-3 rounded-xl border bg-[var(--surface-raised)] space-y-1" :class="diagnosticKey === d.id ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-[var(--border)]'">
+              <div class="font-bold text-[var(--text-primary)]" x-text="d.symptom"></div>
+              <p class="text-[11px] text-[var(--text-secondary)]" x-text="d.cause"></p>
+              <a :href="d.actionHref" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] hover:underline" x-text="d.actionLabel"></a>
+            </div>
+          </template>
+        </div>
+      </details>
+    </div>
+
+    <!-- Step 5: Verify & Monitor -->
+    <div x-show="hubStep === 5" style="display: none;" class="space-y-3 pt-1">
+      <p class="text-xs text-[var(--text-secondary)]">Una vez conectado tu canal, monitorea la calidad de respuestas, feedback y preguntas sin respuesta en Salud.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/knowledge-health" class="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold">Ir a Salud</a>
+        <a href="/agents" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">Ver versiones y evaluaciones en Agentes</a>
+        <a href="/app" class="px-3.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">Volver al Inicio</a>
+      </div>
+    </div>
+  </section>
 
   <template x-if="liveTestResult">
     <div role="status" aria-live="polite" class="p-3.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2" :class="liveTestResult.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'">
@@ -102,7 +219,7 @@
         <button type="button" @click="copyCode(getOpenAiSnippet(), 'Snippet OpenAI')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">Copiar</button>
       </div>
     </div>
-    <pre class="p-4 rounded-xl bg-slate-950 text-indigo-200 font-mono text-xs overflow-x-auto" x-text="getOpenAiSnippet()"></pre>
+    <pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getOpenAiSnippet()"></pre>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
       <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
         <div class="font-semibold text-slate-800 dark:text-white">Límites de entrada y seguridad</div>
@@ -135,7 +252,7 @@
         </div>
         <button type="button" @click="copyCode(getWebhookVerifySnippet(), 'Verificación HMAC')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">Copiar verificación Python</button>
       </div>
-      <pre class="p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs overflow-x-auto" x-text="getWebhookVerifySnippet()"></pre>
+      <pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getWebhookVerifySnippet()"></pre>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -173,7 +290,7 @@
         <span class="text-slate-600 dark:text-slate-400 font-medium">Ejecución en terminal (Newman):</span>
         <button type="button" @click="copyCode(`newman run ContextForge.postman_collection.json --env-var baseUrl=${baseUrl} --env-var project_slug=${selectedProject}`, 'Comando Newman')" class="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Copiar comando</button>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 text-orange-200 text-xs font-mono overflow-x-auto">
+      <div class="p-3 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] text-xs font-mono overflow-x-auto">
         <code x-text="`newman run ContextForge.postman_collection.json --env-var &quot;baseUrl=${baseUrl}&quot; --env-var &quot;project_slug=${selectedProject}&quot;`"></code>
       </div>
     </div>

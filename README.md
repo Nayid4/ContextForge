@@ -4,9 +4,9 @@
 
 ContextForge centraliza el conocimiento técnico de los proyectos (*Docs-as-Code* en Markdown) y lo expone con IA verificable para que **cualquier integrante del equipo** o **servicio externo** pueda consultar información e integrar agentes sin depender de otras personas ni acoplarse a un framework o proveedor LLM concreto.
 
-> 📖 **Documentación interactiva:** al levantar la plataforma, la ruta `/` es la landing de documentación (Quick Start, API Reference, sandbox en vivo, manual visual y guía de despliegue) y la aplicación/workspace vive en **`/app`**.
+> **Documentación interactiva:** al levantar la plataforma, la ruta `/` es la landing de documentación (Quick Start, API Reference, sandbox en vivo, manual visual y guía de despliegue) y la aplicación/workspace vive en **`/app`** (redirige a `/docs/browser`).
 
-> Adicionalmente, el repositorio incluye de forma opcional la **Plataforma Web Self-Hosted** (`v2.0.0`, FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` + Widget embebible + Docker). El detalle integral del ecosistema está en [Context.md](Context.md).
+> **Versión auditada del componente distribuible:** `contextforge v1.0.0` (paquete Python en `src/shared/contextforge/`, etiqueta Git `v1.0.0`). El repositorio incluye además la plataforma web self-hosted opcional (FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` + Widget + Docker). El detalle completo de UI/UX y negocio está en [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md) y [Context.md](Context.md).
 
 ---
 
@@ -188,7 +188,7 @@ Para evitar sobreingeniería, el diseño del componente se apoya en **3 patrones
 | **Estructural** | **Facade** | `ContextForge` (`src/shared/contextforge/client.py`) | Oculta la complejidad interna tras 4 operaciones públicas simples (`ingest`, `search`, `ask`, `compile_bundle`), facilitando la adopción por otros equipos. | Puede acumular responsabilidades si no delega correctamente en los módulos de `_internal/`. |
 | **Comportamiento** | **Strategy** | `IChunkingStrategy`, `IHybridRankingStrategy`, `IBundleExporter` (`contracts.py`) | Permite intercambiar o extender algoritmos de fragmentación, fusión híbrida y exportación sin `if/elif` rígidos ni modificar el núcleo (OCP). | Incrementa la cantidad de clases pequeñas cuando un algoritmo es sencillo. |
 
-**Patrones complementarios de soporte:** de forma puntual dentro de `_internal/` también se emplean **Factory / Registry** (`StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry`) para resolver implementaciones por nombre (costo: mantener registro y errores explícitos), **Chain of Responsibility** (`DocumentRuleChain` + `IDocumentRule`) para encadenar validaciones documentales extensibles (costo: el orden de registro importa), **Decorator** (`AuditingOperationDecorator`) para medir latencia sin mezclar telemetría con negocio (costo: una capa extra en depuración) y **Observer** (`KnowledgeEventBus` + `IKnowledgeObserver`) para desacoplar eventos del ciclo de vida (costo: observadores lentos afectan la llamada síncrona).
+**Patrones complementarios de soporte:** de forma puntual dentro de `_internal/` también se emplean **Simple Factory / Registry** (`StrategyFactory`, `RetrieverFactory`, `BundleExporterRegistry` — explícitamente *no* Factory Method GoF) para resolver implementaciones por nombre, **Pipeline de Reglas Ordenadas (Chain of Responsibility)** (`DocumentRuleChain` + `IDocumentRule`, orden FIFO con modo *fail-fast* o *collect-all* configurable), **Decorator** (`AuditingOperationDecorator` con `IClock` inyectable) y **Observer** (`KnowledgeEventBus` con aislamiento de excepciones y despacho asíncrono opcional vía `async_event_dispatch=True`).
 
 ### 5.4 Diagrama de Secuencia UML — Operación Principal `ask()`
 
@@ -206,19 +206,24 @@ Para evitar sobreingeniería, el diseño del componente se apoya en **3 patrones
 
 ---
 
-## 6. Compilación, Pruebas y Calidad
+## 6. Compilación, Pruebas y Calidad (CI Automatizado)
 
 ```bash
-# Pruebas unitarias del componente con cobertura (actual: 96% >= 70% requerido)
-pytest tests/unit/test_contextforge_component.py --cov=contextforge --cov-report=term-missing
+# 1. Suite modular de pruebas unitarias con cobertura (>= 70% requerido; real >= 96%)
+pytest tests/unit/contextforge --cov=contextforge --cov-report=term-missing --cov-fail-under=70
 
-# Verificación de tipado estricto (0 errores)
+# 2. Verificación de tipado estricto (0 errores)
 python -m mypy --strict src/shared/contextforge
 
-# Empaquetar distribución wheel / sdist en dist/
+# 3. Auditoría automática de modularidad (<= 300 líneas, 0 deps, 0 fugas __all__, 0 stubs LSP)
+python scripts/audit_component_quality.py
+
+# 4. Empaquetar distribución wheel / sdist en dist/
 pip install build
 python -m build
 ```
+
+> Pipeline de CI verificable en [.github/workflows/ci.yml](.github/workflows/ci.yml) (publica el reporte de cobertura automáticamente en cada ejecución).
 
 ---
 
@@ -325,12 +330,15 @@ python scripts/generate_architecture_drawio.py                               # d
 │   │   └── contextforge/                  # Librería Python autocontenida reutilizable (API Pública __all__ + _internal/)
 │   └── main.py                            # Entrypoint FastAPI
 ├── examples/agent_knowledge_cli.py        # App de consola usando solo la API pública
-├── tests/unit/test_contextforge_component.py  # Pruebas unitarias + dobles (96% cobertura)
+├── tests/unit/contextforge/               # Suite modular por módulo + dobles + contrato LSP
+├── scripts/audit_component_quality.py     # Auditoría automática de líneas, deps y __all__
+├── .github/workflows/ci.yml               # CI con pytest + cobertura + mypy + auditoría
 └── docs/
     ├── 01-documentacion-funcional.md      # Problemática, objetivos, RF, guía de uso y extensión
     ├── 02-arquitectura-y-diseno.md        # ISO 25010, C4, UML, matriz SOLID/GRASP/GoF
     ├── 03-adrs-y-pruebas.md               # ADRs y guía de compilación/pruebas
     ├── 04-guia-sustentacion.md            # Guion de sustentación (10 min)
+    ├── informe-ui-ux-flujos-y-negocio.md  # Informe completo de pantallas, flujos UI/UX y negocio
     └── diagramas/componente/              # 6 diagramas nativos Draw.io (.drawio + .png)
 ```
 

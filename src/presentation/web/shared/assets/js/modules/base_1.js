@@ -15,11 +15,18 @@ function initMermaidTheme() {
   });
 }
 
-function renderMermaidDiagrams(rootEl) {
+function renderMermaidDiagrams(rootEl, forceRerender) {
   if (typeof mermaid === 'undefined') return;
   initMermaidTheme();
   const scope = rootEl || document;
   const freshNodes = [];
+  if (forceRerender) {
+    scope.querySelectorAll('.mermaid[data-cf-mermaid-src]').forEach(function(node) {
+      node.removeAttribute('data-processed');
+      node.textContent = node.getAttribute('data-cf-mermaid-src') || '';
+      freshNodes.push(node);
+    });
+  }
   scope.querySelectorAll('pre code.language-mermaid, pre code.mermaid').forEach(function(el) {
     // Skip raw pre inside Visual WYSIWYG (handled as dedicated editable Mermaid cards)
     if (el.closest('#cf-wysiwyg-surface')) return;
@@ -28,7 +35,7 @@ function renderMermaidDiagrams(rootEl) {
     const pre = el.parentElement;
     const rawCode = (el.textContent || '').trim();
     const container = document.createElement('div');
-    container.className = 'mermaid my-5 flex justify-center bg-white dark:bg-[#0d0f15] p-5 rounded-xl border border-slate-200 dark:border-[#232738] shadow-xs overflow-x-auto';
+    container.className = 'mermaid my-5 flex justify-center bg-[var(--surface-raised)] p-5 rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto';
     container.setAttribute('data-cf-mermaid-src', rawCode);
     container.textContent = rawCode;
     const wrapper = pre && pre.parentElement && pre.parentElement.classList.contains('cf-code-block') ? pre.parentElement : pre;

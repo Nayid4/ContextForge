@@ -1,26 +1,12 @@
-/* ContextForge docs landing — design tokens, theme (light/dark) and base reset. */
+/* ContextForge docs landing — layout dimensions & base reset backed by unified tokens.css. */
+@import url("/static/css/tokens.css");
+
 :root {
-  --bg: #fafaf9; --bg-elev: #ffffff; --bg-soft: #f4f4f2; --bg-code: #0f1115;
-  --fg: #1c1917; --fg-muted: #57534e; --fg-faint: #78716c;
-  --border: #e7e5e4; --border-strong: #d6d3d1;
-  --brand: #c2410c; --brand-hover: #9a3412; --brand-soft: #fff1e8; --brand-fg: #ffffff;
-  --ok: #15803d; --ok-soft: #dcfce7; --err: #b91c1c; --err-soft: #fee2e2; --info: #1d4ed8;
-  --code-fg: #e7e5e4; --code-comment: #8b8f98; --code-kw: #ff9d5c; --code-str: #8fd18f; --code-num: #7cc4ff; --code-fn: #f0c674;
-  --radius: 12px; --radius-sm: 8px; --shadow: 0 1px 2px rgba(28,25,23,.05), 0 8px 24px -12px rgba(28,25,23,.12);
-  --topbar-h: 60px; --sidebar-w: 268px; --content-w: 860px;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light;
+  --topbar-h: 60px;
+  --sidebar-w: 268px;
+  --content-w: 860px;
 }
-:root[data-theme="dark"] {
-  --bg: #0c0a09; --bg-elev: #151210; --bg-soft: #1c1917; --bg-code: #0a0b0d;
-  --fg: #f5f5f4; --fg-muted: #b8b2ac; --fg-faint: #8d8680;
-  --border: #292524; --border-strong: #3a3532;
-  --brand: #fb923c; --brand-hover: #fdba74; --brand-soft: #2a1a10; --brand-fg: #1c0f06;
-  --ok: #4ade80; --ok-soft: #12261a; --err: #f87171; --err-soft: #2d1414; --info: #7cb0ff;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
-  color-scheme: dark;
-}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-h) + 20px); -webkit-text-size-adjust: 100%; }
 body.cf-docs { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -33,4 +19,4 @@ body.cf-docs { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.
 .cf-docs .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cf-docs .skip-link { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--brand); color: var(--brand-fg); padding: 8px 14px; border-radius: 8px; }
 .cf-docs .skip-link:focus { left: 8px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

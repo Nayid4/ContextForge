@@ -1,4 +1,4 @@
-"""Built-in Context Bundle exporters and GoF Registry Factory."""
+"""Built-in Context Bundle exporters and Simple Factory / Registry."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ class XmlBundleExporter(IBundleExporter):
 
 
 class BundleExporterRegistry:
-    """GoF Creational Factory managing built-in and third-party :class:`IBundleExporter` instances."""
+    """Registry (Simple Factory) managing built-in and third-party :class:`IBundleExporter` instances."""
 
     def __init__(self) -> None:
         self._exporters: dict[str, IBundleExporter] = {}

@@ -14,10 +14,10 @@ router = APIRouter(tags=["Web: Auth"])
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(
     request: Request,
-    next_url: str = Query("/docs/browser", alias="next"),
+    next_url: str = Query("/app", alias="next"),
     c: DependencyContainer = Depends(get_container),
 ) -> HTMLResponse:
-    safe_next = next_url if next_url.startswith("/") and not next_url.startswith("//") else "/docs/browser"
+    safe_next = next_url if next_url.startswith("/") and not next_url.startswith("//") else "/app"
     return templates.TemplateResponse(
         request=request,
         name="features/auth/views/login.html",

@@ -72,8 +72,8 @@ window.cfSettingsInfraMixin = function() {
           body: JSON.stringify({
             active_llm_model: this.getActiveConfig().default_model || '',
             docs_path: this.systemSettings.docs_path || './docs',
-            ollama_url: this.systemSettings.ollama_url || 'http://127.0.0.1:11434',
-            embedding_model: this.systemSettings.embedding_model || 'nomic-embed-text',
+            ollama_url: (this.systemSettings.ollama_url ?? '').trim(),
+            embedding_model: (this.systemSettings.embedding_model || 'sovereign-4gram').trim(),
             temperature: parseFloat(this.systemSettings.temperature) || 0.2,
             min_grounding_score: parseFloat(this.systemSettings.min_grounding_score) || 0.15,
             enable_dlp_redaction: Boolean(this.systemSettings.enable_dlp_redaction),

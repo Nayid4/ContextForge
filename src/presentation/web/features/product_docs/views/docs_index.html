@@ -1,0 +1,40 @@
+{% extends "features/product_docs/layouts/docs_base.html" %}
+
+{% block title %}Documentación | ContextForge{% endblock %}
+{% block shell_class %}cf-p-shell--index{% endblock %}
+
+{% block body %}
+<main id="docs-main" class="cf-p-main cf-p-main--wide" tabindex="-1">
+  <div class="cf-p-crumbs">
+    <a href="/">ContextForge</a> <span>/</span> <span>Documentación</span>
+  </div>
+  <h1 style="font-size:clamp(1.8rem,4vw,2.4rem);margin:0 0 .5rem;letter-spacing:-.025em">Documentación de ContextForge</h1>
+  <p style="margin:0 0 1.25rem;color:var(--text-secondary);max-width:65ch">
+    Ordenada por intención para que llegues de cero a una primera respuesta con citas en menos de 5 minutos. Usa <strong>Ctrl+K</strong> para buscar en cualquier momento.
+  </p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1.5rem">
+    <a class="cf-p-btn cf-p-btn-primary" href="/docs/empezar/quickstart-paquete-python">Empezar en 5 minutos {{ icon('arrow-right', 15) }}</a>
+    <a class="cf-p-btn" href="/docs/empezar/quickstart-plataforma-docker">Levantar plataforma con Docker</a>
+    <a class="cf-p-btn" href="/#sandbox">Probar sandbox sin cuenta</a>
+    <a class="cf-p-btn" href="{{ github_url }}" rel="noopener">{{ icon('github', 15) }} Ver repositorio</a>
+  </div>
+
+  <div class="cf-p-grid">
+    {% for sec in sections %}
+    <section class="cf-p-card">
+      <h2>{{ sec.label }}</h2>
+      <p>{{ sec.desc }}</p>
+      <ul>
+        {% for item in pages_by_section[sec.key] %}
+        <li>
+          <a href="/docs/{{ item.section }}/{{ item.slug }}">{{ item.title }}</a>
+          <span style="color:var(--text-muted);font-size:.78rem"> · {{ item.estimated_minutes }} min</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

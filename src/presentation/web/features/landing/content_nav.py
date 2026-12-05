@@ -28,11 +28,11 @@ NAV: tuple[NavItem, ...] = (
 )
 
 TOP_LINKS: tuple[tuple[str, str], ...] = (
-    ("#quickstart", "Docs"),
-    ("#api-reference", "API"),
+    ("#como-funciona", "Producto"),
+    ("/docs", "Documentación"),
     ("#sandbox", "Sandbox"),
-    ("#manual", "Manual"),
-    ("#deploy", "Vercel"),
+    ("#integraciones", "Integraciones"),
+    ("/api/docs", "API"),
 )
 
 

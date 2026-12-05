@@ -1,8 +1,8 @@
 {% extends "layouts/base.html" %}
 {% from "shared/components/page_header.html" import page_header %}
 
-{% block title %}Salud y Vacíos | ContextForge{% endblock %}
-{% block page_crumb %}Salud y Vacíos{% endblock %}
+{% block title %}Salud | ContextForge{% endblock %}
+{% block page_crumb %}Salud{% endblock %}
 
 {% block content %}
 <div
@@ -13,8 +13,8 @@
 >
   {% call page_header(
     'fa-solid fa-heart-pulse',
-    'Salud del Conocimiento y Vacíos Documentales',
-    'Detecta preguntas sin respuesta, documentos vencidos y conflictos para cerrar brechas sin interrumpir al equipo (BR-24).',
+    'Salud',
+    'Cierra preguntas sin respuesta, actualiza documentos vencidos y resuelve conflictos sin interrumpir al equipo (BR-24).',
     active_slug,
     'emerald'
   ) %}
@@ -37,7 +37,7 @@
   <!-- 6 KPI Health Cards -->
   <div x-show="!forbidden" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
     <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
-      <div class="text-[11px] text-slate-500">Vacíos abiertos</div>
+      <div class="text-[11px] text-slate-500">Preguntas sin respuesta</div>
       <div class="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400" x-text="health.open_gaps_count"></div>
     </div>
     <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
@@ -66,8 +66,8 @@
   <div x-show="!forbidden" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-xs">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
       <div>
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Panel de Vacíos Documentales</h2>
-        <p class="text-xs text-slate-500">Preguntas sin evidencia en la base de conocimiento. Publicar un documento que cubra el tópico cierra el vacío automáticamente.</p>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Preguntas sin respuesta</h2>
+        <p class="text-xs text-slate-500">Consultas sin respaldo en los documentos del proyecto. Al publicar un documento que cubra el tema, la pregunta se cierra automáticamente.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <select x-model="gapStatusFilter" @change="loadAll()" aria-label="Filtrar vacíos por estado" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-mono">
@@ -105,7 +105,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <a :href="`/books/editor?project=${encodeURIComponent(project)}&from_gap=${encodeURIComponent(g.gap_id)}`" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
-              <i class="fa-solid fa-pen-to-square text-[10px]"></i><span>Documentar este vacío</span>
+              <i class="fa-solid fa-pen-to-square text-[10px]"></i><span>Documentar pregunta</span>
             </a>
             <button type="button" @click="assignGap(g.gap_id)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Asignar</button>
             <button type="button" @click="ignoreGap(g.gap_id)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 hover:text-rose-500 font-semibold cursor-pointer">Ignorar</button>
