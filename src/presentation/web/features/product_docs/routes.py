@@ -33,7 +33,14 @@ def _get_docs_engine() -> ContextForge:
             metadata={"section": p.section},
             content="\n\n".join(
                 [p.summary, f"Objetivo: {p.goal}"]
-                + [f"## {b.heading}\n{b.body}" for b in p.blocks]
+                + [
+                    "\n".join(
+                        [f"## {b.heading}", b.body]
+                        + ([" | ".join(b.table_headers)] if b.table_headers else [])
+                        + [" | ".join(row) for row in b.table_rows]
+                    )
+                    for b in p.blocks
+                ]
                 + [f"Verificación: {p.verification}"]
             ),
         )

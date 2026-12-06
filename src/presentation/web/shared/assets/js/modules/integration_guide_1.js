@@ -205,6 +205,9 @@ function integrationDocsApp() {
       if (this.mcpClient === 'claude_cli') {
         return `claude mcp add --transport sse contextforge-${this.selectedProject} ${this.baseUrl}/mcp/sse --header "X-API-Key: cf_live_tu_clave"`;
       }
+      if (this.mcpClient === 'antigravity') {
+        return `{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "serverUrl": "${this.baseUrl}/mcp/sse",\n      "headers": {\n        "X-API-Key": "cf_live_tu_clave"\n      }\n    }\n  }\n}`;
+      }
       return `{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "url": "${this.baseUrl}/mcp/sse",\n      "headers": {\n        "X-API-Key": "cf_live_tu_clave"\n      }\n    }\n  }\n}`;
     },
 

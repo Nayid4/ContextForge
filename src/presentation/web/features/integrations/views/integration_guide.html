@@ -37,7 +37,10 @@
           <button type="button" @click="hubStep = 5" :class="hubStep === 5 ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-soft)]'" class="h-6 px-2 rounded text-[11px] font-medium cursor-pointer transition">5. Verificar</button>
         </div>
       </div>
-      <a href="/docs/guias/conectar-mcp-ide" class="text-[11px] font-medium text-[var(--brand-accent-text)] hover:underline">Guías en /docs</a>
+      <div class="flex items-center gap-3">
+        <a href="/docs/guias/documentar-con-la-skill" class="text-[11px] font-medium text-[var(--brand-accent-text)] hover:underline">Documentar con la skill</a>
+        <a href="/docs/guias/conectar-mcp-ide" class="text-[11px] font-medium text-[var(--brand-accent-text)] hover:underline">Guías en /docs</a>
+      </div>
     </div>
 
     <!-- Step 1: Agent & Instance -->
@@ -84,7 +87,7 @@
       </button>
       <button type="button" @click="chooseChannel('mcp')" :class="selectedChannel === 'mcp' ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-base)] hover:border-[var(--border-strong)]'" class="p-2.5 rounded-md border text-left space-y-0.5 cursor-pointer transition">
         <div class="font-medium text-[var(--text-primary)]">MCP (CLI / IDE)</div>
-        <p class="text-[11px] text-[var(--text-muted)]">3 tools de lectura (SSE / STDIO).</p>
+        <p class="text-[11px] text-[var(--text-muted)]">3 tools de lectura (solo publicados).</p>
       </button>
       <button type="button" @click="chooseChannel('python')" :class="selectedChannel === 'python' ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-base)] hover:border-[var(--border-strong)]'" class="p-2.5 rounded-md border text-left space-y-0.5 cursor-pointer transition">
         <div class="font-medium text-[var(--text-primary)]">Paquete Python</div>
@@ -278,18 +281,20 @@
     <h2 class="text-sm font-semibold text-[var(--text-primary)] border-b border-[var(--border)] pb-3">
       Arquitectura Real Multi-Protocolo (AS-IS)
     </h2>
-    <div id="cf-arch-mermaid-host" role="img" aria-label="Diagrama de arquitectura de ContextForge con Gateway OpenAI, MCP autenticado, Widget con JWT efímero, SQLite FTS5, Embeddings Densos y Webhooks HTTPS" class="p-4 bg-[var(--surface-base)] border border-[var(--border)] rounded-lg flex justify-center overflow-x-auto min-h-[260px]">
+    <div id="cf-arch-mermaid-host" role="img" aria-label="Diagrama de arquitectura de ContextForge con skill contextforge-knowledge, base de datos única de Markdown, Gateway OpenAI, MCP solo lectura sobre publicados, Widget con JWT efímero y Webhooks HTTPS" class="p-4 bg-[var(--surface-base)] border border-[var(--border)] rounded-lg flex justify-center overflow-x-auto min-h-[260px]">
       <pre><code class="language-mermaid">flowchart TD
+    Skill["Skill contextforge-knowledge (CI / Local)"] -->|"REST API + cf_live_* Curator (borradores in_review)"| Editorial["Flujo Editorial Humano (Borrador -> Publicado)"]
     SDKs["Apps Externas y OpenAI SDK"] -->|"POST /v1/chat/completions"| OAIGateway["Gateway OpenAI /v1/*"]
-    IDEs["Cursor / Claude Desktop / CLI"] -->|"MCP SSE + X-API-Key"| MCPGateway["Servidor MCP (/mcp/sse)"]
+    IDEs["Cursor / Claude Code / Antigravity"] -->|"MCP SSE / STDIO (solo lectura, publicados)"| MCPGateway["Servidor MCP (3 tools)"]
     Portal["Portales Web Externos"] -->|"cf_pub_* -> JWT Efimero"| WidgetAuth["Widget Session (/widget/session)"]
     OAIGateway --> Exec["AgentChatExecutor + QueryRewriter + Citas Streaming"]
-    MCPGateway --> Exec
+    MCPGateway --> Retrieval["Busqueda Hibrida (FTS5 + Embeddings / 4-Gram)"]
     WidgetAuth --> Exec
-    Exec --> Retrieval["SQLite FTS5 + Embeddings Densos / 4-Gram"]
+    Exec --> Retrieval
     Exec --> Policy["Grounding BR-08 + DLP BR-13 + Egreso Local/Nube BR-21"]
     Policy --> LLMs["Motores LLM (Ollama Local / Cloud API / CLI Sandbox)"]
-    Retrieval --> Storage["SQLite WAL (25 tablas) + Docs Markdown + Anexos"]
+    Editorial --> Storage["Base de Datos Unica (SQLite / PostgreSQL, 100% BD para Markdown)"]
+    Retrieval --> Storage
     Storage --> Hooks["Webhooks HTTPS Firmados HMAC-SHA256 (Anti-SSRF)"]</code></pre>
     </div>
   </div>
@@ -305,5 +310,5 @@ window.__CF_INT_BOOT__ = {
   agents: {{ agents | tojson }}
 };
 </script>
-<script src="/static/js/modules/integration_guide_1.js?v=8"></script>
+<script src="/static/js/modules/integration_guide_1.js?v=9"></script>
 {% endblock %}
