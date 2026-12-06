@@ -162,7 +162,7 @@ def main() -> int:
     parser.add_argument("--out", default="public/docs/screenshots", type=Path)
     parser.add_argument("--chrome", default=None, help="Path to a Chrome/Chromium executable (default: Playwright's browser).")
     parser.add_argument("--vendor", default=None, type=Path, help="Offline mode: dir with npm packages replacing CDN assets.")
-    parser.add_argument("--scale", default=1.5, type=float, help="deviceScaleFactor (1.5 ≈ high resolution, moderate size).")
+    parser.add_argument("--scale", default=1.0, type=float, help="deviceScaleFactor (1.0 mantiene peso ligero en Git).")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
