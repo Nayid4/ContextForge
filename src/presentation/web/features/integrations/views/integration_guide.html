@@ -288,7 +288,7 @@
     IDEs["Cursor / Claude Code / Antigravity"] -->|"MCP SSE / STDIO (solo lectura, publicados)"| MCPGateway["Servidor MCP (3 tools)"]
     Portal["Portales Web Externos"] -->|"cf_pub_* -> JWT Efimero"| WidgetAuth["Widget Session (/widget/session)"]
     OAIGateway --> Exec["AgentChatExecutor + QueryRewriter + Citas Streaming"]
-    MCPGateway --> Retrieval["Busqueda Hibrida (FTS5 + Embeddings / 4-Gram)"]
+    MCPGateway --> Retrieval["SQLite FTS5 + Embeddings Densos / 4-Gram"]
     WidgetAuth --> Exec
     Exec --> Retrieval
     Exec --> Policy["Grounding BR-08 + DLP BR-13 + Egreso Local/Nube BR-21"]
