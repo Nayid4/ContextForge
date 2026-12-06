@@ -213,7 +213,7 @@ async def get_embeddings_reindex_status(
 async def trigger_embeddings_reindex(
     request: Request,
     project: str | None = Query(None),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project", default_project=None)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     projects = [p for p in await c.project_repo.list_projects() if not project or p.slug == project]
@@ -241,7 +241,7 @@ async def trigger_embeddings_reindex(
 @router.get("/analytics/system")
 async def get_system_health_kpis(
     project: str = Query("default"),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     report: dict[str, Any] = await c.mediator.execute_or_raise(GetSystemHealthKpisQuery(project_slug=project))

@@ -44,6 +44,10 @@ def _parse_if_match_version(if_match: str | None) -> int | None:
     return None
 
 
+def _can_read_drafts(principal: AuthPrincipal, project_slug: str) -> bool:
+    return not principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=project_slug).is_error
+
+
 @router.get("")
 async def list_documents(
     project: str = Query("default"),
@@ -55,8 +59,22 @@ async def list_documents(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
+    effective_status = status
+    if not _can_read_drafts(principal, project):
+        norm_st = (status or "").strip().lower()
+        if norm_st and norm_st not in ("all", "published"):
+            return {
+                "items": [],
+                "page": page,
+                "page_size": page_size,
+                "total_count": 0,
+                "total_pages": 1,
+                "has_prev": False,
+                "has_next": False,
+            }
+        effective_status = EditorialStatus.PUBLISHED.value
     paged = await c.mediator.execute_or_raise(
-        ListDocumentsPaginatedQuery(project_slug=project, module_name=module, status=status, search=search, page=page, page_size=page_size)
+        ListDocumentsPaginatedQuery(project_slug=project, module_name=module, status=effective_status, search=search, page=page, page_size=page_size)
     )
     return {
         "items": [
@@ -100,6 +118,13 @@ async def get_document_detail(
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.mediator.execute_or_raise(GetDocumentDetailQuery(path=path, project_slug=project))
+    if doc.status != EditorialStatus.PUBLISHED and not _can_read_drafts(principal, project):
+        raise DomainException(
+            DomainError.forbidden(
+                "draft_access_forbidden",
+                "Solo roles con permiso de escritura pueden leer documentos no publicados (BR-05).",
+            )
+        )
     attachments = await c.doc_repo.list_attachments(doc.id)
     rating = await c.collab_repo.get_rating_summary(doc.id, user_identifier=principal.subject_id)
     response.headers["ETag"] = doc.etag
@@ -142,7 +167,7 @@ async def create_document(
     payload: DocumentWritePayload,
     request: Request,
     response: Response,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
@@ -172,7 +197,7 @@ async def update_document(
     request: Request,
     response: Response,
     if_match: str | None = Header(default=None, alias="If-Match"),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
@@ -203,7 +228,7 @@ async def update_document(
 async def transition_editorial_state(
     payload: TransitionPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.PUBLISH_EDITORIAL)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.PUBLISH_EDITORIAL, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.mediator.execute_or_raise(
@@ -226,7 +251,19 @@ async def list_versions(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
+    can_draft = _can_read_drafts(principal, project)
+    if not can_draft:
+        doc = await c.doc_repo.get_by_path(path, project_slug=project)
+        if doc is not None and doc.status != EditorialStatus.PUBLISHED:
+            raise DomainException(
+                DomainError.forbidden(
+                    "draft_access_forbidden",
+                    "Solo roles con permiso de escritura pueden consultar versiones de documentos no publicados (BR-05).",
+                )
+            )
     versions = await c.mediator.execute_or_raise(GetDocumentVersionsQuery(path=path, project_slug=project))
+    if not can_draft:
+        versions = [v for v in versions if v.status_snapshot == EditorialStatus.PUBLISHED.value]
     return {
         "versions": [
             {
@@ -252,6 +289,27 @@ async def diff_versions(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
+    if not _can_read_drafts(principal, project):
+        doc = await c.doc_repo.get_by_path(path, project_slug=project)
+        if doc is not None:
+            if doc.status != EditorialStatus.PUBLISHED:
+                raise DomainException(
+                    DomainError.forbidden(
+                        "draft_access_forbidden",
+                        "Solo roles con permiso de escritura pueden comparar versiones de documentos no publicados (BR-05).",
+                    )
+                )
+            v_from = await c.doc_repo.get_version(doc.id, from_version)
+            v_to = await c.doc_repo.get_version(doc.id, to_version)
+            if (v_from and v_from.status_snapshot != EditorialStatus.PUBLISHED.value) or (
+                v_to and v_to.status_snapshot != EditorialStatus.PUBLISHED.value
+            ):
+                raise DomainException(
+                    DomainError.forbidden(
+                        "draft_access_forbidden",
+                        "No tienes permiso para comparar revisiones borrador no publicadas (BR-05).",
+                    )
+                )
     diff_vo = await c.mediator.execute_or_raise(
         CompareDocumentVersionsQuery(path=path, from_version=from_version, to_version=to_version, project_slug=project)
     )
@@ -262,7 +320,7 @@ async def diff_versions(
 async def rollback_version(
     payload: RollbackPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     doc = await c.mediator.execute_or_raise(
@@ -284,7 +342,7 @@ async def upload_attachment(
     book_path: str = Form(...),
     project_slug: str = Form("default"),
     file: UploadFile = File(...),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     raw = await file.read()
@@ -317,20 +375,24 @@ async def create_draft_revision_from_published(
     payload: DraftRevisionPayload,
     request: Request,
     response: Response,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
-    """BR-04: Creates a new draft revision of a published document without modifying live published_version or RAG."""
+    """BR-04 & BR-03: Creates a new draft revision of a published document with optimistic concurrency and tag preservation."""
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
     if chk.is_error:
         raise DomainException(chk.first_error)
     doc = await c.doc_repo.get_by_path(payload.path, project_slug=payload.project_slug)
     if doc is None:
         raise DomainException(DomainError.not_found("document_not_found", f"Documento '{payload.path}' no encontrado."))
+    exp_ver = payload.expected_version if payload.expected_version is not None else _parse_if_match_version(if_match)
     ver_res = doc.apply_edit(
         title=payload.title,
         content_markdown=payload.content_markdown,
+        tags=payload.tags,
         author=principal.display_name,
+        expected_version=exp_ver,
         create_draft_revision=True,
         change_summary=payload.change_summary,
     )
@@ -352,7 +414,7 @@ async def create_draft_revision_from_published(
 async def resolve_document_sync_conflict(
     payload: SyncResolvePayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     """Retired in 100% DB-only Markdown mode (BR-20): disk conflict resolution is permanently disabled."""

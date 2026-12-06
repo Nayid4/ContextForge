@@ -14,7 +14,7 @@ from application.projects.queries.ListTaxonomyItems import ListTaxonomyItemsQuer
 from domain.common import DomainError, DomainException, PageParams
 from domain.users import AuthPrincipal, PermissionAction
 from infrastructure.di import DependencyContainer, get_container
-from presentation.api.dependencies import build_cqrs_context, require_permission
+from presentation.api.dependencies import build_cqrs_context, enforce_project_permission, require_permission
 from presentation.api.v1.schemas import CreateProjectPayload, TaxonomyPayload
 
 router = APIRouter(prefix="/projects", tags=["Projects & Taxonomy (PRJ)"])
@@ -62,6 +62,9 @@ async def create_project(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.MANAGE_PROJECTS)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
+    target_slug = (payload.slug or payload.name or "").strip().lower()
+    if target_slug:
+        await enforce_project_permission(principal, PermissionAction.MANAGE_PROJECTS, target_slug, c)
     proj = await c.mediator.execute_or_raise(
         CreateProjectCommand(
             name=payload.name,

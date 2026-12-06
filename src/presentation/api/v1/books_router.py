@@ -48,7 +48,7 @@ async def compile_blocks_to_markdown(
 async def save_editor_book(
     payload: SaveBookPayload,
     request: Request,
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="library_id")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     raw_md = payload.raw_markdown.strip()
@@ -106,7 +106,7 @@ async def upload_editor_attachment(
     library_id: str = Form("default"),
     book_id: str = Form("doc"),
     file: UploadFile = File(...),
-    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="library_id")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
     raw = await file.read()
@@ -135,6 +135,7 @@ async def upload_editor_attachment(
 async def serve_stored_asset(
     project_slug: str,
     asset_key: str,
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project_slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> Response:
     try:

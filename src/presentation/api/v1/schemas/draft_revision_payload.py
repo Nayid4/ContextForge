@@ -8,4 +8,6 @@ class DraftRevisionPayload(BaseModel):
     project_slug: str = "default"
     title: str = Field(..., min_length=1, max_length=200)
     content_markdown: str = Field(..., min_length=1)
+    tags: list[str] | None = None
+    expected_version: int | None = None
     change_summary: str = "Nueva revisión borrador (sin alterar versión publicada)"

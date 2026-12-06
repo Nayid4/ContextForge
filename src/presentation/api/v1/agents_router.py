@@ -169,8 +169,23 @@ async def list_project_documents_stateless(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
+    effective_status = status
+    if principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=slug).is_error:
+        norm_st = (status or "").strip().lower()
+        if norm_st and norm_st not in ("all", "published"):
+            return {
+                "project_slug": slug,
+                "items": [],
+                "page": page,
+                "page_size": page_size,
+                "total_count": 0,
+                "total_pages": 1,
+                "has_prev": False,
+                "has_next": False,
+            }
+        effective_status = "published"
     paged = await c.mediator.execute_or_raise(
-        ListDocumentsPaginatedQuery(project_slug=slug, module_name=module, status=status, search=search, page=page, page_size=page_size)
+        ListDocumentsPaginatedQuery(project_slug=slug, module_name=module, status=effective_status, search=search, page=page, page_size=page_size)
     )
     return {
         "project_slug": slug,
