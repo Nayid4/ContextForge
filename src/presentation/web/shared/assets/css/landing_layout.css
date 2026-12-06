@@ -98,10 +98,14 @@
   .cf-mobile-links a:hover { background: var(--bg-soft); text-decoration: none; }
 }
 @media (max-width: 640px) {
-  .cf-topbar { gap: .45rem; padding: 0 .75rem; }
-  .cf-topbar .cf-btn { padding: .42rem .68rem; font-size: .8rem; white-space: nowrap; }
-  .cf-brand { gap: .45rem; font-size: .95rem; }
-  .cf-landing-main { padding: 0 1rem 3rem; }
+  .cf-topbar { gap: .38rem; padding: 0 .65rem; }
+  .cf-topbar a.cf-iconbtn { display: none; }
+  .cf-topbar .cf-btn { padding: .35rem .62rem; font-size: .78rem; white-space: nowrap; min-height: 40px; }
+  .cf-topbar .cf-btn svg { display: none; }
+  .cf-iconbtn { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+  .cf-brand { gap: .4rem; font-size: .9rem; white-space: nowrap; }
+  .cf-landing-main { padding: 0 .9rem 3rem; overflow-x: clip; }
+  .cf-terminal-showcase { padding: .9rem; min-width: 0; max-width: 100%; overflow-x: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cf-demo-a, .cf-cycle-node, .cf-cycle-node::before { animation: none; }
