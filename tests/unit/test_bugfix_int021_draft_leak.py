@@ -191,3 +191,131 @@ async def test_draft_and_in_review_documents_never_leak_to_consumer_or_agent_cli
                 assert r_pub_det.status_code == 200
     finally:
         object.__setattr__(c.settings.env, "auth_mode", prev_auth_mode)
+
+
+@pytest.mark.asyncio
+async def test_agent_with_draft_and_in_review_statuses_works_for_authorized_principal_after_int021() -> None:
+    """Point 2d: BR-05 exception — internal/private agents with draft/in_review allowed_statuses keep working after INT-021."""
+    c = get_container()
+    await c.initialize_runtime()
+    prev_auth_mode = c.settings.env.auth_mode
+    object.__setattr__(c.settings.env, "auth_mode", "enterprise_rbac")
+    try:
+        admin_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='adm-ag2d', email='adm2d@test.local', full_name='Admin 2D', role=UserRole.ADMIN)}"}
+        curator_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='cur-ag2d', email='cur2d@test.local', full_name='Curator 2D', role=UserRole.CURATOR)}"}
+        consumer_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='con-ag2d', email='con2d@test.local', full_name='Consumer 2D', role=UserRole.CONSUMER)}"}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            slug = "proj-agent-2d"
+            p = await client.post("/api/v1/projects", headers=admin_hdr, json={"name": "Agent BR05 Test", "slug": slug})
+            assert p.status_code == 201
+
+            # Create 1 draft and 1 in_review doc and ensure both are indexed into FTS5 + VectorStore
+            for path, title, status, token in (
+                ("specs/draft_spec.md", "Draft Spec 2D", "draft", "UNIQUE_ALPHA_DRAFT_PROTOCOL_2D"),
+                ("specs/review_spec.md", "Review Spec 2D", "in_review", "UNIQUE_BETA_REVIEW_PROTOCOL_2D"),
+            ):
+                r_doc = await client.post(
+                    "/api/v1/documents",
+                    headers=admin_hdr,
+                    json={
+                        "project_slug": slug,
+                        "path": path,
+                        "title": title,
+                        "module_name": "specs",
+                        "content_markdown": f"# {title}\nRegla interna verificada: {token} controla el ciclo de aprobacion.",
+                        "status": status,
+                    },
+                )
+                assert r_doc.status_code == 201
+                agg = await c.doc_repo.get_by_path(path, project_slug=slug)
+                assert agg is not None
+                # Upsert chunks directly into FTS5 + VectorStore to verify BR-05 retrieval gate in AgentChatExecutor
+                # (Note: IndexDocumentIncrementalCommandHandler removes non-published docs per BR-04).
+                chunks = c.chunker(agg)
+                await c.lexical_index.upsert_document_chunks(agg.id, slug, chunks)
+                await c.vector_store.upsert_document_chunks(agg.id, slug, chunks)
+
+            # Create 1 internal agent (draft + in_review) and 1 private agent (draft)
+            r_int = await client.post(
+                f"/api/v1/projects/{slug}/agents",
+                headers=admin_hdr,
+                json={
+                    "slug": "internal-reviewer",
+                    "name": "Internal Reviewer",
+                    "visibility": "internal",
+                    "allowed_statuses": ["published", "draft", "in_review"],
+                    "min_grounding_score": 0.01,
+                },
+            )
+            assert r_int.status_code == 201
+
+            r_priv = await client.post(
+                f"/api/v1/projects/{slug}/agents",
+                headers=admin_hdr,
+                json={
+                    "slug": "private-curator",
+                    "name": "Private Curator",
+                    "visibility": "private",
+                    "allowed_statuses": ["published", "draft"],
+                    "min_grounding_score": 0.01,
+                },
+            )
+            assert r_priv.status_code == 201
+
+            # Authorized Curator invoking BOTH internal & private agents retrieves draft/in_review evidence
+            chat_cur_int = await client.post(
+                f"/api/v1/projects/{slug}/agents/internal-reviewer/chat",
+                headers=curator_hdr,
+                json={"question": "Que controla UNIQUE_BETA_REVIEW_PROTOCOL_2D?"},
+            )
+            assert chat_cur_int.status_code == 200
+            body_int = chat_cur_int.json()
+            assert body_int["grounded"] is True
+            assert any(cit["path"] == "specs/review_spec.md" for cit in body_int["citations"]), body_int
+
+            chat_cur_priv = await client.post(
+                f"/api/v1/projects/{slug}/agents/private-curator/chat",
+                headers=curator_hdr,
+                json={"question": "Que controla UNIQUE_ALPHA_DRAFT_PROTOCOL_2D?"},
+            )
+            assert chat_cur_priv.status_code == 200
+            body_priv = chat_cur_priv.json()
+            assert body_priv["grounded"] is True
+            assert any(cit["path"] == "specs/draft_spec.md" for cit in body_priv["citations"]), body_priv
+
+            # Consumer CAN invoke internal agent (BR-05 exception), CANNOT invoke private agent, CANNOT read draft directly
+            chat_con_int = await client.post(
+                f"/api/v1/projects/{slug}/agents/internal-reviewer/chat",
+                headers=consumer_hdr,
+                json={"question": "Que controla UNIQUE_ALPHA_DRAFT_PROTOCOL_2D?"},
+            )
+            assert chat_con_int.status_code == 200
+            assert chat_con_int.json()["grounded"] is True
+            assert any(cit["path"] == "specs/draft_spec.md" for cit in chat_con_int.json()["citations"])
+
+            chat_con_priv = await client.post(
+                f"/api/v1/projects/{slug}/agents/private-curator/chat",
+                headers=consumer_hdr,
+                json={"question": "Que controla UNIQUE_ALPHA_DRAFT_PROTOCOL_2D?"},
+            )
+            assert chat_con_priv.status_code == 403
+
+            direct_draft = await client.get(
+                "/api/v1/documents/detail",
+                headers=consumer_hdr,
+                params={"project": slug, "path": "specs/draft_spec.md"},
+            )
+            assert direct_draft.status_code == 403
+
+            # Even with draft chunks present in FTS5/VectorStore, Consumer direct RAG search MUST NOT see them
+            direct_rag = await client.get(
+                "/api/v1/rag/search",
+                headers=consumer_hdr,
+                params={"project": slug, "q": "UNIQUE_ALPHA_DRAFT_PROTOCOL_2D", "include_drafts": "true"},
+            )
+            assert direct_rag.status_code == 200
+            assert direct_rag.json()["results"] == []
+    finally:
+        object.__setattr__(c.settings.env, "auth_mode", prev_auth_mode)
+        c.rate_limiter._buckets.clear()
