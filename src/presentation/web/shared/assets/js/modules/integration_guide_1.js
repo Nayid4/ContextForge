@@ -200,7 +200,7 @@ function integrationDocsApp() {
     getMcpSnippet() {
       const needsKey = this.authMode === 'enterprise_rbac';
       if (this.mcpClient === 'claude_desktop') {
-        return `{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "command": "python",\n      "args": ["run_mcp.py"],\n      "env": {\n        "CONTEXTFORGE_PROJECT": "${this.selectedProject}"${needsKey ? ',\n        "CONTEXTFORGE_API_KEY": "cf_live_tu_clave"' : ''}\n      }\n    }\n  }\n}`;
+        return `# Verificado en Windows + agy 1.5.25 (transporte STDIO portable)\nagy mcp add --type stdio --env AUTH_MODE=local contextforge-${this.selectedProject} python run_mcp.py\n\n# Formato JSON generico STDIO (Claude Desktop / clientes compatibles):\n{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "command": "python",\n      "args": ["run_mcp.py"],\n      "env": {\n        "CONTEXTFORGE_PROJECT": "${this.selectedProject}"${needsKey ? ',\n        "CONTEXTFORGE_API_KEY": "cf_live_tu_clave"' : ''}\n      }\n    }\n  }\n}`;
       }
       if (this.mcpClient === 'claude_cli') {
         return `claude mcp add --transport sse contextforge-${this.selectedProject} ${this.baseUrl}/mcp/sse --header "X-API-Key: cf_live_tu_clave"`;
