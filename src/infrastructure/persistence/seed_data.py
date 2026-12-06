@@ -75,7 +75,7 @@ def resolve_bootstrap_admin_password(*, auth_mode: str | None = None, app_env: s
 
 
 async def seed_initial_data(session_maker: async_sessionmaker[AsyncSession], docs_root: str = "./docs") -> None:
-    Path(docs_root).mkdir(parents=True, exist_ok=True)
+    # 100% DB-only Markdown: never create local docs directories on startup (Vercel Serverless compatible).
     async with session_maker() as session:
         # 1. Settings
         if (await session.execute(select(SettingsORM).where(SettingsORM.id == "default"))).scalar_one_or_none() is None:

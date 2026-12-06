@@ -9,6 +9,7 @@ class ErrorType(str, Enum):
     VALIDATION = "validation"
     NOT_FOUND = "not_found"
     CONFLICT = "conflict"
+    GONE = "gone"
     UNAUTHORIZED = "unauthorized"
     FORBIDDEN = "forbidden"
     LOCKED = "locked"

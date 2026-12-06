@@ -13,6 +13,7 @@ ERROR_TYPE_TO_HTTP: dict[ErrorType, tuple[int, str]] = {
     ErrorType.VALIDATION: (422, "Unprocessable Entity"),
     ErrorType.NOT_FOUND: (404, "Not Found"),
     ErrorType.CONFLICT: (409, "Conflict"),
+    ErrorType.GONE: (410, "Gone"),
     ErrorType.UNAUTHORIZED: (401, "Unauthorized"),
     ErrorType.FORBIDDEN: (403, "Forbidden"),
     ErrorType.LOCKED: (423, "Locked"),

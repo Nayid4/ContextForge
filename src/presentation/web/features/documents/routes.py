@@ -66,11 +66,17 @@ async def reindex_docs_htmx(
     project: str | None = Query(None),
     c: DependencyContainer = Depends(get_container),
 ) -> HTMLResponse:
+    import time as _time
+
+    t0 = _time.perf_counter()
     active_project = await resolve_active_project_slug(request, c, project)
-    summary = await c.mediator.execute_or_raise(SyncFilesystemDocsCommand(project_slug=active_project))
+    pub_docs = await c.doc_repo.list_all(project_slug=active_project, only_published=True)
+    for doc in pub_docs:
+        await c.index_document_callback(doc)
+    elapsed_ms = (_time.perf_counter() - t0) * 1000.0
     return HTMLResponse(
         f'<span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-mono text-[11px]">'
-        f'Indexado: +{summary.added_count} / ~{summary.updated_count} ({summary.duration_ms:.0f} ms)</span>'
+        f'Indice BD actualizado: {len(pub_docs)} docs ({elapsed_ms:.0f} ms)</span>'
     )
 
 

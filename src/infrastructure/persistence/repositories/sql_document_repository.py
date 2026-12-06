@@ -128,7 +128,7 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
         document: DocumentAggregate,
         new_version: DocumentVersionEntity | None = None,
         *,
-        write_to_disk: bool = True,
+        write_to_disk: bool = False,
     ) -> DocumentAggregate:
         async with self._sm() as s:
             row = (await s.execute(select(BookORM).where(BookORM.id == document.id))).scalar_one_or_none()
@@ -198,15 +198,8 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
                         )
                     )
 
-            if write_to_disk and document.sync_status != "in_conflict":
-                root = (await self._resolve_project_root(s, document.project_slug)).resolve()
-                target = (root / document.path).resolve()
-                if target.is_relative_to(root):
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(document.content_markdown, encoding="utf-8")
-                    if not document.last_synced_hash:
-                        row.last_synced_hash = document.content_hash
-                        row.sync_status = "synced"
+            # 100% DB-only Markdown persistence: never write .md files to local filesystem (Vercel Serverless compatible).
+            _ = write_to_disk
 
             await s.commit()
             return _map_doc(row)
@@ -219,10 +212,6 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
             ).scalar_one_or_none()
             if row is None:
                 return False
-            root = (await self._resolve_project_root(s, project_slug)).resolve()
-            target = (root / norm_path).resolve()
-            if target.is_relative_to(root) and target.exists() and target.is_file():
-                target.unlink()
             await s.execute(delete(DocumentVersionORM).where(DocumentVersionORM.book_id == row.id))
             await s.delete(row)
             await s.commit()

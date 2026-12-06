@@ -355,59 +355,63 @@ async def resolve_document_sync_conflict(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT)),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
-    """BR-20: Explicitly resolves a dual disk/DB conflict ('in_conflict' or 'deleted_on_disk') without silent data loss."""
+    """Retired in 100% DB-only Markdown mode (BR-20): disk conflict resolution is permanently disabled."""
     chk = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=payload.project_slug)
     if chk.is_error:
         raise DomainException(chk.first_error)
-    doc = await c.doc_repo.get_by_path(payload.path, project_slug=payload.project_slug)
-    if doc is None:
-        raise DomainException(DomainError.not_found("document_not_found", f"Documento '{payload.path}' no encontrado."))
-    proj = await c.project_repo.get_by_slug(payload.project_slug)
-    root = Path(proj.path if proj else "./docs").resolve()
-    target = (root / doc.path).resolve()
-    if not target.is_relative_to(root):
-        raise DomainException(DomainError.forbidden("path_escape", "Ruta fuera del directorio raíz del proyecto."))
-
-    if payload.strategy == "keep_db_and_write_disk":
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(doc.content_markdown, encoding="utf-8")
-        doc.mark_synced(doc.content_hash)
-        saved = await c.doc_repo.save(doc, None, write_to_disk=False)  # type: ignore[call-arg]
-        return {
-            "resolved": True,
-            "strategy": payload.strategy,
-            "path": saved.path,
-            "sync_status": saved.sync_status,
-            "last_synced_hash": saved.last_synced_hash,
-            "current_version": saved.current_version,
-        }
-
-    # strategy == "accept_disk"
-    if not target.exists():
-        raise DomainException(DomainError.not_found("disk_file_missing", f"El archivo '{doc.path}' no existe en disco para aceptar."))
-    raw_disk = target.read_text(encoding="utf-8", errors="replace")
-    disk_hash = compute_sha256_text(raw_disk)
-    ver_res = doc.apply_edit(
-        title=doc.title,
-        content_markdown=raw_disk,
-        author=principal.display_name,
-        explicit_unlock=True,
-        change_summary="Resolución de conflicto BR-20 (aceptar versión de disco)",
+    _ = (request, c)
+    raise DomainException(
+        DomainError.gone(
+            "disk_sync_retired",
+            "La resolucion de conflictos disco-BD fue retirada. Los documentos Markdown viven exclusivamente en base de datos; usa exportacion bajo demanda (.md/.zip) si necesitas una copia local.",
+            project_slug=payload.project_slug,
+            path=payload.path,
+        )
     )
-    if ver_res.is_error:
-        raise DomainException(ver_res.first_error)
-    doc.mark_synced(disk_hash)
-    saved = await c.doc_repo.save(doc, ver_res.value, write_to_disk=False)  # type: ignore[call-arg]
-    if saved.status == EditorialStatus.PUBLISHED:
-        await c.index_document_callback(saved)
-    return {
-        "resolved": True,
-        "strategy": payload.strategy,
-        "path": saved.path,
-        "sync_status": saved.sync_status,
-        "last_synced_hash": saved.last_synced_hash,
-        "current_version": saved.current_version,
-    }
+
+
+async def _build_markdown_export_response(
+    *,
+    path: str,
+    project: str,
+    principal: AuthPrincipal,
+    c: DependencyContainer,
+) -> Response:
+    doc = await c.doc_repo.get_by_path(path, project_slug=project)
+    if doc is None:
+        raise DomainException(DomainError.not_found("document_not_found", f"Documento '{path}' no encontrado."))
+    can_draft = principal.can_perform(PermissionAction.WRITE_DOCUMENT, project_slug=project)
+    if doc.status != EditorialStatus.PUBLISHED and can_draft.is_error:
+        raise DomainException(DomainError.forbidden("draft_export_forbidden", "Solo usuarios editores pueden exportar documentos sin publicar (BR-05)."))
+    raw_name = Path(doc.path).name or "documento.md"
+    safe_name = raw_name if raw_name.lower().endswith(".md") else f"{raw_name}.md"
+    return Response(
+        content=doc.content_markdown,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
+@router.get("/export")
+async def export_single_document_markdown(
+    path: str = Query(..., min_length=1),
+    project: str = Query("default"),
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
+    c: DependencyContainer = Depends(get_container),
+) -> Response:
+    """Exporta el contenido Markdown almacenado en BD como archivo .md descargable."""
+    return await _build_markdown_export_response(path=path, project=project, principal=principal, c=c)
+
+
+@router.get("/export/{project}/{doc_path:path}")
+async def export_single_document_markdown_by_path(
+    project: str,
+    doc_path: str,
+    principal: AuthPrincipal = Depends(require_permission(PermissionAction.READ_KNOWLEDGE, project_param="project")),
+    c: DependencyContainer = Depends(get_container),
+) -> Response:
+    """Exporta el contenido Markdown almacenado en BD usando ruta limpia (sin query params)."""
+    return await _build_markdown_export_response(path=doc_path, project=project, principal=principal, c=c)
 
 
 @router.delete("")

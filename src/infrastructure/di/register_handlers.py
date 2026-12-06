@@ -256,7 +256,7 @@ def register_all_cqrs_handlers(c: DependencyContainer) -> None:
 
     # Bundles & MCP
     m.register(CompileContextBundleCommand, lambda: CompileContextBundleCommandHandler(c.doc_repo, c.bundle_repo, c.file_storage), CompileContextBundleCommandValidation())
-    m.register(ExportAgentRulesCommand, lambda: ExportAgentRulesCommandHandler(c.doc_repo, AgentRulesExporter.export, allow_disk_write=not c.settings.storage.serverless), ExportAgentRulesCommandValidation())
+    m.register(ExportAgentRulesCommand, lambda: ExportAgentRulesCommandHandler(c.doc_repo, AgentRulesExporter.export, allow_disk_write=False), ExportAgentRulesCommandValidation())
     m.register(ListContextBundlesQuery, lambda: ListContextBundlesQueryHandler(c.bundle_repo), ListContextBundlesQueryValidation())
     m.register(GetContextBundleByIdQuery, lambda: GetContextBundleByIdQueryHandler(c.bundle_repo), GetContextBundleByIdQueryValidation())
     m.register(McpQueryContextQuery, lambda: McpQueryContextQueryHandler(c.doc_repo, c.lexical_index, c.vector_store), McpQueryContextQueryValidation())

@@ -16,6 +16,14 @@
     active_project
   ) %}
     <div id="reindex-badge" class="text-xs"></div>
+    <a
+      href="/api/v1/projects/{{ active_project }}/export-markdown"
+      class="cf-btn-secondary"
+      title="Exportar todos los documentos Markdown del proyecto en un archivo .zip"
+    >
+      {{ icon('download', 13) }}
+      <span>Exportar .zip</span>
+    </a>
     <button
       type="button"
       hx-post="/docs/reindex?project={{ active_project }}"
@@ -24,10 +32,10 @@
       hx-indicator="#reindex-spinner"
       hx-disabled-elt="this"
       class="cf-btn-secondary disabled:opacity-50"
-      title="Actualizar índice de búsqueda para los documentos actuales"
+      title="Reindexar los documentos publicados de este proyecto desde la base de datos"
     >
       <span id="reindex-spinner" class="inline-flex text-[var(--text-muted)]">{{ icon('refresh', 13) }}</span>
-      <span>Actualizar índice</span>
+      <span>Reindexar BD</span>
     </button>
   {% endcall %}
 
@@ -274,6 +282,14 @@
 
         <!-- Hover / Focus Quick Actions -->
         <div class="relative z-10 flex items-center justify-end gap-1 pl-3.5 md:pl-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+          <a
+            href="/api/v1/documents/export/{{ doc.project_slug or active_project }}/{{ doc.path }}"
+            class="cf-btn-ghost h-7 px-1.5 text-[11px]"
+            title="Exportar .md"
+            aria-label="Exportar {{ doc.title }} como Markdown"
+          >
+            {{ icon('download', 12) }}
+          </a>
           <a
             href="/books/editor?path={{ doc.path }}&project={{ doc.project_slug or active_project }}"
             class="cf-btn-ghost h-7 px-2 text-[11px]"

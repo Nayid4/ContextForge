@@ -6,9 +6,9 @@
         <i class="fa-solid fa-terminal text-base"></i>
       </span>
       <div>
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Sincronización directa con Agentes CLI</h2>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Exportación de reglas para Agentes CLI</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          Escribe automáticamente los archivos de reglas en la raíz del proyecto para tus asistentes de código.
+          Compila en memoria desde la base de datos los archivos de reglas listos para descargar en tu proyecto local (sin escritura en disco del servidor).
         </p>
       </div>
     </div>
@@ -19,8 +19,8 @@
       :disabled="syncing || targets.length === 0"
       class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold shadow-sm shadow-emerald-600/25 transition inline-flex items-center gap-2 cursor-pointer shrink-0"
     >
-      <i class="fa-solid fa-arrows-rotate" :class="{ 'animate-spin': syncing }"></i>
-      <span x-text="syncing ? 'Sincronizando...' : `Sincronizar (${targets.length})`"></span>
+      <i class="fa-solid fa-file-arrow-down" :class="{ 'animate-pulse': syncing }"></i>
+      <span x-text="syncing ? 'Compilando...' : `Exportar reglas (${targets.length})`"></span>
     </button>
   </div>
 
@@ -67,7 +67,11 @@
             <div class="font-mono font-bold text-emerald-700 dark:text-emerald-300 truncate" x-text="f.filename"></div>
             <div class="text-[10px] text-slate-500 dark:text-zinc-400 font-mono" x-text="`~${f.token_estimate} tokens`"></div>
           </div>
-          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-mono">Listo</span>
+          <button
+            type="button"
+            @click="downloadRuleFile(f)"
+            class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold cursor-pointer shrink-0"
+          >Descargar</button>
         </div>
       </template>
     </div>
@@ -81,6 +85,17 @@ function agentRulesSyncApp(projectSlug) {
     targets: ['CLAUDE.md', '.cursorrules', 'AGENTS.md'],
     syncing: false,
     generatedFiles: [],
+    downloadRuleFile(f) {
+      const blob = new Blob([f.content || ''], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.filename || 'AGENTS.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    },
     async syncAgentRules() {
       if (!this.targets.length) {
         window.$toast.warning('Selecciona al menos un archivo de destino.');
@@ -96,15 +111,15 @@ function agentRulesSyncApp(projectSlug) {
             project_slug: this.projectSlug,
             targets: this.targets,
             selected_modules: checkedModules,
-            write_to_project_root: true
+            write_to_project_root: false
           })
         });
         const data = await res.json();
         if (res.ok && data.files) {
           this.generatedFiles = data.files;
-          window.$toast.success(`Generados: ${data.files.map(f => f.filename).join(', ')}`, 'Sincronizado');
+          window.$toast.success(`Compilados desde BD: ${data.files.map(f => f.filename).join(', ')}`, 'Exportación lista');
         } else {
-          window.$toast.error(data.detail || 'Error al sincronizar archivos.');
+          window.$toast.error(data.detail || 'Error al compilar archivos de reglas.');
         }
       } catch (err) {
         window.$toast.error('Error de red: ' + err.message);

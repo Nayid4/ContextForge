@@ -19,7 +19,7 @@ class ExportAgentRulesCommandHandler:
         doc_repo: IDocumentRepositoryPort,
         exporter: Exporter,
         *,
-        allow_disk_write: bool = True,
+        allow_disk_write: bool = False,
         output_root: Path = DEFAULT_AGENT_RULES_DIR,
     ) -> None:
         self._docs = doc_repo
