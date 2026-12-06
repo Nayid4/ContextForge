@@ -15,6 +15,10 @@ from domain.common import DomainError, DomainException
 from domain.users import AuthPrincipal, PermissionAction, UserRole
 from infrastructure.di import DependencyContainer, get_container
 
+WRITE_RATE_LIMITED_ACTIONS: frozenset[PermissionAction] = frozenset(
+    {PermissionAction.WRITE_DOCUMENT, PermissionAction.PUBLISH_EDITORIAL}
+)
+
 
 def _is_trusted_proxy(remote_host: str, trusted_proxies: Sequence[str]) -> bool:
     if not remote_host or not trusted_proxies:
@@ -100,6 +104,7 @@ async def resolve_principal_from_headers(request: Request, container: Dependency
             token_scope="widget:chat" if key_entity.is_publishable else "api_key",
             key_id=key_entity.key_id,
             auth_scheme="api_key",
+            daily_quota_requests=key_entity.daily_quota_requests,
         )
 
     if cookie_token:
@@ -235,6 +240,30 @@ async def enforce_project_permission(
     return effective_principal
 
 
+def _enforce_api_key_write_rate_limit(
+    principal: AuthPrincipal,
+    action: PermissionAction,
+    container: DependencyContainer,
+) -> None:
+    """Enforces per-minute and daily write rate limits for API keys without affecting read actions (INT-023)."""
+    if principal.auth_scheme != "api_key" or action not in WRITE_RATE_LIMITED_ACTIONS:
+        return
+    bucket_id = principal.key_id or principal.subject_id
+    per_min = container.rate_limiter.check(
+        f"key_write_min:{bucket_id}",
+        container.settings.env.rate_limit_write_per_minute,
+    )
+    if per_min.is_error:
+        raise DomainException(per_min.first_error)
+    if principal.daily_quota_requests > 0:
+        daily = container.rate_limiter.check_daily_quota(
+            f"key_write_day:{bucket_id}",
+            principal.daily_quota_requests,
+        )
+        if daily.is_error:
+            raise DomainException(daily.first_error)
+
+
 def require_permission(
     action: PermissionAction,
     project_param: str | None = None,
@@ -250,6 +279,7 @@ def require_permission(
             perm = principal.can_perform(action, project_slug=None)
             if perm.is_error:
                 raise DomainException(perm.first_error)
+            _enforce_api_key_write_rate_limit(principal, action, container)
             return principal
 
         project_slug, body_unparseable = await _extract_project_slug(request, project_param)
@@ -266,6 +296,7 @@ def require_permission(
             perm = principal.can_perform(action, project_slug=None)
             if perm.is_error:
                 raise DomainException(perm.first_error)
+            _enforce_api_key_write_rate_limit(principal, action, container)
             return principal
 
         if project_slug is None:
@@ -282,9 +313,12 @@ def require_permission(
                 perm = principal.can_perform(action, project_slug=None)
                 if perm.is_error:
                     raise DomainException(perm.first_error)
+                _enforce_api_key_write_rate_limit(principal, action, container)
                 return principal
 
-        return await enforce_project_permission(principal, action, project_slug, container)
+        effective = await enforce_project_permission(principal, action, project_slug, container)
+        _enforce_api_key_write_rate_limit(effective, action, container)
+        return effective
 
     return _guard
 

@@ -27,7 +27,10 @@ ERROR_TYPE_TO_HTTP: dict[ErrorType, tuple[int, str]] = {
 def build_problem_response(request: Request, error: DomainError) -> JSONResponse:
     status_code, title = ERROR_TYPE_TO_HTTP.get(error.error_type, (400, "Bad Request"))
     trace_id = getattr(request.state, "trace_id", "")
-    headers = {"X-Trace-Id": str(trace_id)} if trace_id else {}
+    headers: dict[str, str] = {"X-Trace-Id": str(trace_id)} if trace_id else {}
+    if status_code == 429:
+        retry_val = error.details.get("retry_after", 60) if isinstance(error.details, dict) else 60
+        headers["Retry-After"] = str(max(1, int(retry_val)))
 
     # OpenAI-compatible Gateway (/v1/*) must return OpenAI standard {"error": {...}} JSON contract
     if str(request.url.path).startswith("/v1/"):

@@ -16,6 +16,7 @@ class EnvironmentOptions:
     cors_allowed_origins: tuple[str, ...] = ("*",)
     auto_seed_data: bool = True
     rate_limit_read_per_minute: int = 120
+    rate_limit_write_per_minute: int = 30
     rate_limit_ai_per_minute: int = 30
     trusted_proxies: tuple[str, ...] = ()
     strict_bind_check: bool = True
@@ -40,6 +41,7 @@ class EnvironmentOptions:
             cors_allowed_origins=origins,
             auto_seed_data=os.getenv("AUTO_SEED_DATA", "true").lower() in ("1", "true", "yes"),
             rate_limit_read_per_minute=int(os.getenv("RATE_LIMIT_READ_PER_MINUTE", "120")),
+            rate_limit_write_per_minute=int(os.getenv("RATE_LIMIT_WRITE_PER_MINUTE", "30")),
             rate_limit_ai_per_minute=int(os.getenv("RATE_LIMIT_AI_PER_MINUTE", "30")),
             trusted_proxies=trusted_proxies,
             strict_bind_check=os.getenv("CONTEXTFORGE_STRICT_BIND_CHECK", "true").lower() not in ("0", "false", "no"),

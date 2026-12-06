@@ -21,6 +21,7 @@ class AuthPrincipal:
     key_id: str = ""
     auth_scheme: str = "local"
     must_change_password: bool = False
+    daily_quota_requests: int = 0
 
     @property
     def can_inspect_internals(self) -> bool:
