@@ -143,6 +143,54 @@ def verify_context_drift() -> list[str]:
         if f"`{role.value}`" not in text:
             errors.append(f"Rol RBAC '{role.value}' no aparece en la matriz de permisos (§8.1).")
 
+    # 7. Verify published Product Docs stay 100% aligned with live MCP server & contextforge-knowledge skill
+    from presentation.mcp.server import mcp_server  # noqa: PLC0415
+    from presentation.web.features.product_docs.content import find_page  # noqa: PLC0415
+
+    mcp_page = find_page("referencia", "herramientas-mcp")
+    if mcp_page is None:
+        errors.append("Falta la página /docs/referencia/herramientas-mcp en product_docs/content.py.")
+    else:
+        mcp_blob = " ".join(
+            [mcp_page.summary, mcp_page.goal]
+            + [b.body + " " + " ".join(" ".join(r) for r in b.table_rows) for b in mcp_page.blocks]
+        )
+        for meta in mcp_server.list_tools_metadata():
+            tool_name = str(meta["name"])
+            if tool_name not in mcp_blob:
+                errors.append(f"Herramienta MCP viva '{tool_name}' falta en /docs/referencia/herramientas-mcp.")
+
+    skill_page = find_page("guias", "documentar-con-la-skill")
+    skill_cli = ROOT / ".opencode" / "skills" / "contextforge-knowledge" / "scripts" / "cli.py"
+    if skill_page is None:
+        errors.append("Falta la página /docs/guias/documentar-con-la-skill en product_docs/content.py.")
+    elif skill_cli.is_file():
+        cli_src = skill_cli.read_text(encoding="utf-8")
+        live_modes = re.findall(r'sub\.add_parser\(\s*"([a-z-]+)"', cli_src)
+        skill_blob = " ".join(
+            [skill_page.summary, skill_page.goal]
+            + [b.body + " " + " ".join(" ".join(r) for r in b.table_rows) for b in skill_page.blocks]
+        )
+        for mode in live_modes:
+            if mode not in skill_blob:
+                errors.append(f"Modo vivo de la skill '{mode}' (cli.py) falta en /docs/guias/documentar-con-la-skill.")
+
+    # 8. Forbid contradictory/stale tokens across README.md, Context.md and product_docs/content.py
+    docs_content_path = ROOT / "src" / "presentation" / "web" / "features" / "product_docs" / "content.py"
+    readme_path = ROOT / "README.md"
+    for label, path in (("README.md", readme_path), ("Context.md", context_path), ("product_docs/content.py", docs_content_path)):
+        if not path.is_file():
+            continue
+        blob = path.read_text(encoding="utf-8")
+        for token, reason in (
+            (".windsurfrules", "AgentRulesExporter solo soporta CLAUDE.md, .cursorrules y AGENTS.md."),
+            ("/api/v1/api-keys", "La ruta real es /api/v1/auth/api-keys."),
+            ("/docs/start", "Las subrutas reales de /docs son /docs/empezar, /docs/guias, /docs/referencia y /docs/conceptos."),
+            ("ChromaDB", "ChromaDB no está en pyproject.toml ni en la arquitectura actual."),
+        ):
+            if token in blob:
+                errors.append(f"Contradicción encontrada en {label} ('{token}'): {reason}")
+
     return errors
 
 
@@ -153,7 +201,10 @@ def main() -> int:
         for e in errs:
             print(f"  - {e}")
         return 1
-    print("OK: Context.md is 100% aligned with live SQLAlchemy ORM (25 tables), FastAPI routes, BR-01..BR-24 & RBAC.")
+    print(
+        "OK: Context.md, README.md y /docs están 100% alineados con ORM (25 tablas), rutas FastAPI, "
+        "BR-01..BR-24, RBAC, herramientas MCP y modos de contextforge-knowledge."
+    )
     return 0
 
 
