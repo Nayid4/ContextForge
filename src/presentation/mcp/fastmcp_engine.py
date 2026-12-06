@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import redirect_stdout
 import inspect
 import json
+import logging
 import sys
 from typing import Any, Callable, Coroutine
 import uuid
@@ -176,28 +178,58 @@ class FastMCP:
 
         return sub_app
 
+    async def _bootstrap_stdio_runtime(self) -> Any:
+        """Initializes DB + hydrates published docs for standalone STDIO without polluting stdout."""
+        container = get_container()
+        with redirect_stdout(sys.stderr):
+            await container.initialize_runtime()
+            try:
+                all_projects = await container.project_repo.list_projects()
+                slugs = sorted({proj.slug for proj in all_projects} | {"default"})
+                for slug in slugs:
+                    pub_docs = await container.doc_repo.list_all(project_slug=slug, only_published=True)
+                    for doc in pub_docs:
+                        await container.index_document_callback(doc)
+            except Exception as exc:
+                logging.getLogger("contextforge.mcp").warning("STDIO index hydration warning: %s", exc)
+        return container
+
     def run(self, transport: str = "stdio") -> None:
         if transport != "stdio":
             raise ValueError(f"Unsupported standalone transport: {transport}")
 
-        async def _stdio_loop() -> None:
-            loop = asyncio.get_running_loop()
-            reader = asyncio.StreamReader()
-            await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
-            while True:
-                line_bytes = await reader.readline()
-                if not line_bytes:
-                    break
-                line_str = line_bytes.decode("utf-8", errors="replace").strip()
-                if not line_str:
-                    continue
+        # Ensure UTF-8 pipes across Windows (cp1252) and POSIX, and keep logs strictly on stderr.
+        logging.basicConfig(stream=sys.stderr, level=logging.WARNING, force=True)
+        for stream_name, err_mode in (("stdin", "replace"), ("stdout", "strict")):
+            stream = getattr(sys, stream_name, None)
+            if stream is not None and hasattr(stream, "reconfigure"):
                 try:
-                    payload = json.loads(line_str)
-                except json.JSONDecodeError:
-                    continue
-                response = await self.handle_jsonrpc(payload)
-                if response is not None:
-                    sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-                    sys.stdout.flush()
+                    stream.reconfigure(encoding="utf-8", errors=err_mode)
+                except Exception:
+                    pass
+
+        async def _stdio_loop() -> None:
+            container = await self._bootstrap_stdio_runtime()
+            try:
+                while True:
+                    # asyncio.to_thread(sys.stdin.readline) works identically on Windows, Linux and macOS.
+                    line_str = await asyncio.to_thread(sys.stdin.readline)
+                    if not line_str:
+                        break
+                    line_str = line_str.strip()
+                    if not line_str:
+                        continue
+                    try:
+                        payload = json.loads(line_str)
+                    except json.JSONDecodeError:
+                        continue
+                    with redirect_stdout(sys.stderr):
+                        response = await self.handle_jsonrpc(payload)
+                    if response is not None:
+                        sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
+                        sys.stdout.flush()
+            finally:
+                with redirect_stdout(sys.stderr):
+                    await container.shutdown()
 
         asyncio.run(_stdio_loop())
