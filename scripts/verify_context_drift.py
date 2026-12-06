@@ -191,6 +191,38 @@ def verify_context_drift() -> list[str]:
             if token in blob:
                 errors.append(f"Contradicción encontrada en {label} ('{token}'): {reason}")
 
+    # 9. Verify RATE_LIMIT_WRITE_PER_MINUTE single source of truth (EnvironmentOptions) across env & docs
+    from infrastructure.options.environment_options import EnvironmentOptions  # noqa: PLC0415
+
+    default_write_rpm = int(EnvironmentOptions.rate_limit_write_per_minute)
+    env_example_path = ROOT / ".env.example"
+    if env_example_path.is_file():
+        env_txt = env_example_path.read_text(encoding="utf-8")
+        expected_env_line = f"RATE_LIMIT_WRITE_PER_MINUTE={default_write_rpm}"
+        if expected_env_line not in env_txt:
+            errors.append(f".env.example debe declarar '{expected_env_line}' (fuente única: EnvironmentOptions).")
+    if f"`RATE_LIMIT_WRITE_PER_MINUTE` (default `{default_write_rpm}`/min" not in text:
+        errors.append(
+            f"Context.md debe declarar RATE_LIMIT_WRITE_PER_MINUTE default {default_write_rpm}/min (fuente única: EnvironmentOptions)."
+        )
+    if readme_path.is_file() and f"RATE_LIMIT_WRITE_PER_MINUTE={default_write_rpm}" not in readme_path.read_text(encoding="utf-8"):
+        errors.append(
+            f"README.md debe declarar RATE_LIMIT_WRITE_PER_MINUTE={default_write_rpm} (fuente única: EnvironmentOptions)."
+        )
+    widget_page = find_page("referencia", "widget-errores-rbac")
+    if widget_page is None or f"RATE_LIMIT_WRITE_PER_MINUTE ({default_write_rpm} por defecto" not in " ".join(b.body for b in widget_page.blocks):
+        errors.append(
+            f"/docs/referencia/widget-errores-rbac debe reflejar RATE_LIMIT_WRITE_PER_MINUTE ({default_write_rpm} por defecto)."
+        )
+
+    # 10. Verify landing terminal skill samples match live fixture output, SKILL.md version & hygiene rules
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    from capture_literal_skill_outputs import verify_published_snippets  # noqa: PLC0415
+
+    errors.extend(verify_published_snippets())
+
     return errors
 
 

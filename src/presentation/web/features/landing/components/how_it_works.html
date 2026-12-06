@@ -35,22 +35,22 @@
   <div class="cf-terminal-showcase" aria-labelledby="skill-terminal-title">
     <div class="cf-terminal-head">
       <div>
-        <h3 id="skill-terminal-title" style="margin:0">Ejemplo real de la skill <code>contextforge-knowledge</code></h3>
-        <p class="cf-terminal-caption">Salida literal de ejemplo ejecutada contra un proyecto de prueba (FastAPI + SQLAlchemy). Muestra tokens estimados por componente (<code>diff</code>, <code>skel</code>, <code>doc</code>, <code>out</code>) frente a <code>measured_llm</code>.</p>
+        <h3 id="skill-terminal-title" style="margin:0">Ejemplo de salida de <code>contextforge-knowledge</code> <span class="cf-mono" style="font-size:.8em;color:var(--fg-muted)">({{ snippets.SKILL_SAMPLE_VERSION }} · {{ snippets.SKILL_SAMPLE_DATE }})</span></h3>
+        <p class="cf-terminal-caption">Ejemplo generado contra un proyecto de prueba (<code>pagos-core</code>, FastAPI + SQLAlchemy) con <code>{{ snippets.SKILL_SAMPLE_GENERATOR_CMD }}</code>. Muestra tokens estimados por componente (<code>diff</code>, <code>skel</code>, <code>doc</code>, <code>out</code>) frente a <code>measured_llm</code>.</p>
       </div>
       <a href="/docs/guias/documentar-con-la-skill" class="cf-link-inline">Leer guía completa de la skill {{ icon('arrow-right', 14) }}</a>
     </div>
 
-    <div class="cf-tabs" role="tablist" aria-label="Ejemplos de salida real de la skill" data-tabs="skill-cli">
+    <div class="cf-tabs" role="tablist" aria-label="Ejemplos de salida de la skill" data-tabs="skill-cli">
       <button class="cf-tab" role="tab" id="tab-skill-check" aria-controls="panel-skill-check" aria-selected="true" type="button">check --dry-run (0 tokens)</button>
       <button class="cf-tab" role="tab" id="tab-skill-plan" aria-controls="panel-skill-plan" aria-selected="false" type="button">bootstrap --plan</button>
     </div>
 
     <div id="panel-skill-check" role="tabpanel" aria-labelledby="tab-skill-check" data-tabpanel-group="skill-cli">
-      {{ code('skill-check-out', 'bash', snippets.SKILL_CHECK_SAMPLE, 'Ejemplo de salida real — check --dry-run') }}
+      {{ code('skill-check-out', 'bash', snippets.SKILL_CHECK_SAMPLE, 'Ejemplo (' ~ snippets.SKILL_SAMPLE_VERSION ~ ' · ' ~ snippets.SKILL_SAMPLE_DATE ~ ') — check --dry-run') }}
     </div>
     <div id="panel-skill-plan" role="tabpanel" aria-labelledby="tab-skill-plan" data-tabpanel-group="skill-cli" hidden>
-      {{ code('skill-plan-out', 'bash', snippets.SKILL_BOOTSTRAP_PLAN_SAMPLE, 'Ejemplo de salida real — bootstrap --plan') }}
+      {{ code('skill-plan-out', 'bash', snippets.SKILL_BOOTSTRAP_PLAN_SAMPLE, 'Ejemplo (' ~ snippets.SKILL_SAMPLE_VERSION ~ ' · ' ~ snippets.SKILL_SAMPLE_DATE ~ ') — bootstrap --plan') }}
     </div>
   </div>
 </section>

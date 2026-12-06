@@ -111,10 +111,25 @@ def test_all_product_docs_pages_render_without_emojis_and_match_live_mcp_and_ski
     for mode in live_modes:
         assert mode in skill_html, f"Live skill mode {mode} missing from /docs/guias/documentar-con-la-skill"
 
-    # Integration guide includes Antigravity tab and read-only published-only note
+    # Integration guide includes verified Antigravity status and explicit unverified labels
     ig_html = client.get("/docs/integration-guide").text
-    assert "Antigravity" in ig_html
+    assert "Antigravity (verificado en agy 1.5.25)" in ig_html
+    assert "Claude Code (no verificado)" in ig_html
+    assert "Cursor (no verificado)" in ig_html
     assert "/docs/guias/documentar-con-la-skill" in ig_html
+
+    # MCP guide carries identical honest verification status
+    mcp_guide_html = rendered["/docs/guias/conectar-mcp-ide"]
+    assert "verificado en agy 1.5.25" in mcp_guide_html
+    assert "no verificado" in mcp_guide_html
+
+    # Governance precision: skill does not delete/publish, secret scan is heuristic (not absolute guarantee)
+    landing_html = client.get("/").text.lower()
+    assert "la skill no borra ni publica" in landing_html
+    assert "heurístic" in landing_html
+    assert "scripts/capture_literal_skill_outputs.py" in landing_html
+    assert "la skill no borra ni publica" in skill_html.lower()
+    assert "heurístic" in skill_html.lower()
 
 
 def test_internal_links_on_landing_and_docs_do_not_404() -> None:
