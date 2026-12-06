@@ -1,27 +1,56 @@
+{% from "features/landing/components/macros.html" import code %}
 <section id="como-funciona" class="cf-section" aria-labelledby="cycle-title">
-  <h2 id="cycle-title">Cómo funciona</h2>
-  <p class="cf-lead">Un ciclo cerrado que mantiene viva la documentación en lugar de dejarla desactualizada.</p>
-  <ol class="cf-cycle-grid">
-    <li class="cf-card">
-      <span class="cf-cycle-num">1</span>
-      <h3>Documenta</h3>
-      <p>Escribe en el editor Markdown o sincroniza carpetas Docs-as-Code por proyecto.</p>
+  <h2 id="cycle-title">Mantén la documentación al día</h2>
+  <p class="cf-lead">Un ciclo cerrado y verificable que evita documentación obsoleta sin sobrescribir el trabajo manual de tu equipo.</p>
+
+  <!-- Pure CSS animated knowledge lifecycle diagram (static under prefers-reduced-motion) -->
+  <ol class="cf-cycle-flow" aria-label="Ciclo continuo de conocimiento vivo en cinco pasos">
+    <li class="cf-cycle-node" style="--step-idx:0">
+      <span class="cf-cycle-badge" aria-hidden="true">1</span>
+      <h3>Documenta con la skill</h3>
+      <p><code>contextforge-knowledge</code> detecta cambios por <code>source_hash</code> y propone borradores en BD.</p>
     </li>
-    <li class="cf-card">
-      <span class="cf-cycle-num">2</span>
-      <h3>Publica</h3>
-      <p>El ciclo editorial indexa en búsqueda híbrida (BM25 + vectorial) solo lo publicado.</p>
+    <li class="cf-cycle-node" style="--step-idx:1">
+      <span class="cf-cycle-badge" aria-hidden="true">2</span>
+      <h3>Revisa y publica</h3>
+      <p>Una persona aprueba cambios en revisión; solo lo publicado entra a RAG y al servidor MCP.</p>
     </li>
-    <li class="cf-card">
-      <span class="cf-cycle-num">3</span>
-      <h3>Pregunta con citas</h3>
-      <p>Responde en el workspace, API, MCP o widget con Sello de confianza y abstención controlada.</p>
+    <li class="cf-cycle-node" style="--step-idx:2">
+      <span class="cf-cycle-badge" aria-hidden="true">3</span>
+      <h3>Consume por tu canal</h3>
+      <p>Tu equipo y tu IA consultan por Preguntar, MCP, API OpenAI o widget con citas verificables.</p>
     </li>
-    <li class="cf-card">
-      <span class="cf-cycle-num">4</span>
-      <h3>Mejora</h3>
-      <p>Las preguntas sin respuesta aparecen en Salud para documentarlas y cerrar la brecha.</p>
+    <li class="cf-cycle-node" style="--step-idx:3">
+      <span class="cf-cycle-badge" aria-hidden="true">4</span>
+      <h3>Detecta vacíos</h3>
+      <p>Cuando falta respaldo, el agente se abstiene y registra la pregunta sin respuesta en Salud.</p>
+    </li>
+    <li class="cf-cycle-node" style="--step-idx:4">
+      <span class="cf-cycle-badge" aria-hidden="true">5</span>
+      <h3>Documenta de nuevo</h3>
+      <p><code>close-gaps</code> y <code>sync</code> cierran las preguntas abiertas actualizando solo bloques gestionados.</p>
     </li>
   </ol>
-  <p style="margin-top:1rem"><a href="/app" class="cf-link-inline">Ver el ciclo en el workspace {{ icon('arrow-right', 15) }}</a></p>
+
+  <div class="cf-terminal-showcase" aria-labelledby="skill-terminal-title">
+    <div class="cf-terminal-head">
+      <div>
+        <h3 id="skill-terminal-title" style="margin:0">Ejemplo real de la skill <code>contextforge-knowledge</code></h3>
+        <p class="cf-terminal-caption">Salida literal de ejemplo ejecutada contra un proyecto de prueba (FastAPI + SQLAlchemy). Muestra tokens estimados por componente (<code>diff</code>, <code>skel</code>, <code>doc</code>, <code>out</code>) frente a <code>measured_llm</code>.</p>
+      </div>
+      <a href="/docs/guias/documentar-con-la-skill" class="cf-link-inline">Leer guía completa de la skill {{ icon('arrow-right', 14) }}</a>
+    </div>
+
+    <div class="cf-tabs" role="tablist" aria-label="Ejemplos de salida real de la skill" data-tabs="skill-cli">
+      <button class="cf-tab" role="tab" id="tab-skill-check" aria-controls="panel-skill-check" aria-selected="true" type="button">check --dry-run (0 tokens)</button>
+      <button class="cf-tab" role="tab" id="tab-skill-plan" aria-controls="panel-skill-plan" aria-selected="false" type="button">bootstrap --plan</button>
+    </div>
+
+    <div id="panel-skill-check" role="tabpanel" aria-labelledby="tab-skill-check" data-tabpanel-group="skill-cli">
+      {{ code('skill-check-out', 'bash', snippets.SKILL_CHECK_SAMPLE, 'Ejemplo de salida real — check --dry-run') }}
+    </div>
+    <div id="panel-skill-plan" role="tabpanel" aria-labelledby="tab-skill-plan" data-tabpanel-group="skill-cli" hidden>
+      {{ code('skill-plan-out', 'bash', snippets.SKILL_BOOTSTRAP_PLAN_SAMPLE, 'Ejemplo de salida real — bootstrap --plan') }}
+    </div>
+  </div>
 </section>

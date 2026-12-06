@@ -17,7 +17,7 @@
   </div>
   <div id="panel-dep-vercel" role="tabpanel" aria-labelledby="tab-dep-vercel" data-tabpanel-group="deploy-env" hidden>
     {{ code('deploy-cli', 'bash', snippets.DEPLOY_CLI, 'Vercel CLI') }}
-    <div class="cf-callout warn"><p>{{ icon('alert', 16) }} En Vercel el disco es de solo lectura (<code>/tmp</code> es efímero). Configura <code>DATABASE_URL</code> (PostgreSQL) para persistencia real.</p></div>
+    <div class="cf-callout warn"><p>{{ icon('alert', 16) }} Los documentos Markdown viven 100% en base de datos (<code>DATABASE_URL</code> PostgreSQL). En Vercel, <code>BLOB_READ_WRITE_TOKEN</code> se usa únicamente para adjuntos binarios.</p></div>
   </div>
 
   <p><a href="/docs/empezar/quickstart-plataforma-docker" class="cf-link-inline">Ver guía completa de despliegue y variables de entorno {{ icon('arrow-right', 14) }}</a></p>

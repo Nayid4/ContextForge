@@ -17,9 +17,9 @@
   </div>
 
   <div id="panel-int-mcp" role="tabpanel" aria-labelledby="tab-int-mcp" data-tabpanel-group="integrations" hidden>
-    <p>Conecta Claude Code, Cursor o Antigravity por SSE (<code>/mcp/sse</code>) o STDIO (<code>run_mcp.py</code>). Expone 3 herramientas: <code>search_project_context</code>, <code>get_document_full</code> y <code>list_project_structure</code>.</p>
+    <p>Conecta Claude Code, Cursor o Antigravity por SSE (<code>/mcp/sse</code>) o STDIO (<code>run_mcp.py</code>). Expone <strong>3 herramientas de solo lectura sobre documentos publicados</strong>: <code>search_project_context</code>, <code>get_document_full</code> y <code>list_project_structure</code>. Para crear borradores o escribir, usa la skill o la API REST.</p>
     {{ code('int-mcp-code', 'json', '{\n  "mcpServers": {\n    "contextforge": {\n      "url": "http://127.0.0.1:8000/mcp/sse",\n      "headers": { "X-API-Key": "cf_live_REEMPLAZAR" }\n    }\n  }\n}', 'mcp.json') }}
-    <p><a href="/docs/guias/conectar-mcp-ide">Ver guía de conexión MCP {{ icon('arrow-right', 14) }}</a></p>
+    <p><a href="/docs/guias/conectar-mcp-ide">Ver guía de conexión MCP {{ icon('arrow-right', 14) }}</a> · <a href="/docs/guias/documentar-con-la-skill">Documentar con la skill {{ icon('arrow-right', 14) }}</a></p>
   </div>
 
   <div id="panel-int-widget" role="tabpanel" aria-labelledby="tab-int-widget" data-tabpanel-group="integrations" hidden>

@@ -75,3 +75,22 @@ VERCEL_JSON = '''{
   "functions": { "api/index.py": { "maxDuration": 60, "includeFiles": "{src,docs}/**" } },
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
 }'''
+
+SKILL_CHECK_SAMPLE = '''$ python .agents/skills/contextforge-knowledge/scripts/cli.py check --repo ./pagos-core --dry-run
+# ContextForge Check (default) — 0 LLM tokens
+- Stack detectado: langs=['python'], frameworks=['fastapi'], orms=['alembic', 'sqlalchemy']
+- Borradores abiertos: 0/10
+- Modulos evaluados: 6 | Afectados/faltantes: 6 | Informativos (skill_version): 0
+- Tokens estimados para sincronizar: 780
+  [AFFECTED] capabilities/payments.md (payments) -> missing_remote_doc | hash=6880a6f5181c7773 | est=260 (diff=0, skel=60, doc=0, out=200) | measured_llm=0
+  [AFFECTED] engineering/08-config-and-deployment.md (config_env) -> missing_remote_doc | hash=cf76ac5a11bac3c3 | est=0 (diff=0, skel=0, doc=0, out=0) | measured_llm=0
+  [AFFECTED] capabilities/webhooks.md (webhooks) -> missing_remote_doc | hash=6fc1c97f2ed94593 | est=260 (diff=0, skel=60, doc=0, out=200) | measured_llm=0'''
+
+SKILL_BOOTSTRAP_PLAN_SAMPLE = '''$ python .agents/skills/contextforge-knowledge/scripts/cli.py bootstrap --repo ./pagos-core --plan
+# ContextForge Bootstrap Plan (default)
+- Stack: langs=['python'] | frameworks=['fastapi'] | orms=['alembic', 'sqlalchemy'] | tests=[]
+- Technical-audit seed: ninguno (deteccion por manifiestos)
+- Documentos faltantes: 6 | Tokens estimados: 780 | Presupuesto (--max-tokens): 8000
+  - [narrative] capabilities/payments.md (modulo=payments, prioridad=9, archivos=2, est=260 (diff=0, skel=60, doc=0, out=200) | measured_llm=0)
+  - [deterministic] engineering/08-config-and-deployment.md (modulo=config_env, prioridad=9, archivos=2, est=0 (diff=0, skel=0, doc=0, out=0) | measured_llm=0)
+  - [narrative] capabilities/webhooks.md (modulo=webhooks, prioridad=7, archivos=1, est=260 (diff=0, skel=60, doc=0, out=200) | measured_llm=0)'''
