@@ -11,7 +11,7 @@ from application.projects.commands.SaveTaxonomyItem import SaveTaxonomyItemComma
 from application.projects.commands.SwitchActiveProject import SwitchActiveProjectCommand
 from application.projects.commands.SyncFilesystemDocs import SyncFilesystemDocsCommand
 from application.projects.queries.ListTaxonomyItems import ListTaxonomyItemsQuery
-from domain.common import PageParams
+from domain.common import DomainError, DomainException, PageParams
 from domain.users import AuthPrincipal, PermissionAction
 from infrastructure.di import DependencyContainer, get_container
 from presentation.api.dependencies import build_cqrs_context, require_permission
@@ -95,8 +95,16 @@ async def sync_project_docs(
     principal: AuthPrincipal = Depends(require_permission(PermissionAction.WRITE_DOCUMENT, project_param="slug")),
     c: DependencyContainer = Depends(get_container),
 ) -> dict[str, Any]:
-    summary = await c.mediator.execute_or_raise(SyncFilesystemDocsCommand(project_slug=slug), context=build_cqrs_context(request, principal, slug))
-    return asdict(summary)
+    """Retired in 100% DB-only Markdown mode (BR-20): disk sync is permanently disabled."""
+    _ = (request, principal, c)
+    raise DomainException(
+        DomainError.gone(
+            "disk_sync_retired",
+            f"La sincronizacion de archivos .md desde disco para '{slug}' fue retirada. "
+            "ContextForge almacena y lee Markdown exclusivamente en base de datos; usa POST/PUT /api/v1/documents o las rutas de exportacion .md/.zip.",
+            project_slug=slug,
+        )
+    )
 
 
 @router.get("/{slug}/taxonomy")

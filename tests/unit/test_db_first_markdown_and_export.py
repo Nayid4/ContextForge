@@ -95,6 +95,37 @@ async def test_documents_and_projects_persist_strictly_in_db_and_export_cleanly(
         assert "Exportar Markdown (.zip)" in projects_ui.text
         assert "Carpeta: ./docs/" not in projects_ui.text
 
-        # 7. Deleting document removes it from DB cleanly with no disk errors
+        # 7. Even calling save(..., write_to_disk=True) or /docs/reindex or export-agent-rules MUST NOT touch disk for .md
+        agg = await c.doc_repo.get_by_path("domain/liquidacion.md", project_slug="db-only-proj")
+        assert agg is not None
+        await c.doc_repo.save(agg, None, write_to_disk=True)  # type: ignore[call-arg]
+        assert not nonexistent_dir.exists(), "SqlDocumentRepository.save must never write .md files even with write_to_disk=True"
+
+        reidx = await client.post("/docs/reindex", params={"project": "db-only-proj"})
+        assert reidx.status_code == 200
+        assert "Indice BD actualizado" in reidx.text
+        assert not nonexistent_dir.exists(), "/docs/reindex must reindex strictly from DB without touching disk"
+
+        rules_exp = await client.post(
+            "/api/v1/bundles/export-agent-rules",
+            json={"project_slug": "db-only-proj", "targets": ["AGENTS.md"], "write_to_project_root": True},
+        )
+        assert rules_exp.status_code == 200
+        assert rules_exp.json()["files"][0]["written_path"] == ""
+        assert "Reglas de Liquidación" in rules_exp.json()["files"][0]["content"]
+
+        # 8. Retired disk sync endpoints MUST return 410 Gone (RFC 7807)
+        sync_gone = await client.post("/api/v1/projects/db-only-proj/sync")
+        assert sync_gone.status_code == 410
+        assert sync_gone.json()["code"] == "disk_sync_retired"
+
+        resolve_gone = await client.post(
+            "/api/v1/documents/sync-resolve",
+            json={"project_slug": "db-only-proj", "path": "domain/liquidacion.md", "strategy": "keep_db_and_write_disk"},
+        )
+        assert resolve_gone.status_code == 410
+        assert resolve_gone.json()["code"] == "disk_sync_retired"
+
+        # 9. Deleting document removes it from DB cleanly with no disk errors
         d_res = await client.delete("/api/v1/documents", params={"path": "domain/liquidacion.md", "project": "db-only-proj"})
         assert d_res.status_code == 200

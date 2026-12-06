@@ -66,14 +66,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.warning(msg)
     await container.initialize_runtime()
     try:
-        sync_res = await container.mediator.send(SyncFilesystemDocsCommand(project_slug="default"))
-        if not sync_res.is_error:
-            s = sync_res.value
-            logger.info(
-                "ContextForge Incremental Sync [default]: added=%d updated=%d unchanged=%d (%.1f ms)",
-                s.added_count, s.updated_count, s.unchanged_count, s.duration_ms,
-            )
-        # Ensure ALL published documents across ALL projects are hydrated in live BM25/Vector indexes on startup
+        # 100% DB-only Markdown: hydrate live BM25/Vector indexes strictly from database (zero disk .md scans).
         all_projects = await container.project_repo.list_projects()
         hydrated_docs = 0
         for proj in all_projects:
@@ -81,9 +74,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             for doc in pub_docs:
                 await container.index_document_callback(doc)
                 hydrated_docs += 1
-        logger.info("ContextForge Live Index Hydrated: %d published documents across %d project(s)", hydrated_docs, len(all_projects))
+        logger.info("ContextForge Live Index Hydrated (DB-only): %d published documents across %d project(s)", hydrated_docs, len(all_projects))
     except Exception as exc:
-        logger.warning("Initial docs sync warning: %s", exc)
+        logger.warning("Initial DB index hydration warning: %s", exc)
 
     yield
     await container.shutdown()

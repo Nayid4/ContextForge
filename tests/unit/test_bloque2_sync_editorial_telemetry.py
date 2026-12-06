@@ -13,63 +13,41 @@ from main import app
 
 
 @pytest.mark.asyncio
-async def test_br20_three_way_sync_conflict_deleted_on_disk_and_resolution(tmp_path: Path) -> None:
+async def test_br20_disk_sync_endpoints_retired_with_410_gone_in_db_only_mode(tmp_path: Path) -> None:
+    """BR-20 (100% DB-only): disk sync and sync-resolve endpoints return 410 Gone (RFC 7807) without touching disk."""
     c = get_container()
     await c.initialize_runtime()
 
-    proj_dir = tmp_path / "sync_conflict_proj"
+    proj_dir = tmp_path / "retired_disk_sync_proj"
     proj_dir.mkdir(parents=True, exist_ok=True)
     md_file = proj_dir / "arch.md"
-    md_file.write_text("# Arquitectura v1\nContenido inicial sincronizado.", encoding="utf-8")
+    md_file.write_text("# Arquitectura Disco\nEste archivo en disco nunca debe importarse ni sobrescribirse.", encoding="utf-8")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # 1) Create project pointing to tmp_path & run initial sync
         p_resp = await client.post(
             "/api/v1/projects",
-            json={"name": "Sync Conflict Proj", "slug": "sync-proj", "path": str(proj_dir)},
+            json={"name": "DB Only Sync Retired", "slug": "sync-proj", "path": str(proj_dir)},
         )
         assert p_resp.status_code == 201
 
-        s1 = await c.mediator.execute_or_raise(SyncFilesystemDocsCommand(project_slug="sync-proj"))
-        assert s1.added_count == 1 and s1.conflicted_count == 0
+        # 1) POST /api/v1/projects/{slug}/sync -> 410 Gone (application/problem+json)
+        r_sync = await client.post("/api/v1/projects/sync-proj/sync")
+        assert r_sync.status_code == 410
+        assert "application/problem+json" in r_sync.headers.get("content-type", "")
+        assert r_sync.json()["code"] == "disk_sync_retired"
 
-        doc = await c.doc_repo.get_by_path("arch.md", project_slug="sync-proj")
-        assert doc is not None
-        assert doc.sync_status == "synced"
-        assert doc.last_synced_hash == doc.content_hash
+        # Verify arch.md from disk was NEVER imported into DB
+        assert await c.doc_repo.get_by_path("arch.md", project_slug="sync-proj") is None
 
-        # 2) Diverge BOTH DB (without touching disk) and Disk independently -> BR-20 MUST detect 'in_conflict' without overwriting!
-        ed = doc.apply_edit(title="Arquitectura UI", content_markdown="# Arquitectura UI\nCambio hecho en la UI.", change_summary="UI edit")
-        assert not ed.is_error
-        await c.doc_repo.save(doc, ed.value, write_to_disk=False)  # type: ignore[call-arg]
-        md_file.write_text("# Arquitectura Disco\nCambio hecho en Git/Disco.", encoding="utf-8")
-
-        s2 = await c.mediator.execute_or_raise(SyncFilesystemDocsCommand(project_slug="sync-proj"))
-        assert s2.conflicted_count == 1
-        assert "arch.md" in s2.conflicted_paths
-
-        doc_conf = await c.doc_repo.get_by_path("arch.md", project_slug="sync-proj")
-        assert doc_conf is not None
-        assert doc_conf.sync_status == "in_conflict"
-        # DB content was NOT silently overwritten!
-        assert "Cambio hecho en la UI." in doc_conf.content_markdown
-
-        # 3) Resolve explicitly by keeping DB and writing back to disk
-        res_keep = await client.post(
+        # 2) POST /api/v1/documents/sync-resolve -> 410 Gone (application/problem+json)
+        r_res = await client.post(
             "/api/v1/documents/sync-resolve",
             json={"path": "arch.md", "project_slug": "sync-proj", "strategy": "keep_db_and_write_disk"},
         )
-        assert res_keep.status_code == 200
-        assert res_keep.json()["sync_status"] == "synced"
-        assert "Cambio hecho en la UI." in md_file.read_text(encoding="utf-8")
-
-        # 4) Delete file on disk -> sync MUST mark 'deleted_on_disk' without destroying DB history
-        md_file.unlink()
-        s3 = await c.mediator.execute_or_raise(SyncFilesystemDocsCommand(project_slug="sync-proj"))
-        assert s3.archived_count == 1
-        assert "arch.md" in s3.deleted_on_disk_paths
-        doc_del = await c.doc_repo.get_by_path("arch.md", project_slug="sync-proj")
-        assert doc_del is not None and doc_del.sync_status == "deleted_on_disk"
+        assert r_res.status_code == 410
+        assert "application/problem+json" in r_res.headers.get("content-type", "")
+        assert r_res.json()["code"] == "disk_sync_retired"
+        assert "nunca debe importarse" in md_file.read_text(encoding="utf-8")
 
 
 @pytest.mark.asyncio

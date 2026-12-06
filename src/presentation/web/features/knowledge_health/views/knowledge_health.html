@@ -63,7 +63,7 @@
   </div>
 
   <div x-show="!forbidden && health.sync_conflicts_count > 0" role="alert" class="rounded-2xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">
-    <span class="font-semibold">Modo solo base de datos activo:</span> hay <span class="font-mono font-bold" x-text="health.sync_conflicts_count"></span> documento(s) con estado <code>in_conflict</code> o <code>deleted_on_disk</code>. Las ediciones en UI/API ya no se escriben en la carpeta <code>docs/</code>; evita ejecutar <code>POST /api/v1/projects/{slug}/sync</code> sin revisar antes tus ediciones en BD y resuelve conflictos con <code>POST /api/v1/documents/sync-resolve</code>.
+    <span class="font-semibold">Modo 100% base de datos activo:</span> existen <span class="font-mono font-bold" x-text="health.sync_conflicts_count"></span> documento(s) con marcas historicas de disco (<code>in_conflict</code>/<code>deleted_on_disk</code>). La sincronizacion desde disco fue retirada (<code>410 Gone</code>); los documentos Markdown viven y se editan exclusivamente en la base de datos.
   </div>
 
   <!-- Knowledge Gaps Panel with Bulk Actions & "Documentar este vacío" -->

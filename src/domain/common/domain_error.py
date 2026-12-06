@@ -27,6 +27,10 @@ class DomainError:
         return DomainError(code=code, message=message, error_type=ErrorType.CONFLICT, details=details)
 
     @staticmethod
+    def gone(code: str, message: str, **details: object) -> DomainError:
+        return DomainError(code=code, message=message, error_type=ErrorType.GONE, details=details)
+
+    @staticmethod
     def unauthorized(code: str, message: str) -> DomainError:
         return DomainError(code=code, message=message, error_type=ErrorType.UNAUTHORIZED)
 

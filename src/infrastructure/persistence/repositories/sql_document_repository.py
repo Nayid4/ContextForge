@@ -198,15 +198,8 @@ class SqlDocumentRepository(IDocumentRepositoryPort):
                         )
                     )
 
-            if write_to_disk and document.sync_status != "in_conflict":
-                root = (await self._resolve_project_root(s, document.project_slug)).resolve()
-                target = (root / document.path).resolve()
-                if target.is_relative_to(root):
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(document.content_markdown, encoding="utf-8")
-                    if not document.last_synced_hash:
-                        row.last_synced_hash = document.content_hash
-                        row.sync_status = "synced"
+            # 100% DB-only Markdown persistence: never write .md files to local filesystem (Vercel Serverless compatible).
+            _ = write_to_disk
 
             await s.commit()
             return _map_doc(row)
