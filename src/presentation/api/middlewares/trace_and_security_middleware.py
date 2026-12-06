@@ -52,7 +52,7 @@ class TraceAndSecurityMiddleware(BaseHTTPMiddleware):
 
         # Enforce Sliding-Window Rate Limiting on REST v1, OpenAI compat & Widget session (RIC-05)
         if path.startswith("/api/v1/") or path.startswith("/v1/"):
-            is_ai = any(tok in path for tok in ("/rag/ask", "/rag/stream", "/chat/completions", "/agents/", "/widget/session"))
+            is_ai = any(tok in path for tok in ("/rag/ask", "/rag/stream", "/chat/completions", "/agents/", "/widget/session", "/playground/run"))
             limit = container.settings.env.rate_limit_ai_per_minute if is_ai else container.settings.env.rate_limit_read_per_minute
             rl_res = container.rate_limiter.check(f"{client_ip}:{'ai' if is_ai else 'api'}", limit)
             if rl_res.is_error:

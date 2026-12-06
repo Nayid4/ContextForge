@@ -12,45 +12,45 @@ from infrastructure.di import get_container
 from main import app
 
 
-# Routes under /api/v1 that are genuinely global/auth/infra/public-widget (not reading/writing a tenant project's data)
-GLOBAL_OR_EXEMPT_API_V1_ROUTES: set[tuple[str, str]] = {
-    ("GET", "/api/v1/agents/templates"),
-    ("GET", "/api/v1/audit-logs"),
-    ("GET", "/api/v1/audit-logs/verify"),
-    ("DELETE", "/api/v1/audit-logs/{log_id}"),
-    ("PUT", "/api/v1/audit-logs/{log_id}"),
-    ("GET", "/api/v1/auth/api-keys"),
-    ("POST", "/api/v1/auth/api-keys"),
-    ("DELETE", "/api/v1/auth/api-keys/{key_id}"),
-    ("POST", "/api/v1/auth/change-password"),
-    ("POST", "/api/v1/auth/login"),
-    ("POST", "/api/v1/auth/logout"),
-    ("GET", "/api/v1/auth/me"),
-    ("GET", "/api/v1/auth/users"),
-    ("POST", "/api/v1/auth/users"),
-    ("POST", "/api/v1/books/compile-blocks"),
-    ("POST", "/api/v1/books/parse-markdown"),
-    ("GET", "/api/v1/integrations/postman-collection"),
-    ("POST", "/api/v1/playground/run"),
-    ("GET", "/api/v1/projects"),  # filters by principal.allowed_projects internally
-    ("POST", "/api/v1/projects"),  # creates a new project (global MANAGE_PROJECTS)
-    ("POST", "/api/v1/projects/import"),  # creates/imports a project (global MANAGE_PROJECTS)
-    ("GET", "/api/v1/settings"),
-    ("POST", "/api/v1/settings"),
-    ("PUT", "/api/v1/settings"),
-    ("POST", "/api/v1/settings/database/test"),
-    ("GET", "/api/v1/settings/discover-cli"),
-    ("GET", "/api/v1/settings/embeddings/status"),
-    ("GET", "/api/v1/settings/llm-providers"),
-    ("POST", "/api/v1/settings/llm-providers"),
-    ("POST", "/api/v1/settings/llm"),
-    ("POST", "/api/v1/settings/llm/activate"),
-    ("GET", "/api/v1/settings/llm/discover-cli"),
-    ("POST", "/api/v1/settings/llm/models"),
-    ("POST", "/api/v1/settings/llm/test"),
-    ("POST", "/api/v1/settings/storage/test"),
-    ("POST", "/api/v1/widget/session"),  # validates publishable key + allowed_projects + origin explicitly
+# Classified /api/v1 routes that are not tenant-project-scoped (verified programmatically against their actual guards):
+# Categories: "public" | "authenticated_only" | "admin_only" | "owner_or_admin" | "stateless"
+EXEMPT_API_V1_ROUTES: dict[tuple[str, str], str] = {
+    ("GET", "/api/v1/agents/templates"): "stateless",
+    ("GET", "/api/v1/audit-logs"): "admin_only",
+    ("GET", "/api/v1/audit-logs/verify"): "admin_only",
+    ("DELETE", "/api/v1/audit-logs/{log_id}"): "stateless",  # always 405 Method Not Allowed (BR-14)
+    ("PUT", "/api/v1/audit-logs/{log_id}"): "stateless",  # always 405 Method Not Allowed (BR-14)
+    ("GET", "/api/v1/auth/api-keys"): "admin_only",
+    ("POST", "/api/v1/auth/api-keys"): "admin_only",
+    ("DELETE", "/api/v1/auth/api-keys/{key_id}"): "admin_only",
+    ("POST", "/api/v1/auth/change-password"): "authenticated_only",
+    ("POST", "/api/v1/auth/login"): "public",
+    ("POST", "/api/v1/auth/logout"): "public",
+    ("GET", "/api/v1/auth/me"): "authenticated_only",
+    ("GET", "/api/v1/auth/users"): "owner_or_admin",  # MANAGE_PROJECT_MEMBERS (Admin + Owner for member picker)
+    ("POST", "/api/v1/auth/users"): "admin_only",  # MANAGE_INFRA_AND_SECURITY (Admin strictly)
+    ("POST", "/api/v1/books/compile-blocks"): "stateless",
+    ("POST", "/api/v1/books/parse-markdown"): "stateless",
+    ("GET", "/api/v1/integrations/postman-collection"): "public",
+    ("POST", "/api/v1/playground/run"): "public",  # extractive-only + rate-limited (30/min)
+    ("GET", "/api/v1/projects"): "authenticated_only",  # filters by principal.allowed_projects internally
+    ("GET", "/api/v1/settings"): "authenticated_only",
+    ("POST", "/api/v1/settings"): "admin_only",
+    ("PUT", "/api/v1/settings"): "admin_only",
+    ("POST", "/api/v1/settings/database/test"): "admin_only",
+    ("GET", "/api/v1/settings/discover-cli"): "authenticated_only",
+    ("GET", "/api/v1/settings/embeddings/status"): "authenticated_only",
+    ("GET", "/api/v1/settings/llm-providers"): "authenticated_only",
+    ("POST", "/api/v1/settings/llm-providers"): "admin_only",
+    ("POST", "/api/v1/settings/llm"): "admin_only",
+    ("POST", "/api/v1/settings/llm/activate"): "admin_only",
+    ("GET", "/api/v1/settings/llm/discover-cli"): "authenticated_only",
+    ("POST", "/api/v1/settings/llm/models"): "authenticated_only",
+    ("POST", "/api/v1/settings/llm/test"): "admin_only",
+    ("POST", "/api/v1/settings/storage/test"): "admin_only",
+    ("POST", "/api/v1/widget/session"): "public",  # validates cf_pub_*, Origin, allowed_projects/agents internally
 }
+GLOBAL_OR_EXEMPT_API_V1_ROUTES: set[tuple[str, str]] = set(EXEMPT_API_V1_ROUTES.keys())
 
 
 def _walk_api_v1_routes() -> list[tuple[str, str, APIRoute]]:
@@ -97,15 +97,30 @@ def _make_jwt(c, *, user_id: str, email: str, full_name: str, role: UserRole) ->
 
 
 def test_contract_every_project_scoped_api_v1_route_enforces_project_scope() -> None:
-    """Contract test: fails if ANY /api/v1 route touching project data lacks project_param or resource project enforcement."""
+    """Contract test: verifies ALL project routes enforce scope AND every exempt route matches its security classification."""
+    from domain.users import PermissionAction
+
     routes = _walk_api_v1_routes()
     assert len(routes) >= 100, "Expected to inspect all /api/v1 routes"
 
+    admin_actions = {PermissionAction.MANAGE_INFRA_AND_SECURITY, PermissionAction.READ_AUDIT_LOGS}
     violations: list[str] = []
+    exempt_mismatches: list[str] = []
+
     for method, full_path, route in routes:
-        if (method, full_path) in GLOBAL_OR_EXEMPT_API_V1_ROUTES:
-            continue
         guards = _extract_guard_config(route)
+        actions = {g.get("action") for g in guards if "action" in g}
+
+        if (method, full_path) in EXEMPT_API_V1_ROUTES:
+            category = EXEMPT_API_V1_ROUTES[(method, full_path)]
+            if category == "admin_only" and not (actions & admin_actions):
+                exempt_mismatches.append(f"{method} {full_path}: expected admin_only guard, got {actions}")
+            elif category == "owner_or_admin" and PermissionAction.MANAGE_PROJECT_MEMBERS not in actions:
+                exempt_mismatches.append(f"{method} {full_path}: expected MANAGE_PROJECT_MEMBERS, got {actions}")
+            elif category == "public" and actions:
+                exempt_mismatches.append(f"{method} {full_path}: expected public (no RBAC guard), got {actions}")
+            continue
+
         has_project_param = any(bool(g.get("project_param")) for g in guards)
         src = inspect.getsource(route.endpoint)
         has_resource_enforcement = "enforce_project_permission" in src
@@ -113,6 +128,76 @@ def test_contract_every_project_scoped_api_v1_route_enforces_project_scope() -> 
             violations.append(f"{method:6s} {full_path} (guards={guards})")
 
     assert not violations, "Project-scoped /api/v1 routes missing project scope validation:\n" + "\n".join(violations)
+    assert not exempt_mismatches, "Exempt /api/v1 route guard classification mismatches:\n" + "\n".join(exempt_mismatches)
+
+
+@pytest.mark.asyncio
+async def test_exempt_route_security_invariants_users_import_and_playground() -> None:
+    """Verifies points 5a, 5b, 5c: auth/users RBAC, restricted key blocked on projects/import, playground extractive + rate-limited."""
+    c = get_container()
+    await c.initialize_runtime()
+    prev_auth_mode = c.settings.env.auth_mode
+    prev_ai_rl = c.settings.env.rate_limit_ai_per_minute
+    object.__setattr__(c.settings.env, "auth_mode", "enterprise_rbac")
+    try:
+        admin_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='adm-5x', email='adm5x@t.local', full_name='Adm', role=UserRole.ADMIN)}"}
+        owner_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='own-5x', email='own5x@t.local', full_name='Own', role=UserRole.OWNER)}"}
+        cur_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='cur-5x', email='cur5x@t.local', full_name='Cur', role=UserRole.CURATOR)}"}
+        cons_hdr = {"Authorization": f"Bearer {_make_jwt(c, user_id='con-5x', email='con5x@t.local', full_name='Con', role=UserRole.CONSUMER)}"}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            # 5a. POST /auth/users is strictly Admin-only; GET /auth/users allows Admin & Owner (member picker), denies Curator/Consumer
+            for bad_hdr in (owner_hdr, cur_hdr, cons_hdr):
+                r_post = await client.post(
+                    "/api/v1/auth/users",
+                    headers=bad_hdr,
+                    json={"email": "blocked@t.local", "full_name": "Blocked", "password": "StrongPassword123!", "role": "Consumer"},
+                )
+                assert r_post.status_code == 403
+            assert (await client.get("/api/v1/auth/users", headers=admin_hdr)).status_code == 200
+            assert (await client.get("/api/v1/auth/users", headers=owner_hdr)).status_code == 200
+            assert (await client.get("/api/v1/auth/users", headers=cur_hdr)).status_code == 403
+            assert (await client.get("/api/v1/auth/users", headers=cons_hdr)).status_code == 403
+
+            # 5b. Restricted Curator API key (allowed_projects=['imp-a']) CANNOT import over existing project 'imp-b'
+            await client.post("/api/v1/projects", headers=admin_hdr, json={"name": "Imp A", "slug": "imp-a"})
+            await client.post("/api/v1/projects", headers=admin_hdr, json={"name": "Imp B", "slug": "imp-b"})
+            k_res = await client.post(
+                "/api/v1/auth/api-keys",
+                headers=admin_hdr,
+                json={"name": "Imp A Key", "role_scope": "Curator", "allowed_projects": ["imp-a"]},
+            )
+            key_a = {"X-API-Key": k_res.json()["api_key"]}
+            imp_denied = await client.post(
+                "/api/v1/projects/import",
+                headers=key_a,
+                json={
+                    "project": {"slug": "imp-b", "name": "Hijack B"},
+                    "documents": [{"path": "domain/evil.md", "title": "Evil", "content_markdown": "# Evil"}],
+                    "agents": [],
+                    "eval_cases": [],
+                },
+            )
+            assert imp_denied.status_code == 403, f"Restricted key imported into imp-b! {imp_denied.status_code} {imp_denied.text}"
+
+            # 5c. POST /api/v1/playground/run uses ONLY extractive provider (0 LLM cost) AND enforces rate limit (429 + Retry-After)
+            object.__setattr__(c.settings.env, "rate_limit_ai_per_minute", 2)
+            c.rate_limiter._buckets.clear()
+            pg1 = await client.post("/api/v1/playground/run", json={"operation": "ask", "query": "tokens jwt"})
+            assert pg1.status_code == 200
+            assert pg1.json()["ok"] is True
+            assert "extractive" in str(pg1.json()["data"].get("provider", "")).lower()
+
+            pg2 = await client.post("/api/v1/playground/run", json={"operation": "search", "query": "tokens jwt"})
+            assert pg2.status_code == 200
+
+            pg3 = await client.post("/api/v1/playground/run", json={"operation": "search", "query": "tokens jwt"})
+            assert pg3.status_code == 429
+            assert "rate_limit" in pg3.text.lower()
+    finally:
+        c.rate_limiter._buckets.clear()
+        object.__setattr__(c.settings.env, "rate_limit_ai_per_minute", prev_ai_rl)
+        object.__setattr__(c.settings.env, "auth_mode", prev_auth_mode)
 
 
 @pytest.mark.asyncio

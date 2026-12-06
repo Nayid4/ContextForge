@@ -16,7 +16,7 @@ from domain.projects import ProjectEntity, WebhookEntity
 from domain.rag import AnswerFeedbackEntity
 from domain.users import AuthPrincipal, DlpRedactionStrategy, PermissionAction
 from infrastructure.di import DependencyContainer, get_container
-from presentation.api.dependencies import require_permission
+from presentation.api.dependencies import enforce_project_permission, require_permission
 from presentation.api.v1.schemas.answer_feedback_payload import AnswerFeedbackPayload
 from presentation.api.v1.schemas.document_governance_payload import DocumentGovernancePayload
 from presentation.api.v1.schemas.gap_assign_payload import GapAssignPayload
@@ -592,6 +592,7 @@ async def import_project_bundle(
     slug = str(raw_proj.get("slug") or "").strip().lower()
     if not slug or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", slug):
         raise DomainException(DomainError.validation("invalid_project_slug", "El paquete debe incluir un project.slug válido ([a-z0-9_-])."))
+    await enforce_project_permission(principal, PermissionAction.MANAGE_PROJECTS, slug, c)
     if len(payload.documents) > 500:
         raise DomainException(DomainError.validation("import_documents_limit", "El paquete excede el límite máximo de 500 documentos."))
     if len(payload.agents) > 50:
