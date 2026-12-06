@@ -2,11 +2,11 @@
 
 **Componente de Software Reutilizable en Python para Base de Conocimiento Local, Búsqueda Híbrida (BM25 + Vectorial), RAG con Citas y Compilación de Context Bundles para Agentes IA.**
 
-ContextForge centraliza el conocimiento técnico de los proyectos (*Docs-as-Code* en Markdown) y lo expone con IA verificable para que **cualquier integrante del equipo** o **servicio externo** pueda consultar información e integrar agentes sin depender de otras personas ni acoplarse a un framework o proveedor LLM concreto.
+ContextForge centraliza el conocimiento técnico de tus proyectos en una base de conocimiento por proyecto (**Markdown 100% en base de datos**, SQLite o PostgreSQL, sin archivos `.md` dispersos) siguiendo un ciclo continuo: **documentar con la skill `contextforge-knowledge` -> revisar y publicar -> consumir por chat, MCP, API o widget con citas verificables -> detectar preguntas sin respuesta -> documentar de nuevo**.
 
-> **Navegación de la plataforma:** al levantar la plataforma web, **`/`** es la landing principal con el sandbox en vivo; **`/docs`** es el Portal de Documentación organizado por intención (*Empezar*, *Guías*, *Referencia*, *Conceptos*, búsqueda `Ctrl+K` y asistente *Pregúntale a la documentación*); y **`/app`** es el inicio del workspace adaptado por rol (*Admin*, *Owner*, *Curator*, *Consumer*).
+> **Navegación de la plataforma:** al levantar la plataforma web, **`/`** es la landing principal con el ciclo de conocimiento y el sandbox en vivo; **`/docs`** es el Portal de Documentación organizado por intención (*Empezar*, *Guías*, *Referencia*, *Conceptos*, subrutas `/docs/empezar`, `/docs/guias`, `/docs/referencia`, `/docs/conceptos`, búsqueda `Ctrl+K` y asistente *Pregúntale a la documentación*); y **`/app`** es el inicio del workspace adaptado por rol (*Admin*, *Owner*, *Curator*, *Consumer*).
 
-> **Versión auditada del componente distribuible:** `contextforge v1.0.0` (paquete Python en `src/shared/contextforge/`, etiqueta Git `v1.0.0`). El repositorio incluye además la plataforma web self-hosted opcional (`v2.0.0`: FastAPI + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` con 3 tools de lectura + Widget + Docker). El detalle completo de UI/UX y negocio está en [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md), [docs/propuesta-alineacion-ui-ux.md](docs/propuesta-alineacion-ui-ux.md) y [Context.md](Context.md).
+> **Versión auditada del componente distribuible:** `contextforge v1.0.0` (paquete Python en `src/shared/contextforge/`, etiqueta Git `v1.0.0`). El repositorio incluye además la plataforma web self-hosted opcional (`v2.0.0`: FastAPI + Base de conocimiento 100% en BD + Skill `contextforge-knowledge` + API REST `/api/v1` + Gateway OpenAI `/v1/chat/completions` + Servidor MCP `/mcp` de solo lectura sobre publicados con 3 herramientas + Widget + Docker). El detalle completo de UI/UX y negocio está en [docs/informe-ui-ux-flujos-y-negocio.md](docs/informe-ui-ux-flujos-y-negocio.md), [docs/propuesta-alineacion-ui-ux.md](docs/propuesta-alineacion-ui-ux.md) y [Context.md](Context.md).
 
 ---
 
@@ -43,7 +43,9 @@ Proveer un componente Python reutilizable (`contextforge`) y una capa API opcion
 - **Dependencias obligatorias del componente (`src/shared/contextforge/`)**: Ninguna (100% biblioteca estándar de Python).
 - **Extras opcionales**:
   - `.[dev]`: `pytest`, `pytest-cov`, `pytest-asyncio`, `mypy`
-  - `.[web]`: FastAPI, Uvicorn, Jinja2, ChromaDB, SQLAlchemy, Multi-LLM, MCP
+  - `.[web]`: FastAPI, Uvicorn, Jinja2, SQLAlchemy (`aiosqlite` + `asyncpg`), `httpx`, `cryptography`, `PyJWT`, lectores multimodales (`pypdf`, `python-docx`)
+  - `.[migrations]`: `alembic`
+  - `.[vercel]`: `vercel` (soporte de adjuntos en Vercel Blob)
 
 ```bash
 # 1. Clonar repositorio
@@ -155,7 +157,7 @@ engine = ContextForgeBuilder().with_exporter(YamlBundleExporter()).build()
 | :--- | :--- | :--- |
 | **Reusabilidad** | Paquete Python independiente (`dependencies = []`, Python `>= 3.11`). | `pip install -e .` + `examples/agent_knowledge_cli.py` |
 | **Modularidad** | Frontera estricta `__all__` (`src/shared/contextforge/`) separada de `src/shared/contextforge/_internal/`. | Pruebas de frontera pública y módulos enfocados |
-| **Capacidad de prueba** | Stores, LLM y observadores inyectables mediante contratos ABC (DIP). | `pytest` con fakes/stubs y **96% de cobertura** |
+| **Capacidad de prueba** | Stores, LLM y observadores inyectables mediante contratos ABC (DIP). | `pytest` con fakes/stubs y umbral de cobertura en CI (`>= 70%`) |
 | **Facilidad de modificación** | Puntos de extensión abiertos (OCP) sin editar el núcleo. | Pruebas de extensión externa + `mypy --strict` |
 
 ### 5.2 Modelo C4 (Notación Oficial en Draw.io)
@@ -219,7 +221,7 @@ Para facilitar tanto la lectura del **modelo de dominio** como la identificació
 ## 6. Compilación, Pruebas y Calidad (CI Automatizado)
 
 ```bash
-# 1. Suite modular de pruebas unitarias con cobertura (>= 70% requerido; real >= 96%)
+# 1. Suite modular de pruebas unitarias con cobertura (>= 70% verificado en CI)
 pytest tests/unit/contextforge --cov=contextforge --cov-report=term-missing --cov-fail-under=70
 
 # 2. Verificación de tipado estricto (0 errores)
@@ -262,11 +264,12 @@ uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000 --reload
 ```
 
 - **Landing + Sandbox**: http://127.0.0.1:8000
-- **Portal de Documentación**: http://127.0.0.1:8000/docs (subrutas: `/docs/start`, `/docs/guides`, `/docs/reference`, `/docs/concepts`)
+- **Portal de Documentación**: http://127.0.0.1:8000/docs (subrutas: `/docs/empezar`, `/docs/guias`, `/docs/referencia`, `/docs/conceptos`, incluyendo `/docs/guias/documentar-con-la-skill` y `/docs/guias/conectar-mcp-ide`)
 - **App / Workspace (Inicio por rol)**: http://127.0.0.1:8000/app
 - **OpenAPI (Swagger)**: http://127.0.0.1:8000/api/docs
 - **Health check**: http://127.0.0.1:8000/health/ready
-- **Servidor MCP**: `http://127.0.0.1:8000/mcp` (SSE) o `python run_mcp.py` (STDIO) — expone 3 herramientas de solo lectura (`search_project_context`, `get_document_full`, `list_project_structure`).
+- **Servidor MCP**: `http://127.0.0.1:8000/mcp/sse` (SSE) o `python run_mcp.py` (STDIO) — expone exactamente 3 herramientas de solo lectura sobre documentos publicados (`search_project_context`, `get_document_full`, `list_project_structure`).
+- **Skill `contextforge-knowledge`**: `.opencode/skills/contextforge-knowledge/` (homologada en `.agents/skills/` y `.github/skills/`, Python `>= 3.11` sin dependencias externas) para auditar, generar, sincronizar y cerrar vacíos directo contra la API REST con flujo de aprobación humana.
 
 > **Multi-proveedor LLM y Embeddings:** en `/settings` puedes configurar **14 motores LLM** (OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, OpenRouter, Ollama, LM Studio, CLIs locales y `extractive_fallback` sin API keys) y **6 presets de embeddings** para RAG (OpenAI, Google Gemini, OpenRouter, LM Studio Local, Ollama Local y Soberano 4-gram sin dependencias externas). Para operar sin claves ni modelos externos, usa `AI_PROVIDER=extractive_fallback` en `.env`.
 
@@ -279,7 +282,7 @@ cp .env.example .env        # En PowerShell: Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-- Disponible en http://127.0.0.1:8000 (datos persistidos en el volumen `cf_data` y `./docs` montado en `/app/docs`).
+- Disponible en http://127.0.0.1:8000 (base de datos y adjuntos binarios persistidos en el volumen `cf_data`; todos los documentos Markdown viven 100% en base de datos).
 - Por defecto usa `AUTH_MODE=enterprise_rbac`; para pruebas locales sin login define `AUTH_MODE=local` en `.env`.
 - **Perfiles opcionales**:
   - PostgreSQL: `docker compose --profile postgres up -d --build` (con `DB_PROVIDER=postgresql` y `DATABASE_URL=postgresql+asyncpg://cfadmin:cfsecret@postgres:5432/contextforge`).
