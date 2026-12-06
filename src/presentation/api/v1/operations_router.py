@@ -550,6 +550,7 @@ async def export_project_bundle(
                 "tags": list(d.tags),
                 "status": d.status.value,
                 "summary": d.summary,
+                "metadata": d.metadata,
                 "content_markdown": d.content_markdown,
             }
             for d in docs
@@ -641,6 +642,7 @@ async def import_project_bundle(
                 tags=tuple(d.get("tags") or ()),
                 status=EditorialStatus.DRAFT,
                 summary=str(d.get("summary") or ""),
+                metadata=d.get("metadata") if isinstance(d.get("metadata"), dict) else None,
             )
             if not res.is_error:
                 agg, ver = res.value

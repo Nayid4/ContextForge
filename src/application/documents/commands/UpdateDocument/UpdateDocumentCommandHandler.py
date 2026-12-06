@@ -31,6 +31,7 @@ class UpdateDocumentCommandHandler:
             module_name=request.module_name,
             tags=request.tags,
             summary=request.summary,
+            metadata=request.metadata,
             author=request.author,
             expected_version=request.expected_version,
             is_locked=request.is_locked,

@@ -32,5 +32,6 @@ class BookORM(Base):
     steward_user_id: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     review_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90)
     last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    metadata_json: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

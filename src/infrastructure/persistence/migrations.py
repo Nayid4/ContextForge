@@ -69,6 +69,7 @@ SQLITE_INCREMENTAL_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("steward_user_id", "VARCHAR(64) NOT NULL DEFAULT ''"),
         ("review_interval_days", "INTEGER NOT NULL DEFAULT 90"),
         ("last_reviewed_at", "DATETIME NULL"),
+        ("metadata_json", "TEXT NULL"),
     ),
     "chat_sessions": (
         ("agent_id", "VARCHAR(64) NULL"),
@@ -108,6 +109,22 @@ async def _apply_sqlite_incremental_columns(conn: AsyncConnection) -> None:
                 await conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_ddl};"))
 
 
+def _to_postgres_column_ddl(col_ddl: str) -> str:
+    """Translates SQLite column DDL fragments into PostgreSQL-compatible ADD COLUMN IF NOT EXISTS DDL."""
+    pg_ddl = col_ddl.replace("DATETIME", "TIMESTAMPTZ")
+    pg_ddl = pg_ddl.replace("BOOLEAN NOT NULL DEFAULT 0", "BOOLEAN NOT NULL DEFAULT FALSE")
+    pg_ddl = pg_ddl.replace("BOOLEAN NOT NULL DEFAULT 1", "BOOLEAN NOT NULL DEFAULT TRUE")
+    return pg_ddl
+
+
+async def _apply_postgres_incremental_columns(conn: AsyncConnection) -> None:
+    """Applies idempotent ADD COLUMN IF NOT EXISTS across PostgreSQL deployments (Docker, Vercel Serverless, bare-metal)."""
+    for table_name, cols in SQLITE_INCREMENTAL_COLUMNS.items():
+        for col_name, col_ddl in cols:
+            pg_ddl = _to_postgres_column_ddl(col_ddl)
+            await conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {pg_ddl};"))
+
+
 async def run_migrations(engine: AsyncEngine) -> None:
     dialect = engine.dialect.name
     async with engine.begin() as conn:
@@ -117,8 +134,28 @@ async def run_migrations(engine: AsyncEngine) -> None:
             for trg_sql in SQLITE_APPEND_ONLY_AUDIT_TRIGGERS:
                 await conn.execute(text(trg_sql))
         elif dialect == "postgresql":
+            await _apply_postgres_incremental_columns(conn)
             for pg_sql in POSTGRES_APPEND_ONLY_AUDIT_TRIGGERS:
                 await conn.execute(text(pg_sql))
 
         for ddl in PERFORMANCE_INDEXES_DDL:
             await conn.execute(text(ddl))
+
+
+async def _run_cli() -> None:
+    from infrastructure.config import SettingsFactory
+    from infrastructure.persistence.database import create_async_db_engine
+
+    settings = SettingsFactory.load()
+    engine = create_async_db_engine(settings.db)
+    try:
+        await run_migrations(engine)
+        print(f"OK: migrations applied (dialect={engine.dialect.name})")
+    finally:
+        await engine.dispose()
+
+
+if __name__ == "__main__":
+    import asyncio
+
+    asyncio.run(_run_cli())
