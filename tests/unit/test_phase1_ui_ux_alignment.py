@@ -59,7 +59,8 @@ def test_phase1_landing_structure_single_cta_and_sandbox_above_integrations() ->
         assert html.index('id="sandbox"') < html.index('id="integraciones"')
         assert 'id="caminos"' in html
         assert 'id="como-funciona"' in html
-        assert "Evaluar el componente Python" in html
+        for path_title in ("Documentar", "Preguntar", "Conectar", "Gobernar"):
+            assert path_title in html
         assert "Copiar como código" in html
         assert "search_project_context" in html
         # No competing primary CTA in topbar

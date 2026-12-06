@@ -27,10 +27,10 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
 .cf-p-searchbtn { display: inline-flex; align-items: center; gap: .5rem; padding: .42rem .75rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-secondary); font-size: .85rem; cursor: pointer; }
 .cf-p-searchbtn:hover { border-color: var(--accent); color: var(--text-primary); }
 .cf-p-searchbtn kbd { font-family: var(--font-mono); font-size: .72rem; padding: .08rem .38rem; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-muted); }
-.cf-p-iconbtn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-primary); cursor: pointer; }
+.cf-p-iconbtn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; width: 44px; height: 44px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-primary); cursor: pointer; }
 .cf-p-iconbtn:hover { background: var(--surface-soft); border-color: var(--border-strong); }
 .cf-p-menu-btn { display: none; }
-.cf-p-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem; border-radius: 9px; font-size: .88rem; font-weight: 600; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary) !important; text-decoration: none !important; cursor: pointer; white-space: nowrap; }
+.cf-p-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .5rem .9rem; border-radius: 9px; font-size: .88rem; font-weight: 600; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary) !important; text-decoration: none !important; cursor: pointer; white-space: nowrap; }
 .cf-p-btn:hover { background: var(--surface-soft); }
 .cf-p-btn-primary { background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-fg) !important; }
 .cf-p-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
@@ -60,8 +60,14 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
 .cf-p-block p { margin: 0 0 .85rem; color: var(--text-secondary); }
 .cf-p-codewrap { border: 1px solid var(--code-border); border-radius: var(--radius-sm); overflow: hidden; background: var(--code-surface); margin: .85rem 0; }
 .cf-p-codehead { display: flex; align-items: center; justify-content: space-between; padding: .42rem .8rem; font-size: .75rem; font-family: var(--font-mono); background: var(--code-header-bg); color: var(--text-secondary); border-bottom: 1px solid var(--code-border); }
-.cf-p-copybtn { border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font-size: .74rem; padding: .2rem .55rem; border-radius: 6px; cursor: pointer; }
+.cf-p-copybtn { border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font-size: .76rem; min-height: 36px; padding: .28rem .7rem; border-radius: 6px; cursor: pointer; }
 .cf-p-copybtn:hover { background: var(--surface-soft); border-color: var(--accent); color: var(--accent); }
+.cf-p-tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-raised); margin: .85rem 0 1.15rem; }
+.cf-p-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 520px; }
+.cf-p-table th { text-align: left; padding: .58rem .8rem; background: var(--surface-soft); color: var(--text-muted); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+.cf-p-table td { padding: .58rem .8rem; border-top: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+.cf-p-table td:first-child { color: var(--text-primary); font-weight: 500; }
+.cf-p-table code { font-family: var(--font-mono); font-size: .82em; background: var(--surface-soft); padding: .08em .35em; border-radius: 4px; color: var(--text-primary); }
 .cf-p-ci-badge { padding: .1rem .45rem; border-radius: 999px; background: var(--success-soft); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); font-size: .68rem; font-weight: 600; }
 .cf-p-try-out { padding: .85rem 1rem; border-top: 1px solid var(--code-border); background: var(--surface-raised); color: var(--text-primary); font-size: .86rem; }
 
@@ -137,4 +143,9 @@ body.cf-portal { margin: 0; background: var(--surface-base); color: var(--text-p
 }
 @media (max-width: 640px) {
   .cf-p-github-btn { display: none; }
+  .cf-p-topbar { gap: .32rem; padding: 0 .6rem; }
+  .cf-p-brand > span:last-child { display: none; }
+  .cf-p-iconbtn, #docs-ask-open, .cf-p-searchbtn { min-width: 38px; min-height: 38px; width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .cf-p-topbar a.cf-p-btn { min-height: 38px; padding: .35rem .65rem; font-size: .78rem; }
+  .cf-p-main { padding: 1.5rem .9rem 3rem; }
 }

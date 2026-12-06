@@ -1,15 +1,22 @@
-<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-xs">
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+<div class="cf-surface p-5 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
     <div>
-      <h2 class="text-sm font-bold text-slate-900 dark:text-white">Conexión Universal MCP por Cliente (Cursor, Claude Desktop, Claude Code y STDIO)</h2>
-      <p class="text-xs text-slate-500">En <code class="font-mono">AUTH_MODE=enterprise_rbac</code>, el endpoint <code class="font-mono">/mcp/sse</code> exige la cabecera <code class="font-mono">X-API-Key</code> (BR-18).</p>
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">Conexión MCP por cliente (Cursor, Claude Code, Antigravity y Claude Desktop)</h2>
+      <p class="text-xs text-[var(--text-muted)]">
+        Solo lectura y solo documentos <strong>publicados</strong> (3 herramientas: <code class="cf-mono-meta">search_project_context</code>, <code class="cf-mono-meta">get_document_full</code> y <code class="cf-mono-meta">list_project_structure</code>). En <code class="cf-mono-meta">AUTH_MODE=enterprise_rbac</code> exige <code class="cf-mono-meta">X-API-Key</code> (BR-18).
+      </p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-xs">
-      <button type="button" @click="mcpClient = 'cursor'" :class="mcpClient === 'cursor' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Cursor</button>
-      <button type="button" @click="mcpClient = 'claude_desktop'" :class="mcpClient === 'claude_desktop' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Claude Desktop</button>
-      <button type="button" @click="mcpClient = 'claude_cli'" :class="mcpClient === 'claude_cli' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Claude Code CLI</button>
-      <button type="button" @click="copyCode(getMcpSnippet(), 'Configuración MCP')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">Copiar</button>
+      <button type="button" @click="mcpClient = 'antigravity'" :class="mcpClient === 'antigravity' ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : 'bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="min-h-[34px] px-2.5 rounded-md font-medium cursor-pointer transition">Antigravity (verificado en agy 1.5.25)</button>
+      <button type="button" @click="mcpClient = 'claude_cli'" :class="mcpClient === 'claude_cli' ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : 'bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="min-h-[34px] px-2.5 rounded-md font-medium cursor-pointer transition">Claude Code (no verificado)</button>
+      <button type="button" @click="mcpClient = 'cursor'" :class="mcpClient === 'cursor' ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : 'bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="min-h-[34px] px-2.5 rounded-md font-medium cursor-pointer transition">Cursor (no verificado)</button>
+      <button type="button" @click="mcpClient = 'claude_desktop'" :class="mcpClient === 'claude_desktop' ? 'bg-[var(--primary-bg)] text-[var(--primary-fg)]' : 'bg-[var(--surface-soft)] text-[var(--text-secondary)]'" class="min-h-[34px] px-2.5 rounded-md font-medium cursor-pointer transition">STDIO (no verificado)</button>
+      <button type="button" @click="copyCode(getMcpSnippet(), 'Configuración MCP')" class="cf-btn-secondary min-h-[34px] px-3 text-xs">Copiar</button>
     </div>
   </div>
-  <pre class="p-4 rounded-xl bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getMcpSnippet()"></pre>
+  <pre tabindex="0" class="p-4 rounded-lg bg-[var(--code-surface)] text-[var(--code-fg)] border border-[var(--code-border)] font-mono text-xs overflow-x-auto" x-text="getMcpSnippet()"></pre>
+  <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] pt-1">
+    <span>¿Necesitas crear borradores o actualizar documentación desde tu repositorio? Usa la skill <code class="cf-mono-meta">contextforge-knowledge</code> con una clave <code class="cf-mono-meta">Curator</code>.</span>
+    <a href="/docs/guias/documentar-con-la-skill" class="font-medium text-[var(--brand-accent-text)] hover:underline">Ver guía de la skill</a>
+  </div>
 </div>

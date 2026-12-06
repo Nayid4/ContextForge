@@ -1,13 +1,34 @@
 <section id="confianza" class="cf-section" aria-labelledby="gov-title">
-  <h2 id="gov-title">Confianza y gobierno por diseño</h2>
-  <p class="cf-lead">Pensado para equipos que necesitan respuestas verificables y control sobre dónde salen sus datos.</p>
+  <h2 id="gov-title">Gobernanza editorial y control sin bloqueo</h2>
+  <p class="cf-lead">Controles de flujo editorial y mínimo privilegio para reducir el riesgo al automatizar documentación, proteger el trabajo manual y conservar la portabilidad de tus datos.</p>
   <div class="cf-grid">
-    <article class="cf-card"><h3>Citas verificadas</h3><p>Cada respuesta se contrasta contra los documentos recuperados reales y muestra su Sello de confianza.</p></article>
-    <article class="cf-card"><h3>Abstención controlada</h3><p>Si no hay evidencia suficiente, el agente no inventa: se abstiene y registra la pregunta en Salud.</p></article>
-    <article class="cf-card"><h3>Solo IA local</h3><p>Activa <code>sovereign_only</code> por proyecto para impedir que un fragmento salga de tu red.</p></article>
-    <article class="cf-card"><h3>Ocultación DLP</h3><p>Redacta correos, tokens y secretos antes de enviar consultas a motores en la nube.</p></article>
-    <article class="cf-card"><h3>RBAC por proyecto</h3><p>Separación estricta entre Consumer, Curator, Owner y Admin; solo Admin emite claves.</p></article>
-    <article class="cf-card"><h3>Auditoría encadenada</h3><p>Bitácora append-only con verificación criptográfica SHA-256 ante manipulaciones.</p></article>
+    <article class="cf-card">
+      <h3>Aprobación humana primero</h3>
+      <p>Los documentos generados por la skill llegan en estado <strong>Borrador</strong> o <strong>En revisión</strong> (o como <code>draft-revision</code> sobre publicados). Una persona aprueba antes de publicar.</p>
+    </article>
+    <article class="cf-card">
+      <h3>Documentos manuales intactos</h3>
+      <p>Si un documento no tiene la etiqueta <code>auto-generated</code>, la skill nunca lo sobrescribe. En documentos generados solo parchea bloques <code>cf:auto:start/end</code>, preservando toda nota humana.</p>
+    </article>
+    <article class="cf-card">
+      <h3>La skill no borra ni publica directamente</h3>
+      <p>El cliente de la skill no implementa métodos <code>DELETE</code> ni publicación directa. Una clave <code>cf_live_*</code> con rol <code>Curator</code> sí tiene permisos editoriales completos en REST, por lo que conviene acotarla en <code>allowed_projects</code> a un solo proyecto.</p>
+    </article>
+    <article class="cf-card">
+      <h3>Escaneo heurístico de secretos antes de enviar</h3>
+      <p>Antes de cualquier llamada HTTP o LLM, la skill aplica heurísticas para detectar y redactar patrones comunes (claves API, JWTs, llaves PEM y DSNs) a <code>[REDACTED:&lt;TIPO&gt;]</code>, reduciendo el riesgo de fuga accidental; en consultas cloud suma ocultación DLP. No sustituye un escáner dedicado en CI.</p>
+    </article>
+    <article class="cf-card">
+      <h3>MCP solo lectura y solo publicado</h3>
+      <p>El servidor MCP expone únicamente 3 herramientas de lectura sobre documentos en estado <code>published</code>. Nunca ve borradores ni ejecuta escrituras.</p>
+    </article>
+    <article class="cf-card">
+      <h3>Sin bloqueo: base de datos y exportación</h3>
+      <p>Todo el Markdown vive en base de datos (SQLite local o PostgreSQL en producción) y puedes exportarlo en cualquier momento como documento <code>.md</code>, archivo <code>.zip</code> del proyecto o respaldo JSON.</p>
+    </article>
   </div>
-  <p><a href="/docs/guias/soberania-dlp" class="cf-link-inline">Leer cómo funciona la seguridad {{ icon('arrow-right', 14) }}</a></p>
+  <div class="cf-cta-row" style="margin-top:1rem">
+    <a href="/docs/guias/soberania-dlp" class="cf-link-inline">Leer cómo funciona la seguridad y RBAC {{ icon('arrow-right', 14) }}</a>
+    <a href="/docs/conceptos/ciclo-conocimiento-y-canales" class="cf-link-inline">Ver qué ve cada canal {{ icon('arrow-right', 14) }}</a>
+  </div>
 </section>

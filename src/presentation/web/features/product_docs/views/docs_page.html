@@ -37,6 +37,20 @@
   <section id="{{ blk.anchor }}" class="cf-p-block">
     <h2>{{ blk.heading }}</h2>
     <p>{{ blk.body }}</p>
+    {% if blk.table_headers and blk.table_rows %}
+    <div class="cf-p-tablewrap" role="region" aria-label="{{ blk.heading }}" tabindex="0">
+      <table class="cf-p-table">
+        <thead>
+          <tr>{% for th in blk.table_headers %}<th>{{ th }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in blk.table_rows %}
+          <tr>{% for cell in row %}<td>{% if loop.first %}<code>{{ cell }}</code>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
     {% if blk.code %}
     <div class="cf-p-codewrap">
       <div class="cf-p-codehead">
@@ -48,12 +62,12 @@
         </div>
         <div style="display:flex;align-items:center;gap:.4rem">
           {% if blk.code_lang == 'python' %}
-          <button type="button" class="cf-p-copybtn" data-docs-try-query="{{ page.title }}" data-docs-try-op="ask">Probar</button>
+          <button type="button" class="cf-p-copybtn" data-docs-try-query="{{ page.title }}" data-docs-try-op="ask" aria-label="Probar ejemplo {{ blk.heading }}">Probar</button>
           {% endif %}
-          <button type="button" class="cf-p-copybtn" data-docs-copy>Copiar</button>
+          <button type="button" class="cf-p-copybtn" data-docs-copy aria-label="Copiar código {{ blk.code_label or blk.heading }}">Copiar</button>
         </div>
       </div>
-      <pre><code>{{ blk.code }}</code></pre>
+      <pre tabindex="0"><code>{{ blk.code }}</code></pre>
       <div class="cf-p-try-out" hidden aria-live="polite"></div>
     </div>
     {% endif %}

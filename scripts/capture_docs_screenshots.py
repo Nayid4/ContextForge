@@ -19,6 +19,7 @@ import sys
 from playwright.sync_api import Page, Route, sync_playwright
 
 VIEWPORT = {"width": 1440, "height": 900}
+MOBILE_VIEWPORT = {"width": 390, "height": 844}
 
 # CDN URL regex -> path relative to --vendor (None = empty 200 response, e.g. the Tailwind runtime when CSS is prebuilt)
 VENDOR_MAP: tuple[tuple[str, str | None], ...] = (
@@ -79,7 +80,7 @@ def settle(page: Page, extra_ms: int = 700) -> None:
 def shot(page: Page, out: Path, name: str, *, full_page: bool = False) -> Path:
     target = out / f"{name}.png"
     page.screenshot(path=str(target), full_page=full_page)
-    print(f"  ✔ {target.name}")
+    print(f"  [OK] {target.name}")
     return target
 
 
@@ -118,16 +119,41 @@ def capture_app(page: Page, base: str, out: Path) -> None:
 
 
 def capture_landing(page: Page, base: str, out: Path) -> None:
+    page.set_viewport_size(VIEWPORT)
     for theme in ("light", "dark"):
         page.goto(f"{base}/")
         page.evaluate(f"document.documentElement.setAttribute('data-theme','{theme}')")
         settle(page, 400)
         shot(page, out, f"landing-{theme}")
+    page.goto(f"{base}/")
+    page.evaluate("document.documentElement.setAttribute('data-theme','light')")
+    settle(page, 400)
+    cycle = page.locator("#como-funciona")
+    if cycle.count():
+        cycle.scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        cycle.screenshot(path=str(out / "landing-cycle-light.png"))
+        print("  [OK] landing-cycle-light.png")
     page.locator("#sandbox").scroll_into_view_if_needed()
     page.locator("#sb-run").click()
     page.wait_for_selector("#sb-result .cf-hit", timeout=10000)
     page.locator("#sandbox").screenshot(path=str(out / "landing-sandbox.png"))
-    print("  ✔ landing-sandbox.png")
+    print("  [OK] landing-sandbox.png")
+
+    for theme in ("light", "dark"):
+        page.goto(f"{base}/docs/guias/documentar-con-la-skill")
+        page.evaluate(f"document.documentElement.setAttribute('data-theme','{theme}')")
+        settle(page, 400)
+        shot(page, out, f"docs-skill-{theme}")
+
+    page.set_viewport_size(MOBILE_VIEWPORT)
+    for route, prefix in (("/", "landing-mobile"), ("/docs/guias/documentar-con-la-skill", "docs-skill-mobile")):
+        for theme in ("light", "dark"):
+            page.goto(f"{base}{route}")
+            page.evaluate(f"document.documentElement.setAttribute('data-theme','{theme}')")
+            settle(page, 400)
+            shot(page, out, f"{prefix}-{theme}")
+    page.set_viewport_size(VIEWPORT)
 
 
 def main() -> int:
@@ -136,7 +162,7 @@ def main() -> int:
     parser.add_argument("--out", default="public/docs/screenshots", type=Path)
     parser.add_argument("--chrome", default=None, help="Path to a Chrome/Chromium executable (default: Playwright's browser).")
     parser.add_argument("--vendor", default=None, type=Path, help="Offline mode: dir with npm packages replacing CDN assets.")
-    parser.add_argument("--scale", default=1.5, type=float, help="deviceScaleFactor (1.5 ≈ high resolution, moderate size).")
+    parser.add_argument("--scale", default=1.0, type=float, help="deviceScaleFactor (1.0 mantiene peso ligero en Git).")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 

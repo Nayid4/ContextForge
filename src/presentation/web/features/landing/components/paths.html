@@ -1,30 +1,38 @@
 <section id="caminos" class="cf-section" aria-labelledby="paths-title">
   <h2 id="paths-title">Elige tu camino</h2>
-  <p class="cf-lead">Misma base de conocimiento, cuatro puntos de entrada según lo que necesitas lograr hoy.</p>
+  <p class="cf-lead">Una misma base de conocimiento por proyecto, cuatro puntos de entrada según lo que necesitas hoy.</p>
   <div class="cf-grid cf-paths-grid">
     <article class="cf-card cf-path-card">
-      <span class="cf-card-icon">{{ icon('search', 18) }}</span>
-      <h3>Preguntar al proyecto</h3>
-      <p>Resuelve dudas de tu equipo en segundos con citas verificables y sin interrumpir a nadie.</p>
+      <div>
+        <span class="cf-card-icon">{{ icon('book', 18) }}</span>
+        <h3>Documentar</h3>
+        <p>Usa la skill <code>contextforge-knowledge</code> para auditar, generar borradores en revisión y mantener al día tus documentos desde el código, sin tocar archivos <code>.md</code> en disco.</p>
+      </div>
+      <a href="/docs/guias/documentar-con-la-skill">Configurar la skill {{ icon('arrow-right', 14) }}</a>
+    </article>
+    <article class="cf-card cf-path-card">
+      <div>
+        <span class="cf-card-icon">{{ icon('search', 18) }}</span>
+        <h3>Preguntar</h3>
+        <p>Consulta la Biblioteca por proyecto con chat y agentes versionados que responden con citas verificables y registran preguntas sin respuesta.</p>
+      </div>
       <a href="/app">Abrir Inicio en el workspace {{ icon('arrow-right', 14) }}</a>
     </article>
     <article class="cf-card cf-path-card">
-      <span class="cf-card-icon">{{ icon('sparkles', 18) }}</span>
-      <h3>Construir agentes</h3>
-      <p>Crea agentes por proyecto con alcance documental, playground, evaluaciones y versiones.</p>
-      <a href="/docs/empezar/tu-primer-agente">Crear tu primer agente {{ icon('arrow-right', 14) }}</a>
+      <div>
+        <span class="cf-card-icon">{{ icon('plug', 18) }}</span>
+        <h3>Conectar</h3>
+        <p>Lleva el conocimiento a tu IDE o software mediante MCP (3 herramientas de solo lectura), API OpenAI, widget web o paquete Python (0 dependencias).</p>
+      </div>
+      <a href="/docs/guias/conectar-mcp-ide">Ver canales de conexión {{ icon('arrow-right', 14) }}</a>
     </article>
     <article class="cf-card cf-path-card">
-      <span class="cf-card-icon">{{ icon('plug', 18) }}</span>
-      <h3>Conectar tu software</h3>
-      <p>Integra tu CLI o IDE por MCP, bots por Gateway OpenAI o un sitio externo con el widget.</p>
-      <a href="/docs/guias/conectar-mcp-ide">Ver guías de conexión {{ icon('arrow-right', 14) }}</a>
-    </article>
-    <article class="cf-card cf-path-card">
-      <span class="cf-card-icon">{{ icon('package', 18) }}</span>
-      <h3>Evaluar el componente Python</h3>
-      <p>Instala <code>contextforge v{{ component_version }}</code> (0 dependencias) y extiende sus 10 contratos OCP.</p>
-      <a href="/docs/empezar/quickstart-paquete-python">Empezar en 5 minutos {{ icon('arrow-right', 14) }}</a>
+      <div>
+        <span class="cf-card-icon">{{ icon('shield', 18) }}</span>
+        <h3>Gobernar</h3>
+        <p>Controla permisos RBAC por proyecto, aprobación editorial humana, política de solo IA local y bitácora de auditoría encadenada SHA-256.</p>
+      </div>
+      <a href="/docs/guias/soberania-dlp">Explorar gobierno y seguridad {{ icon('arrow-right', 14) }}</a>
     </article>
   </div>
 </section>
