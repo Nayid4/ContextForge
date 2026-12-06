@@ -268,8 +268,8 @@ uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000 --reload
 - **App / Workspace (Inicio por rol)**: http://127.0.0.1:8000/app
 - **OpenAPI (Swagger)**: http://127.0.0.1:8000/api/docs
 - **Health check**: http://127.0.0.1:8000/health/ready
-- **Servidor MCP**: `http://127.0.0.1:8000/mcp/sse` (SSE) o `python run_mcp.py` (STDIO) — expone exactamente 3 herramientas de solo lectura sobre documentos publicados (`search_project_context`, `get_document_full`, `list_project_structure`).
-- **Skill `contextforge-knowledge`**: `.opencode/skills/contextforge-knowledge/` (homologada en `.agents/skills/` y `.github/skills/`, Python `>= 3.11` sin dependencias externas) para auditar, generar, sincronizar y cerrar vacíos directo contra la API REST con flujo de aprobación humana.
+- **Servidor MCP**: `http://127.0.0.1:8000/mcp/` (Streamable HTTP, verificado en `agy 1.5.25`) o `/mcp/sse` (SSE) — expone exactamente 3 herramientas de solo lectura sobre documentos publicados (`search_project_context`, `get_document_full`, `list_project_structure`).
+- **Skill `contextforge-knowledge`**: `.opencode/skills/contextforge-knowledge/` (homologada en `.agents/skills/` y `.github/skills/`, Python `>= 3.11` sin dependencias externas; instalable en otro repo con `python scripts/install_skill.py --target <repo> --dry-run`). La skill no borra ni publica directamente (crea borradores `in_review` y aplica escaneo heurístico de secretos para reducir el riesgo de fuga); el límite de escritura por clave API del servidor es `RATE_LIMIT_WRITE_PER_MINUTE=30` por defecto.
 
 > **Multi-proveedor LLM y Embeddings:** en `/settings` puedes configurar **14 motores LLM** (OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, OpenRouter, Ollama, LM Studio, CLIs locales y `extractive_fallback` sin API keys) y **6 presets de embeddings** para RAG (OpenAI, Google Gemini, OpenRouter, LM Studio Local, Ollama Local y Soberano 4-gram sin dependencias externas). Para operar sin claves ni modelos externos, usa `AI_PROVIDER=extractive_fallback` en `.env`.
 

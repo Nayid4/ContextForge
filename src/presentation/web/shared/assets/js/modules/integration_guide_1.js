@@ -15,7 +15,7 @@ function integrationDocsApp() {
     activeSection: 'openai',
     selectedChannel: 'openai',
     openaiLang: 'python',
-    mcpClient: 'cursor',
+    mcpClient: 'antigravity',
     restLang: 'curl',
     authMode: boot.authMode || 'local',
     projects,
@@ -206,7 +206,8 @@ function integrationDocsApp() {
         return `claude mcp add --transport sse contextforge-${this.selectedProject} ${this.baseUrl}/mcp/sse --header "X-API-Key: cf_live_tu_clave"`;
       }
       if (this.mcpClient === 'antigravity') {
-        return `{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "serverUrl": "${this.baseUrl}/mcp/sse",\n      "headers": {\n        "X-API-Key": "cf_live_tu_clave"\n      }\n    }\n  }\n}`;
+        const hdr = needsKey ? ' --header "X-API-Key: cf_live_tu_clave"' : '';
+        return `# Verificado en agy 1.5.25 (transporte Streamable HTTP /mcp/)\nagy mcp add --type http${hdr} contextforge-${this.selectedProject} ${this.baseUrl}/mcp/\nagy mcp list`;
       }
       return `{\n  "mcpServers": {\n    "contextforge-${this.selectedProject}": {\n      "url": "${this.baseUrl}/mcp/sse",\n      "headers": {\n        "X-API-Key": "cf_live_tu_clave"\n      }\n    }\n  }\n}`;
     },

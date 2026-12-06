@@ -33,6 +33,26 @@ _FALLBACK_SKILL_MODES: tuple[tuple[str, ...], ...] = (
 )
 
 
+def get_default_write_rate_limit() -> int:
+    """Single source of truth for RATE_LIMIT_WRITE_PER_MINUTE from EnvironmentOptions."""
+    from infrastructure.options.environment_options import EnvironmentOptions  # noqa: PLC0415
+
+    return int(EnvironmentOptions.rate_limit_write_per_minute)
+
+
+def get_skill_version() -> str:
+    """Reads the declared version (e.g. 'v1.0.0') from .opencode/skills/contextforge-knowledge/SKILL.md."""
+    root = Path(__file__).resolve().parents[5]
+    skill_md = root / ".opencode" / "skills" / "contextforge-knowledge" / "SKILL.md"
+    if not skill_md.is_file():
+        return "v1.0.0"
+    for line in skill_md.read_text(encoding="utf-8").splitlines()[:15]:
+        m = re.search(r"\((v\d+\.\d+\.\d+)\)", line)
+        if m:
+            return m.group(1)
+    return "v1.0.0"
+
+
 def build_skill_modes_table() -> tuple[tuple[str, ...], ...]:
     """Reads the canonical mode table from .opencode/skills/contextforge-knowledge/SKILL.md when available."""
     root = Path(__file__).resolve().parents[5]

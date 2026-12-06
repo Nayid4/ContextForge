@@ -1,6 +1,6 @@
 <section id="confianza" class="cf-section" aria-labelledby="gov-title">
   <h2 id="gov-title">Gobernanza editorial y control sin bloqueo</h2>
-  <p class="cf-lead">Diseñado para que automatizar documentación y conectar IA nunca comprometa tus documentos manuales, tus secretos ni la propiedad de tus datos.</p>
+  <p class="cf-lead">Controles de flujo editorial y mínimo privilegio para reducir el riesgo al automatizar documentación, proteger el trabajo manual y conservar la portabilidad de tus datos.</p>
   <div class="cf-grid">
     <article class="cf-card">
       <h3>Aprobación humana primero</h3>
@@ -11,12 +11,12 @@
       <p>Si un documento no tiene la etiqueta <code>auto-generated</code>, la skill nunca lo sobrescribe. En documentos generados solo parchea bloques <code>cf:auto:start/end</code>, preservando toda nota humana.</p>
     </article>
     <article class="cf-card">
-      <h3>Cliente sin borrado ni publicación directa</h3>
-      <p>El cliente de la skill no implementa métodos <code>DELETE</code> ni publicación directa y exige una clave <code>cf_live_*</code> con rol <code>Curator</code> limitada a un solo proyecto.</p>
+      <h3>La skill no borra ni publica directamente</h3>
+      <p>El cliente de la skill no implementa métodos <code>DELETE</code> ni publicación directa. Una clave <code>cf_live_*</code> con rol <code>Curator</code> sí tiene permisos editoriales completos en REST, por lo que conviene acotarla en <code>allowed_projects</code> a un solo proyecto.</p>
     </article>
     <article class="cf-card">
-      <h3>Escaneo de secretos antes de enviar</h3>
-      <p>Antes de cualquier llamada HTTP o LLM, la skill redacta claves API, JWTs, llaves PEM y DSNs con credenciales a <code>[REDACTED:&lt;TIPO&gt;]</code>. En consultas cloud aplica además ocultación DLP.</p>
+      <h3>Escaneo heurístico de secretos antes de enviar</h3>
+      <p>Antes de cualquier llamada HTTP o LLM, la skill aplica heurísticas para detectar y redactar patrones comunes (claves API, JWTs, llaves PEM y DSNs) a <code>[REDACTED:&lt;TIPO&gt;]</code>, reduciendo el riesgo de fuga accidental; en consultas cloud suma ocultación DLP. No sustituye un escáner dedicado en CI.</p>
     </article>
     <article class="cf-card">
       <h3>MCP solo lectura y solo publicado</h3>

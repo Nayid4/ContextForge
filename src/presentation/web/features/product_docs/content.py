@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from presentation.web.features.product_docs.live_catalog import (
     build_mcp_tools_table,
     build_skill_modes_table,
+    get_default_write_rate_limit,
 )
 
 
@@ -49,6 +50,7 @@ SECTIONS: tuple[dict[str, str], ...] = (
 
 _MCP_TOOLS_ROWS = build_mcp_tools_table()
 _SKILL_MODES_ROWS = build_skill_modes_table()
+_DEFAULT_WRITE_RPM = get_default_write_rate_limit()
 
 PAGES: tuple[DocPage, ...] = (
     # --- EMPEZAR ---
@@ -349,27 +351,30 @@ PAGES: tuple[DocPage, ...] = (
                 code_lang="bash",
                 code_label="Variables de entorno (bash/zsh)",
                 callout_kind="WARNING",
-                callout_text="La skill escanea secretos (claves cf_live_*, tokens, PEM, credenciales en URLs) antes de enviar cualquier petición y bloquea el envío si detecta un secreto.",
+                callout_text="La skill ejecuta un escaneo heurístico de secretos (patrones comunes de claves cf_live_*, tokens, PEM y credenciales en URLs) antes de enviar cada petición para reducir el riesgo de fuga accidental; no garantiza cobertura absoluta ni sustituye escáneres dedicados en CI.",
             ),
             DocSectionBlock(
                 anchor="instalacion",
-                heading="2. Instalación hoy (y cómo se distribuye)",
+                heading="2. Instalación hoy con scripts/install_skill.py (sin paquete pip)",
                 body=(
                     "Hoy la skill vive dentro del repositorio de ContextForge en tres rutas homologadas: "
                     ".opencode/skills/contextforge-knowledge/ (fuente), .agents/skills/contextforge-knowledge/ (Antigravity) y "
-                    ".github/skills/contextforge-knowledge/ (GitHub Copilot). Funciona solo con la biblioteca estándar de Python 3.11+, "
-                    "así que basta con copiar esa carpeta en el directorio de skills de tu repositorio."
+                    ".github/skills/contextforge-knowledge/ (GitHub Copilot), y usa solo la biblioteca estándar de Python 3.11+. "
+                    "Puedes instalarla en cualquier repositorio destino con scripts/install_skill.py: copia la skill, crea un "
+                    ".contextforge/map.yaml inicial (si no existe) y agrega .contextforge/cache.json a .gitignore."
                 ),
                 code=(
-                    "# Ejemplo copiando la skill a tu repositorio para Antigravity, OpenCode o Copilot\n"
-                    "cp -r /ruta/ContextForge/.agents/skills/contextforge-knowledge .agents/skills/\n"
-                    "# Verifica que responde sin instalar nada extra\n"
-                    "python .agents/skills/contextforge-knowledge/scripts/cli.py --help"
+                    "# Previsualizar sin modificar archivos (--dry-run)\n"
+                    "python scripts/install_skill.py --target /ruta/a/tu/repo --platform agents --dry-run\n\n"
+                    "# Instalar en el repositorio destino (agents | opencode | github | all)\n"
+                    "python scripts/install_skill.py --target /ruta/a/tu/repo --platform agents\n\n"
+                    "# Verificar que el CLI responde sin dependencias externas\n"
+                    "python /ruta/a/tu/repo/.agents/skills/contextforge-knowledge/scripts/cli.py --help"
                 ),
                 code_lang="bash",
-                code_label="Instalación actual (copia de carpeta)",
+                code_label="Instalación con scripts/install_skill.py",
                 callout_kind="NOTE",
-                callout_text="Nota de roadmap: todavía no existe un paquete independiente en PyPI (por ejemplo pip install contextforge-knowledge) ni un comando único de instalación; hoy se distribuye copiando la carpeta de la skill desde el repositorio.",
+                callout_text="Nota de roadmap: todavía no se distribuye como paquete pip independiente; scripts/install_skill.py resuelve la copia inicial con --dry-run.",
             ),
             DocSectionBlock(
                 anchor="modos",
@@ -404,21 +409,24 @@ PAGES: tuple[DocPage, ...] = (
                 anchor="aprobacion-manuales",
                 heading="5. Flujo de aprobación y convivencia con documentos manuales",
                 body=(
-                    "La skill nunca publica documentos de forma directa ni elimina registros: cada creación o actualización entra como "
-                    "borrador o revisión en estado in_review (vía POST /api/v1/documents o POST /api/v1/documents/draft-revision) para que "
-                    "una persona la apruebe en el workspace. Si un documento fue redactado a mano (no tiene la etiqueta auto-generated), "
-                    "la skill lo deja intacto; si mezcla contenido humano y automático, solo reemplaza lo que esté entre los marcadores "
-                    "<!-- cf:auto:start --> y <!-- cf:auto:end -->. Con --propose-manual-revision únicamente sugiere una revisión paralela sin sobrescribir la versión publicada."
+                    "La skill no borra ni publica directamente: su cliente no implementa DELETE ni publicación directa, por lo que cada "
+                    "creación o actualización entra como borrador o revisión en estado in_review (vía POST /api/v1/documents o "
+                    "POST /api/v1/documents/draft-revision) para que una persona la apruebe en el workspace. Ten en cuenta que la clave "
+                    "Curator sí tiene permisos para publicar o borrar si se invoca la API REST directamente fuera de la skill; por eso "
+                    "conviene acotarla a un solo proyecto en allowed_projects. Si un documento fue redactado a mano (no tiene la etiqueta "
+                    "auto-generated), la skill lo deja intacto; si mezcla contenido humano y automático, solo reemplaza lo que esté entre "
+                    "<!-- cf:auto:start --> y <!-- cf:auto:end -->. Con --propose-manual-revision únicamente sugiere una revisión paralela."
                 ),
             ),
             DocSectionBlock(
                 anchor="limites-errores",
                 heading="6. Límites, cuotas y manejo de conflictos",
                 body=(
-                    "Para proteger el servidor y evitar ruido editorial, el cliente detiene nuevas propuestas si hay más de 10 borradores "
-                    "abiertos (max_open_drafts: 10), dosifica escrituras a 20/min por defecto (--max-writes-per-min) y respeta el límite "
-                    "del servidor de 30 escrituras/min por clave (HTTP 429 con cabecera Retry-After). Toda edición envía If-Match / expected_version "
-                    "para evitar sobrescrituras silenciosas (HTTP 409 concurrent_modification)."
+                    f"Para proteger el servidor y evitar ruido editorial, el cliente detiene nuevas propuestas si hay más de 10 borradores "
+                    f"abiertos (max_open_drafts: 10), dosifica escrituras a 20/min por defecto (--max-writes-per-min) y respeta el límite "
+                    f"del servidor de {_DEFAULT_WRITE_RPM} escrituras/min por clave (HTTP 429 con cabecera Retry-After, configurable con "
+                    f"RATE_LIMIT_WRITE_PER_MINUTE). Toda edición envía If-Match / expected_version para evitar sobrescrituras silenciosas "
+                    f"(HTTP 409 concurrent_modification)."
                 ),
             ),
             DocSectionBlock(
@@ -473,20 +481,44 @@ PAGES: tuple[DocPage, ...] = (
                 callout_text="Si necesitas ver borradores, proponer revisiones o escribir documentación desde tu flujo de desarrollo, usa la skill contextforge-knowledge o la API REST (/api/v1/documents) con una clave Curator.",
             ),
             DocSectionBlock(
-                anchor="claude-code",
-                heading="2. Configuración para Claude Code",
-                body="Registra el servidor remoto por transporte SSE pasando tu clave cf_live_* en X-API-Key.",
+                anchor="antigravity",
+                heading="2. Configuración para Antigravity (verificado en agy 1.5.25)",
+                body=(
+                    "Verificado en vivo con Antigravity CLI (agy 1.5.25) contra el transporte Streamable HTTP (/mcp/), descubriendo "
+                    "las 3 herramientas reales (search_project_context, get_document_full y list_project_structure). "
+                    "En AUTH_MODE=local sobre 127.0.0.1 puedes omitir --header."
+                ),
                 code=(
+                    "# Verificado en agy 1.5.25\n"
+                    "agy mcp add --type http --header \"X-API-Key: cf_live_REEMPLAZAR\" contextforge http://127.0.0.1:8000/mcp/\n"
+                    "agy mcp list"
+                ),
+                code_lang="bash",
+                code_label="Antigravity CLI (verificado en agy 1.5.25)",
+            ),
+            DocSectionBlock(
+                anchor="claude-code",
+                heading="3. Configuración para Claude Code (no verificado)",
+                body=(
+                    "Configuración de referencia para Claude Code por transporte SSE (/mcp/sse). "
+                    "Estado: no verificado en este entorno (CLI no instalado en la máquina de pruebas)."
+                ),
+                code=(
+                    "# No verificado en este entorno\n"
                     "claude mcp add --transport sse contextforge http://127.0.0.1:8000/mcp/sse \\\n"
                     "  --header \"X-API-Key: cf_live_REEMPLAZAR\""
                 ),
                 code_lang="bash",
-                code_label="Claude Code CLI",
+                code_label="Claude Code CLI (no verificado)",
             ),
             DocSectionBlock(
                 anchor="cursor",
-                heading="3. Configuración para Cursor (.cursor/mcp.json)",
-                body="Agrega la entrada en .cursor/mcp.json dentro de tu proyecto o en la configuración global de Cursor.",
+                heading="4. Configuración para Cursor (no verificado)",
+                body=(
+                    "Configuración de referencia para .cursor/mcp.json apuntando a /mcp/sse. "
+                    "Estado: no verificado en este entorno (Cursor no instalado en la máquina de pruebas). "
+                    "Nota: el punto de entrada STDIO (run_mcp.py) tampoco está verificado en Windows; usa /mcp/ (HTTP) o /mcp/sse."
+                ),
                 code=(
                     "{\n"
                     "  \"mcpServers\": {\n"
@@ -498,29 +530,7 @@ PAGES: tuple[DocPage, ...] = (
                     "}"
                 ),
                 code_lang="json",
-                code_label="Cursor (.cursor/mcp.json)",
-            ),
-            DocSectionBlock(
-                anchor="antigravity",
-                heading="4. Configuración para Antigravity (SSE o STDIO)",
-                body=(
-                    "En Antigravity puedes conectar por SSE apuntando a /mcp/sse (recomendado para instancias compartidas) "
-                    "o lanzar run_mcp.py como subproceso local por STDIO."
-                ),
-                code=(
-                    "{\n"
-                    "  \"mcpServers\": {\n"
-                    "    \"contextforge\": {\n"
-                    "      \"serverUrl\": \"http://127.0.0.1:8000/mcp/sse\",\n"
-                    "      \"headers\": { \"X-API-Key\": \"cf_live_REEMPLAZAR\" }\n"
-                    "    }\n"
-                    "  }\n"
-                    "}\n\n"
-                    "# Alternativa local por STDIO sin puerto HTTP:\n"
-                    "# command: python   args: [\"run_mcp.py\"]"
-                ),
-                code_lang="json",
-                code_label="Antigravity (mcp_config.json)",
+                code_label="Cursor (.cursor/mcp.json — no verificado)",
             ),
             DocSectionBlock(
                 anchor="ejemplo-conversacion",
@@ -780,7 +790,7 @@ PAGES: tuple[DocPage, ...] = (
                     ("403", "Sin permiso o proyecto fuera de alcance", "Confirmar rol Curator y que el slug esté en allowed_projects."),
                     ("409", "concurrent_modification", "Releer GET /api/v1/documents/detail y reintentar con el último ETag / expected_version."),
                     ("410", "disk_sync_retired", "El antiguo POST /api/v1/projects/{slug}/sync fue retirado (modo 100% BD); usa la skill o /api/v1/documents."),
-                    ("429", "Límite de escritura (30/min por clave)", "Esperar los segundos indicados en la cabecera Retry-After o bajar --max-writes-per-min."),
+                    ("429", f"Límite de escritura ({_DEFAULT_WRITE_RPM}/min por clave)", "Esperar los segundos indicados en la cabecera Retry-After o bajar --max-writes-per-min."),
                 ),
             ),
             DocSectionBlock(
@@ -790,7 +800,7 @@ PAGES: tuple[DocPage, ...] = (
                 table_headers=("Tipo de clave / Rol", "Dónde usarla", "Qué puede hacer", "Qué NO puede hacer"),
                 table_rows=(
                     ("cf_live_* (AgentClient)", "MCP (/mcp/sse), SDK OpenAI (/v1/*), bots de consulta", "Leer y preguntar sobre documentos publicados de sus proyectos.", "No ve borradores ni escribe, edita o publica."),
-                    ("cf_live_* (Curator + 1 proyecto)", "Skill contextforge-knowledge y pipelines CI/CD", "Leer borradores y publicados, crear/editar borradores, draft-revision y PATCH metadata en ese proyecto.", "No administra usuarios, claves ni otros proyectos."),
+                    ("cf_live_* (Curator + 1 proyecto)", "Skill contextforge-knowledge y pipelines CI/CD", "En REST: leer borradores y publicados, crear/editar, publicar y borrar en ese proyecto. Usada desde la skill, esta solo propone borradores, draft-revision y PATCH metadata (la skill no borra ni publica).", "No administra usuarios, claves ni otros proyectos."),
                     ("cf_live_* (Owner / Admin)", "Automatización administrativa controlada", "Gestionar proyectos, miembros, claves y ajustes (Admin).", "No debe usarse en repositorios ni en navegadores."),
                     ("cf_pub_* (publicable)", "Widget web embebible en sitios externos", "Abrir sesión efímera vía /api/v1/widget/session solo en allowed_origins.", "Solo agentes visibility=public y solo lectura."),
                 ),
@@ -924,7 +934,7 @@ PAGES: tuple[DocPage, ...] = (
                 body=(
                     "AUTH_MODE (local | enterprise_rbac), DATABASE_URL (SQLite o PostgreSQL; fuente única de Markdown), "
                     "MASTER_VAULT_KEY (AES-256-GCM), JWT_SECRET_KEY, STORAGE_PROVIDER (local | vercel_blob, reservado solo a adjuntos binarios), "
-                    "OLLAMA_BASE_URL, RATE_LIMIT_WRITE_PER_MINUTE (30 por defecto por API key) y ALLOW_PUBLIC_CLI_AGENTS."
+                    f"OLLAMA_BASE_URL, RATE_LIMIT_WRITE_PER_MINUTE ({_DEFAULT_WRITE_RPM} por defecto por API key) y ALLOW_PUBLIC_CLI_AGENTS."
                 ),
             ),
         ),
@@ -968,7 +978,7 @@ PAGES: tuple[DocPage, ...] = (
                     ("MCP (/mcp/sse y STDIO)", "Solo lectura (cf_live_*)", "Solo documentos published de los proyectos autorizados.", "No escribe ni publica; seguro para cualquier IDE o CLI."),
                     ("Chat y Agentes (/chat, /v1/*)", "Solo lectura", "Solo publicados dentro del alcance del agente (módulos/etiquetas).", "Valida citas y registra vacíos si falta evidencia (BR-08)."),
                     ("Widget web (cf_pub_*)", "Solo lectura (JWT efímero)", "Solo publicados y solo agentes visibility=public.", "Restringido por allowed_origins y cuota diaria (BR-18)."),
-                    ("API REST y Skill (Curator)", "Lectura + escritura de borradores", "Publicados y borradores del proyecto asignado.", "Propone draft/in_review, respeta manuales, nunca publica directo ni borra."),
+                    ("API REST y Skill (Curator)", "Lectura + escritura", "Publicados y borradores del proyecto asignado.", "La skill no borra ni publica (solo propone draft/in_review y respeta manuales); por REST directa, una clave Curator sí tiene permisos editoriales completos en su proyecto."),
                     ("Exportación (.md, .zip, JSON)", "Descarga bajo demanda", "Contenido Markdown almacenado en SQLite o PostgreSQL.", "Cero encierro: tus documentos son siempre portables."),
                 ),
             ),
