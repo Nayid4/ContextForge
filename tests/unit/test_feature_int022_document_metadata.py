@@ -314,3 +314,109 @@ async def test_metadata_json_migration_on_both_sqlite_incremental_and_alembic(tm
                         sys.modules["alembic"] = prev_alembic
         finally:
             sync_eng.dispose()
+
+
+@pytest.mark.asyncio
+async def test_books_query_fails_without_metadata_json_and_postgres_startup_migration_adds_column(tmp_path: Path) -> None:
+    """Point 1: confirms ORM select(BookORM) breaks without metadata_json, startup/CLI migration fixes SQLite & PostgreSQL."""
+    from sqlalchemy import select
+    from sqlalchemy.exc import OperationalError
+    from infrastructure.persistence.models import BookORM
+
+    # 1. Pre-INT-022 books table (missing metadata_json) MUST fail select(BookORM) before migration
+    legacy_db = tmp_path / "pre_int022.db"
+    with sqlite3.connect(legacy_db) as raw:
+        raw.execute(
+            """
+            CREATE TABLE books (
+                id VARCHAR(180) PRIMARY KEY,
+                library_slug VARCHAR(50) NOT NULL DEFAULT 'default',
+                module_name VARCHAR(100) NOT NULL DEFAULT 'general',
+                slug VARCHAR(120) NOT NULL,
+                title VARCHAR(200) NOT NULL,
+                path VARCHAR(300) NOT NULL,
+                author VARCHAR(100) NOT NULL DEFAULT 'system',
+                tags_csv VARCHAR(500) NOT NULL DEFAULT '',
+                summary TEXT NOT NULL DEFAULT '',
+                content_markdown TEXT NOT NULL DEFAULT '',
+                status VARCHAR(20) NOT NULL DEFAULT 'published',
+                is_locked BOOLEAN NOT NULL DEFAULT 0,
+                current_version INTEGER NOT NULL DEFAULT 1,
+                published_version INTEGER NULL,
+                content_hash VARCHAR(64) NOT NULL DEFAULT '',
+                last_synced_hash VARCHAR(64) NOT NULL DEFAULT '',
+                sync_status VARCHAR(24) NOT NULL DEFAULT 'synced',
+                steward_user_id VARCHAR(64) NOT NULL DEFAULT '',
+                review_interval_days INTEGER NOT NULL DEFAULT 90,
+                last_reviewed_at DATETIME NULL,
+                created_at DATETIME,
+                updated_at DATETIME
+            );
+            """
+        )
+        raw.execute(
+            "INSERT INTO books (id, library_slug, module_name, slug, title, path) VALUES ('b1', 'default', 'general', 'intro', 'Intro', 'intro.md');"
+        )
+        raw.commit()
+
+    eng = create_async_engine(f"sqlite+aiosqlite:///{legacy_db.as_posix()}")
+    try:
+        async with eng.connect() as conn:
+            with pytest.raises(OperationalError, match="metadata_json"):
+                await conn.execute(select(BookORM))
+    finally:
+        await eng.dispose()
+
+    # 2. Running standalone migration CLI (python -m infrastructure.persistence.migrations) fixes schema without alembic installed
+    env = {
+        **os.environ,
+        "DATABASE_URL": f"sqlite+aiosqlite:///{legacy_db.as_posix()}",
+        "PYTHONPATH": f"{Path.cwd() / 'src'}{os.pathsep}{Path.cwd() / 'src' / 'shared'}",
+    }
+    cli_run = subprocess.run(
+        [sys.executable, "-m", "infrastructure.persistence.migrations"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert cli_run.returncode == 0, f"CLI migration failed: {cli_run.stderr}\n{cli_run.stdout}"
+    assert "OK: migrations applied" in cli_run.stdout
+
+    eng2 = create_async_engine(f"sqlite+aiosqlite:///{legacy_db.as_posix()}")
+    try:
+        async with eng2.connect() as conn:
+            rows = (await conn.execute(select(BookORM))).all()
+            assert len(rows) == 1
+            assert rows[0].metadata_json is None
+    finally:
+        await eng2.dispose()
+
+    # 3. Verify PostgreSQL branch of run_migrations emits idempotent ADD COLUMN IF NOT EXISTS with PG types
+    executed_sql: list[str] = []
+
+    class _FakePgConn:
+        async def run_sync(self, _fn: object) -> None:
+            return None
+
+        async def execute(self, stmt: object) -> None:
+            executed_sql.append(str(stmt))
+
+    class _FakeBegin:
+        async def __aenter__(self) -> _FakePgConn:
+            return _FakePgConn()
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    class _FakePgEngine:
+        dialect = type("D", (), {"name": "postgresql"})()
+
+        def begin(self) -> _FakeBegin:
+            return _FakeBegin()
+
+    await run_migrations(_FakePgEngine())  # type: ignore[arg-type]
+    assert any("ALTER TABLE books ADD COLUMN IF NOT EXISTS metadata_json TEXT NULL;" == s for s in executed_sql), executed_sql
+    assert any("TIMESTAMPTZ" in s for s in executed_sql)
+    assert any("BOOLEAN NOT NULL DEFAULT FALSE" in s for s in executed_sql)
+    assert not any("DATETIME" in s or "BOOLEAN NOT NULL DEFAULT 0" in s for s in executed_sql if s.startswith("ALTER TABLE"))
