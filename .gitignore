@@ -71,6 +71,7 @@ data/
 *.sqlite3
 *.bak
 infrastructure_configs.json
+.contextforge/cache.json
 
 # ==========================================
 # AI Engineering Harness (Local Only)
