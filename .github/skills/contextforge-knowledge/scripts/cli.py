@@ -13,7 +13,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from __init__ import SKILL_VERSION
-from changes import analyze_modules, get_bounded_git_diff, load_cache, save_cache
+from changes import TokenBreakdown, analyze_modules, approx_tokens, get_bounded_git_diff, load_cache, save_cache
 from client import ClientConfig, ContextForgeClient
 from decision_engine import SyncActionResult, apply_module_sync, format_approver_summary
 from skeletons import list_uncovered_stacks, render_deterministic_module_block
@@ -46,7 +46,7 @@ def _cmd_check(args: argparse.Namespace, repo: Path, client: ContextForgeClient)
         print(f"- Stacks sin extractor dedicado: {', '.join(uncovered)}")
     for s in states:
         marker = "AFFECTED" if s.needs_update else ("INFO_SKILL" if s.skill_version_drift else "OK")
-        print(f"  [{marker}] {s.doc_path} ({s.name}) -> {s.reason} | hash={s.source_hash} | est_tokens={s.estimated_tokens}")
+        print(f"  [{marker}] {s.doc_path} ({s.name}) -> {s.reason} | hash={s.source_hash} | {s.token_breakdown.format_short()}")
     return 0
 
 
@@ -76,7 +76,10 @@ def _cmd_bootstrap(args: argparse.Namespace, repo: Path, client: ContextForgeCli
         if uncovered:
             print(f"- Stacks sin extractor: {', '.join(uncovered)}")
         for s in missing:
-            print(f"  - [{s.kind}] {s.doc_path} (modulo={s.name}, prioridad={s.priority_score}, archivos={len(s.source_files)}, est_tokens={s.estimated_tokens})")
+            print(
+                f"  - [{s.kind}] {s.doc_path} (modulo={s.name}, prioridad={s.priority_score}, "
+                f"archivos={len(s.source_files)}, {s.token_breakdown.format_short()})"
+            )
         return 0
 
     open_drafts = _count_open_drafts(remote_docs)
@@ -84,6 +87,8 @@ def _cmd_bootstrap(args: argparse.Namespace, repo: Path, client: ContextForgeCli
     budget_left = int(args.max_tokens)
     results: list[SyncActionResult] = []
     uncovered_found: set[str] = set(uncovered)
+    measured_llm_total = 0
+    narrative_override = Path(args.narrative_file).read_text(encoding="utf-8") if getattr(args, "narrative_file", None) else ""
 
     for s in missing:
         if s.estimated_tokens > budget_left and s.estimated_tokens > 0:
@@ -93,7 +98,7 @@ def _cmd_bootstrap(args: argparse.Namespace, repo: Path, client: ContextForgeCli
                     action="skip_budget",
                     status_after="",
                     touched_blocks=(),
-                    reason=f"Omitido por presupuesto --max-tokens (requiere ~{s.estimated_tokens}, disponible {budget_left}).",
+                    reason=f"Omitido por presupuesto --max-tokens (estimado ~{s.estimated_tokens}, disponible {budget_left}).",
                     review_url=f"{client.base_url}/docs/view/{s.doc_path}?project={client.project_slug}",
                 )
             )
@@ -101,7 +106,12 @@ def _cmd_bootstrap(args: argparse.Namespace, repo: Path, client: ContextForgeCli
         mod_cfg = next((m for m in map_cfg.get("modules", []) if m.get("name") == s.name), {"name": s.name})
         det_block, unc = render_deterministic_module_block(repo, mod_cfg, list(s.source_files), stack)
         uncovered_found.update(unc)
-        blocks = {"inventory": det_block}
+        blocks: dict[str, str] = {"inventory": det_block}
+        doc_measured = 0
+        if narrative_override:
+            blocks["narrative"] = narrative_override
+            doc_measured = s.token_breakdown.skeleton_tokens + approx_tokens(narrative_override)
+            measured_llm_total += doc_measured
         res, open_drafts = apply_module_sync(
             client,
             s,
@@ -112,9 +122,17 @@ def _cmd_bootstrap(args: argparse.Namespace, repo: Path, client: ContextForgeCli
             skill_version=SKILL_VERSION,
         )
         budget_left = max(0, budget_left - s.estimated_tokens)
+        print(
+            f"  [DOC] {s.doc_path} | estimado: diff={s.token_breakdown.diff_tokens}, skel={s.token_breakdown.skeleton_tokens}, "
+            f"doc={s.token_breakdown.existing_doc_tokens}, out={s.token_breakdown.output_tokens} (total={s.estimated_tokens}) "
+            f"| medido_llm={doc_measured} ({'agente' if doc_measured else 'solo determinista'})"
+        )
         results.append(res)
 
-    print(f"# ContextForge Bootstrap ejecutado ({client.project_slug}) — tokens consumidos estimados: {int(args.max_tokens) - budget_left}")
+    print(
+        f"# ContextForge Bootstrap ejecutado ({client.project_slug}) — "
+        f"tokens estimados: {int(args.max_tokens) - budget_left} | tokens LLM medidos: {measured_llm_total}"
+    )
     if uncovered_found:
         print(f"- Extensiones/stacks sin extractor: {', '.join(sorted(uncovered_found))}")
     print(format_approver_summary(results, open_drafts=open_drafts, max_open_drafts=max_drafts))
@@ -141,7 +159,9 @@ def _cmd_sync(args: argparse.Namespace, repo: Path, client: ContextForgeClient) 
     budget_left = int(args.max_tokens)
     results: list[SyncActionResult] = []
     cache = load_cache(repo)
-    strong_llm_tokens = 0
+    est_total = 0
+    measured_llm_total = 0
+    narrative_override = Path(args.narrative_file).read_text(encoding="utf-8") if getattr(args, "narrative_file", None) else ""
 
     for s in targets:
         if s.estimated_tokens > budget_left and s.estimated_tokens > 0:
@@ -151,7 +171,7 @@ def _cmd_sync(args: argparse.Namespace, repo: Path, client: ContextForgeClient) 
                     action="skip_budget",
                     status_after=s.remote_status,
                     touched_blocks=(),
-                    reason=f"Fuera de presupuesto --max-tokens ({s.estimated_tokens} > {budget_left}).",
+                    reason=f"Fuera de presupuesto --max-tokens (estimado {s.estimated_tokens} > {budget_left}).",
                     review_url=f"{client.base_url}/docs/view/{s.doc_path}?project={client.project_slug}",
                 )
             )
@@ -163,19 +183,31 @@ def _cmd_sync(args: argparse.Namespace, repo: Path, client: ContextForgeClient) 
         if used_diff and diff_txt:
             det_block += f"\n\n#### Ultimo Cambio Acotado (`{s.remote_source_commit}..{s.head_commit}`)\n- Archivos modificados en diff acotado verificados."
 
+        blocks: dict[str, str] = {"inventory": det_block}
+        doc_measured = 0
+        if narrative_override:
+            blocks["narrative"] = narrative_override
+            doc_measured = approx_tokens(diff_txt) + s.token_breakdown.existing_doc_tokens + approx_tokens(narrative_override)
+
         res, open_drafts = apply_module_sync(
             client,
             s,
-            block_updates={"inventory": det_block},
+            block_updates=blocks,
             open_drafts_count=open_drafts,
             max_open_drafts=max_drafts,
             dry_run=bool(args.dry_run),
             propose_manual_revision=bool(args.propose_manual_revision),
             skill_version=SKILL_VERSION,
         )
-        if res.action in ("create", "update_draft", "draft_revision", "update_published") and s.kind == "narrative":
-            strong_llm_tokens += s.estimated_tokens
-            budget_left = max(0, budget_left - s.estimated_tokens)
+        est_total += s.estimated_tokens
+        measured_llm_total += doc_measured
+        budget_left = max(0, budget_left - s.estimated_tokens)
+        print(
+            f"  [DOC] {s.doc_path} ({s.token_breakdown.mode}) | estimado: diff={s.token_breakdown.diff_tokens}, "
+            f"skel={s.token_breakdown.skeleton_tokens}, doc={s.token_breakdown.existing_doc_tokens}, "
+            f"out={s.token_breakdown.output_tokens} (total={s.estimated_tokens}) "
+            f"| medido_llm={doc_measured} ({'agente' if doc_measured else '0 tokens LLM — determinista'})"
+        )
         cache[s.doc_path] = {"source_hash": s.source_hash, "skill_version": SKILL_VERSION, "action": res.action}
         results.append(res)
 
@@ -184,7 +216,10 @@ def _cmd_sync(args: argparse.Namespace, repo: Path, client: ContextForgeClient) 
 
     writes = sum(1 for r in results if r.action in ("create", "update_draft", "draft_revision", "update_published"))
     print(f"# ContextForge Sync ({client.project_slug}) — dry_run={bool(args.dry_run)}")
-    print(f"- Modulos con cambios de fuente: {len(targets)} | Documentos escritos: {writes} | Tokens modelo fuerte: {strong_llm_tokens}")
+    print(
+        f"- Modulos con cambios de fuente: {len(targets)} | Documentos escritos: {writes} "
+        f"| Tokens estimados: {est_total} | Tokens LLM medidos: {measured_llm_total}"
+    )
     print(format_approver_summary(results, open_drafts=open_drafts, max_open_drafts=max_drafts))
     return 0
 
@@ -260,6 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--project", default=None, help="Slug de proyecto (override CONTEXTFORGE_PROJECT_SLUG)")
     common.add_argument("--dry-run", action="store_true", help="Muestra plan y tokens estimados sin escribir")
     common.add_argument("--max-tokens", type=int, default=8000, help="Presupuesto maximo de tokens")
+    common.add_argument("--max-writes-per-min", type=int, default=None, help="Ritmo maximo de escrituras/min del cliente (default 20)")
+    common.add_argument("--narrative-file", default=None, help="Archivo temporal con bloque narrativo redactado por agente")
     common.add_argument("--refresh-stack", action="store_true", help="Redetecta el stack en .contextforge/map.yaml")
 
     p = argparse.ArgumentParser(
@@ -295,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     repo = Path(args.repo).resolve()
-    client = ContextForgeClient(ClientConfig.from_env(url=args.url, project=args.project))
+    client = ContextForgeClient(ClientConfig.from_env(url=args.url, project=args.project, max_writes_per_minute=args.max_writes_per_min))
     dispatch = {
         "check": _cmd_check,
         "bootstrap": _cmd_bootstrap,

@@ -9,6 +9,7 @@ Security & governance contract:
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 import json
 import os
@@ -38,9 +39,12 @@ class ClientConfig:
     bot_password: str = ""
     timeout_seconds: float = 20.0
     max_retries: int = 3
+    max_writes_per_minute: int = 20
 
     @classmethod
-    def from_env(cls, *, url: str | None = None, project: str | None = None) -> ClientConfig:
+    def from_env(cls, *, url: str | None = None, project: str | None = None, max_writes_per_minute: int | None = None) -> ClientConfig:
+        env_pace = os.getenv("CONTEXTFORGE_MAX_WRITES_PER_MINUTE")
+        pace = max_writes_per_minute if max_writes_per_minute is not None else (int(env_pace) if env_pace and env_pace.isdigit() else 20)
         return cls(
             base_url=(url or os.getenv("CONTEXTFORGE_URL") or "http://127.0.0.1:8000").rstrip("/"),
             project_slug=(project or os.getenv("CONTEXTFORGE_PROJECT_SLUG") or "default").strip(),
@@ -48,6 +52,7 @@ class ClientConfig:
             bearer_token=(os.getenv("CONTEXTFORGE_TOKEN") or "").strip(),
             bot_email=(os.getenv("CONTEXTFORGE_BOT_EMAIL") or "").strip(),
             bot_password=(os.getenv("CONTEXTFORGE_BOT_PASSWORD") or "").strip(),
+            max_writes_per_minute=max(0, int(pace)),
         )
 
 
@@ -58,6 +63,9 @@ class ContextForgeClient:
         self._cfg = config
         self._jwt_token = config.bearer_token
         self._relogged = False
+        self._write_timestamps: deque[float] = deque()
+        self.retry_after_waits: list[int] = []
+        self.pace_waits: list[float] = []
         parsed = urllib.parse.urlparse(config.base_url)
         host = (parsed.hostname or "").lower()
         self._opener = (
@@ -65,6 +73,23 @@ class ContextForgeClient:
             if host in ("127.0.0.1", "localhost", "::1")
             else urllib.request.build_opener()
         )
+
+    def _pace_write(self) -> None:
+        """Enforces configurable client-side write pacing (default 20 writes/min) before hitting server 429."""
+        limit = self._cfg.max_writes_per_minute
+        if limit <= 0:
+            return
+        now = time.monotonic()
+        while self._write_timestamps and (now - self._write_timestamps[0]) >= 60.0:
+            self._write_timestamps.popleft()
+        if len(self._write_timestamps) >= limit:
+            sleep_sec = max(0.05, 60.0 - (now - self._write_timestamps[0]))
+            self.pace_waits.append(round(sleep_sec, 3))
+            time.sleep(sleep_sec)
+            now = time.monotonic()
+            while self._write_timestamps and (now - self._write_timestamps[0]) >= 60.0:
+                self._write_timestamps.popleft()
+        self._write_timestamps.append(time.monotonic())
 
     @property
     def project_slug(self) -> str:
@@ -156,9 +181,11 @@ class ContextForgeClient:
                     hint = "Verifica que la credencial tenga rol Curator/Owner/Admin y permiso sobre el proyecto."
                     raise ContextForgeApiError(403, code, f"{detail} | {hint}") from exc
 
-                # 429 or 5xx -> bounded exponential backoff
+                # 429 or 5xx -> bounded exponential backoff honoring Retry-After
                 if (exc.code == 429 or 500 <= exc.code < 600) and attempt < self._cfg.max_retries:
-                    wait = min(retry_after if retry_after is not None else (2**attempt), 15)
+                    wait = min(retry_after if retry_after is not None else (2**attempt), 65)
+                    if exc.code == 429:
+                        self.retry_after_waits.append(wait)
                     time.sleep(wait)
                     attempt += 1
                     continue
@@ -253,6 +280,7 @@ class ContextForgeClient:
         metadata: dict[str, Any] | None = None,
         summary: str = "",
     ) -> dict[str, Any]:
+        self._pace_write()
         return self._request_json(
             "POST",
             "/api/v1/documents",
@@ -281,6 +309,7 @@ class ContextForgeClient:
         metadata: dict[str, Any] | None = None,
         change_summary: str = "Sincronizacion incremental contextforge-knowledge",
     ) -> dict[str, Any]:
+        self._pace_write()
         return self._request_json(
             "PUT",
             "/api/v1/documents",
@@ -308,6 +337,7 @@ class ContextForgeClient:
         metadata: dict[str, Any] | None = None,
         change_summary: str = "Propuesta incremental contextforge-knowledge",
     ) -> dict[str, Any]:
+        self._pace_write()
         body: dict[str, Any] = {
             "project_slug": self._cfg.project_slug,
             "path": path,
@@ -326,6 +356,7 @@ class ContextForgeClient:
         )
 
     def patch_metadata(self, *, path: str, metadata: dict[str, Any] | None) -> dict[str, Any]:
+        self._pace_write()
         return self._request_json(
             "PATCH",
             "/api/v1/documents/metadata",

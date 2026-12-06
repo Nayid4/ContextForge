@@ -103,6 +103,9 @@ export CONTEXTFORGE_API_KEY="cf_live_xxxxxxxxxxxxxxxxxxxxxxxx"
 
 ## 6. Reglas de Ahorro de Tokens, Bloques Gestionados, Mermaid y Seguridad
 
+- **Granularidad por capacidad de negocio (`map.yaml`):** agrupa por dominio/feature (`src/domain/<cap>`, `src/application/<cap>`, `features/<cap>`, `*_router.py`) en `capabilities/<cap>.md` respetando `max_files_per_doc` (default `40`, dividiendo en partes si se supera); los documentos por capa quedan exclusivamente para arquitectura macro (`engineering/01-architecture-and-patterns.md`).
+- **Contabilidad de tokens transparente:** distingue siempre `estimado` (desglosado en `diff`, `skel`, `doc`, `out`; en `sync` usa el `git diff` acotado y no el modulo entero) de `medido_llm` (`0` si solo corrio el extractor determinista).
+- **Ritmo de escritura del cliente:** `CONTEXTFORGE_MAX_WRITES_PER_MINUTE` (default `20` escrituras/min) y respeto automatico del header `Retry-After` ante `429 Too Many Requests`.
 - **Bloques gestionados:** parchear exclusivamente dentro de `<!-- cf:auto:start id=<bloque> -->` y `<!-- cf:auto:end -->`. Todo contenido fuera de los marcadores pertenece al equipo humano.
 - **Tope `max_open_drafts`:** configurable por proyecto en `.contextforge/map.yaml` (default `10`). Toda corrida termina con un **Resumen para Aprobacion** (documento, accion, motivo y enlace directo `/docs/view/<path>?project=<slug>`).
 - **Concurrencia (`409 concurrent_modification`):** releer 1 vez, re-aplicar bloques gestionados sobre la nueva version; si vuelve a fallar o no se puede fusionar, saltar y reportar (nunca forzar).

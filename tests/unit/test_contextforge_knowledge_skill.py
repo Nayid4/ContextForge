@@ -349,3 +349,171 @@ def test_stack_detector_and_orm_registry_cover_all_required_stacks_and_report_un
     assert reloaded["project_slug"] == "demo"
     assert reloaded["max_open_drafts"] == 10
     assert reloaded["stack"]["orms_and_migrations"] == list(stack.orms_and_migrations)
+
+
+def test_capability_granularity_and_max_files_per_doc_splitting(tmp_path: Path) -> None:
+    """Point 3: map.yaml groups by business capability across layers and splits cleanly when > max_files_per_doc."""
+    from stack_detector import build_default_map
+
+    # Create 'orders' capability spanning domain + application + web features with 7 files total
+    for rel in (
+        "src/domain/orders/order.py",
+        "src/domain/orders/policy.py",
+        "src/domain/orders/events.py",
+        "src/application/orders/create.py",
+        "src/application/orders/cancel.py",
+        "src/presentation/web/features/orders/routes.py",
+        "src/presentation/api/v1/orders_router.py",
+    ):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("class X: pass\n", encoding="utf-8")
+
+    stack = detect_stack(tmp_path)
+    cfg_merged = build_default_map(tmp_path, stack, "demo", max_files_per_doc=10)
+    orders_docs = [m for m in cfg_merged["modules"] if m["module_name"] == "orders"]
+    assert len(orders_docs) == 1
+    assert orders_docs[0]["doc_path"] == "capabilities/orders.md"
+    assert "src/domain/orders/**/*" in orders_docs[0]["sources"]
+    assert "src/application/orders/**/*" in orders_docs[0]["sources"]
+    assert "src/presentation/api/v1/orders_router.py" in orders_docs[0]["sources"]
+
+    # With max_files_per_doc=5, 7 files MUST split into 2 bounded capability parts
+    cfg_split = build_default_map(tmp_path, stack, "demo", max_files_per_doc=5)
+    split_docs = [m for m in cfg_split["modules"] if m["module_name"] == "orders"]
+    assert len(split_docs) == 2
+    assert all(len(m["sources"]) <= 5 for m in split_docs)
+
+
+def test_sync_one_line_diff_estimate_is_far_smaller_than_full_bootstrap_estimate(tmp_path: Path) -> None:
+    """Point 1: 1-line edit in sync uses bounded git diff tokens, NOT full module skeleton."""
+    import subprocess
+    from changes import estimate_module_tokens, get_head_commit
+
+    subprocess.run(["git", "init"], cwd=str(tmp_path), check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@t.local"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=str(tmp_path), check=True)
+
+    src_dir = tmp_path / "src" / "domain" / "billing"
+    src_dir.mkdir(parents=True)
+    rels: list[str] = []
+    for i in range(10):
+        f = src_dir / f"entity_{i}.py"
+        body = "\n".join([f"class BillingEntity{i}_{j}:\n    def process_{j}(self, amount, currency, tax): return amount\n" for j in range(12)])
+        f.write_text(body, encoding="utf-8")
+        rels.append(f.relative_to(tmp_path).as_posix())
+
+    subprocess.run(["git", "add", "."], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=str(tmp_path), check=True, capture_output=True)
+    base_sha = get_head_commit(tmp_path)
+
+    boot_tb = estimate_module_tokens(tmp_path, rels, "narrative", remote_exists=False)
+    assert boot_tb.mode == "bootstrap_skeleton"
+    assert boot_tb.skeleton_tokens > 400
+
+    # Make a 1-line edit in 1 file
+    f0 = src_dir / "entity_0.py"
+    f0.write_text(f0.read_text(encoding="utf-8") + "\n# BR-BILL-99: 1-line comment\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "commit", "-m", "one line"], cwd=str(tmp_path), check=True, capture_output=True)
+
+    sync_tb = estimate_module_tokens(
+        tmp_path,
+        rels,
+        "narrative",
+        remote_exists=True,
+        remote_source_commit=base_sha,
+        remote_word_count=120,
+    )
+    assert sync_tb.mode == "sync_diff"
+    assert sync_tb.skeleton_tokens == 0
+    assert sync_tb.diff_tokens > 0
+    assert sync_tb.estimated_total < boot_tb.estimated_total
+    assert sync_tb.measured_llm_tokens == 0
+
+
+def test_triple_skill_mirrors_are_byte_for_byte_identical() -> None:
+    """Point 6: .opencode, .agents, and .github copies of contextforge-knowledge MUST be 100% identical."""
+    root = Path(__file__).resolve().parents[2]
+    dirs = [
+        root / ".opencode" / "skills" / "contextforge-knowledge",
+        root / ".agents" / "skills" / "contextforge-knowledge",
+        root / ".github" / "skills" / "contextforge-knowledge",
+    ]
+    snapshots: list[dict[str, bytes]] = []
+    for d in dirs:
+        assert d.is_dir(), f"Missing skill mirror directory: {d}"
+        snap = {
+            p.relative_to(d).as_posix(): p.read_bytes().replace(b"\r\n", b"\n")
+            for p in sorted(d.rglob("*"))
+            if p.is_file() and "__pycache__" not in p.parts
+        }
+        assert "SKILL.md" in snap
+        assert "scripts/cli.py" in snap
+        snapshots.append(snap)
+
+    assert snapshots[0].keys() == snapshots[1].keys() == snapshots[2].keys(), "Mirror file trees diverged!"
+    for rel in snapshots[0]:
+        assert snapshots[0][rel] == snapshots[1][rel], f".opencode vs .agents diverged on {rel}"
+        assert snapshots[0][rel] == snapshots[2][rel], f".opencode vs .github diverged on {rel}"
+
+
+def test_client_write_pacer_default_and_retry_after_handling(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point 4: ContextForgeClient defaults to 20 writes/min, paces bursts on write #21, and honors Retry-After on 429."""
+    import io
+    import urllib.error
+    from client import ClientConfig, ContextForgeClient
+
+    sleeps: list[float] = []
+    clock = [100.0]
+
+    def _fake_sleep(secs: float) -> None:
+        sleeps.append(round(secs, 4))
+        clock[0] += secs
+
+    monkeypatch.setattr("client.time.sleep", _fake_sleep)
+    monkeypatch.setattr("client.time.monotonic", lambda: clock[0])
+
+    # Default rate is 20 writes/min: first 20 pass without sleep, 21st sleeps until 60s window opens
+    cfg_default = ClientConfig(base_url="http://127.0.0.1:8000", project_slug="demo", api_key="cf_live_test")
+    assert cfg_default.max_writes_per_minute == 20
+    c_default = ContextForgeClient(cfg_default)
+    for _ in range(20):
+        c_default._pace_write()
+    assert sleeps == []
+    c_default._pace_write()
+    assert sleeps == [60.0]
+    assert c_default.pace_waits == [60.0]
+
+    # Retry-After on HTTP 429 is respected without crashing
+    sleeps.clear()
+    cfg_retry = ClientConfig(base_url="http://127.0.0.1:8000", project_slug="demo", api_key="cf_live_test", max_writes_per_minute=0)
+    c_retry = ContextForgeClient(cfg_retry)
+    calls = {"n": 0}
+
+    class _OkResp:
+        status = 200
+
+        def read(self) -> bytes:
+            return b'{"ok": true}'
+
+        def __enter__(self) -> "_OkResp":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    def _fake_open(req: object, timeout: float = 20.0) -> _OkResp:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            hdrs = {"Retry-After": "4"}
+            raise urllib.error.HTTPError("http://127.0.0.1:8000/api/v1/documents", 429, "Too Many Requests", hdrs, io.BytesIO(b'{"detail":"rate_limit"}'))  # type: ignore[arg-type]
+        return _OkResp()
+
+    monkeypatch.setattr(c_retry._opener, "open", _fake_open)
+    out = c_retry._request_json("POST", "/api/v1/documents", body={"project": "p", "path": "a.md", "title": "A", "content": "x"})
+    assert out == {"ok": True}
+    assert calls["n"] == 2
+    assert c_retry.retry_after_waits == [4]
+    assert sleeps == [4.0]
+

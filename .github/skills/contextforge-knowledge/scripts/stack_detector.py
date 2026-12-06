@@ -411,32 +411,126 @@ def parse_simple_yaml(text: str) -> dict[str, Any]:
     return result if isinstance(result, dict) else {}
 
 
-def build_default_map(repo_root: Path, stack: StackProfile, project_slug: str) -> dict[str, Any]:
-    """Builds a sensible initial .contextforge/map.yaml structure from detected repo layout."""
-    modules: list[dict[str, Any]] = []
+_CAPABILITY_IGNORED_DIRS: frozenset[str] = frozenset(
+    {"common", "ports", "shared", "static", "assets", "utils", "helpers", "types", "interfaces", "base", "__pycache__"}
+)
 
-    # Discover top-level modules under src/ or root directories
-    src_dir = repo_root / "src"
-    if src_dir.is_dir():
-        for child in sorted(src_dir.iterdir(), key=lambda p: p.name):
-            if child.is_dir() and child.name not in _IGNORE_DIRS and not child.name.startswith((".", "_")):
-                mod_name = child.name.lower()
+
+def _discover_capability_sources(repo_root: Path, max_files_per_doc: int) -> list[dict[str, Any]]:
+    """Groups source files by business capability/bounded context across layers, splitting if > max_files_per_doc."""
+    cap_dirs: dict[str, list[str]] = {}
+    layer_roots = (
+        repo_root / "src" / "domain",
+        repo_root / "src" / "application",
+        repo_root / "src" / "presentation" / "web" / "features",
+        repo_root / "src" / "features",
+        repo_root / "src" / "modules",
+        repo_root / "features",
+        repo_root / "modules",
+    )
+    for root in layer_roots:
+        if not root.is_dir():
+            continue
+        for child in sorted(root.iterdir(), key=lambda p: p.name):
+            if not child.is_dir() or child.name.startswith((".", "_")) or child.name.lower() in _CAPABILITY_IGNORED_DIRS:
+                continue
+            cap = child.name.lower()
+            rel_glob = f"{child.relative_to(repo_root).as_posix()}/**/*"
+            cap_dirs.setdefault(cap, []).append(rel_glob)
+
+    # Attach matching API router files (e.g., documents_router.py -> capability 'documents')
+    api_v1 = repo_root / "src" / "presentation" / "api" / "v1"
+    if api_v1.is_dir():
+        for pyf in sorted(api_v1.glob("*_router.py"), key=lambda p: p.name):
+            stem = pyf.stem.replace("_router", "").lower()
+            for cap in cap_dirs:
+                if stem == cap or stem.startswith(cap + "_") or cap.startswith(stem):
+                    rel_file = pyf.relative_to(repo_root).as_posix()
+                    if rel_file not in cap_dirs[cap]:
+                        cap_dirs[cap].append(rel_file)
+
+    # Also detect standalone reusable packages under src/shared/<pkg>
+    shared_dir = repo_root / "src" / "shared"
+    if shared_dir.is_dir():
+        for child in sorted(shared_dir.iterdir(), key=lambda p: p.name):
+            if child.is_dir() and not child.name.startswith((".", "_")) and child.name not in _IGNORE_DIRS:
+                cap = child.name.lower()
+                cap_dirs.setdefault(cap, []).append(f"{child.relative_to(repo_root).as_posix()}/**/*")
+
+    modules: list[dict[str, Any]] = []
+    for cap in sorted(cap_dirs):
+        globs = cap_dirs[cap]
+        # Count matched concrete files to enforce max_files_per_doc granularity cap
+        matched_files: list[str] = []
+        for g in globs:
+            direct = repo_root / g
+            if direct.is_file():
+                matched_files.append(g)
+            else:
+                for p in sorted(repo_root.glob(g)):
+                    if p.is_file() and not any(part in _IGNORE_DIRS for part in p.relative_to(repo_root).parts):
+                        matched_files.append(p.relative_to(repo_root).as_posix())
+        matched_files = sorted(set(matched_files))
+        if not matched_files:
+            continue
+
+        if len(matched_files) <= max_files_per_doc:
+            modules.append(
+                {
+                    "name": cap,
+                    "doc_path": f"capabilities/{cap}.md",
+                    "title": f"Capacidad de Negocio: {cap.replace('_', ' ').title()}",
+                    "module_name": cap,
+                    "kind": "narrative",
+                    "deterministic_auto_publish": False,
+                    "deep_module_pack": False,
+                    "sources": globs,
+                }
+            )
+        else:
+            # Split cleanly into chunks bounded by max_files_per_doc
+            total_parts = (len(matched_files) + max_files_per_doc - 1) // max_files_per_doc
+            for idx in range(total_parts):
+                chunk = matched_files[idx * max_files_per_doc : (idx + 1) * max_files_per_doc]
+                part_no = idx + 1
                 modules.append(
                     {
-                        "name": mod_name,
-                        "doc_path": f"modules/{mod_name}.md",
-                        "title": f"Modulo {child.name}",
-                        "module_name": mod_name,
+                        "name": f"{cap}_part{part_no}",
+                        "doc_path": f"capabilities/{cap}-part{part_no}.md",
+                        "title": f"Capacidad de Negocio: {cap.replace('_', ' ').title()} (Parte {part_no}/{total_parts})",
+                        "module_name": cap,
                         "kind": "narrative",
                         "deterministic_auto_publish": False,
                         "deep_module_pack": False,
-                        "sources": [f"src/{child.name}/**/*"],
+                        "sources": chunk,
                     }
                 )
+    return modules
 
-    # Always include deterministic architectural documents
+
+def build_default_map(
+    repo_root: Path,
+    stack: StackProfile,
+    project_slug: str,
+    *,
+    max_files_per_doc: int = 40,
+) -> dict[str, Any]:
+    """Builds .contextforge/map.yaml grouped by business capability (capped by max_files_per_doc) + macro architecture docs."""
+    modules = _discover_capability_sources(repo_root, max_files_per_doc=max(5, int(max_files_per_doc)))
+
+    # Macro architectural & deterministic documents (layers belong strictly to architecture)
     modules.extend(
         [
+            {
+                "name": "architecture_overview",
+                "doc_path": "engineering/01-architecture-and-patterns.md",
+                "title": "Arquitectura Macro y Patrones",
+                "module_name": "engineering",
+                "kind": "narrative",
+                "deterministic_auto_publish": False,
+                "deep_module_pack": False,
+                "sources": ["src/main.py", "src/infrastructure/di/**/*", "src/domain/common/**/*", "src/application/common/**/*"],
+            },
             {
                 "name": "config_env",
                 "doc_path": "engineering/08-config-and-deployment.md",
@@ -455,17 +549,17 @@ def build_default_map(repo_root: Path, stack: StackProfile, project_slug: str) -
                 "kind": "deterministic",
                 "deterministic_auto_publish": True,
                 "deep_module_pack": False,
-                "sources": ["migrations/**/*", "prisma/**/*", "src/**/*orm*.py", "src/**/*model*.py", "src/**/*entity*.ts"],
+                "sources": ["migrations/versions/*.py", "prisma/**/*", "src/infrastructure/persistence/models/*.py"],
             },
             {
                 "name": "business_rules",
                 "doc_path": "engineering/06-business-rules.md",
                 "title": "Catalogo de Reglas de Negocio",
                 "module_name": "engineering",
-                "kind": "narrative",
+                "kind": "deterministic",
                 "deterministic_auto_publish": False,
                 "deep_module_pack": False,
-                "sources": ["src/domain/**/*", "Context.md"],
+                "sources": ["Context.md", "src/domain/**/*policies*.py", "src/domain/**/*rules*.py"],
             },
         ]
     )
@@ -473,6 +567,8 @@ def build_default_map(repo_root: Path, stack: StackProfile, project_slug: str) -
     return {
         "project_slug": project_slug,
         "max_open_drafts": 10,
+        "max_files_per_doc": max(5, int(max_files_per_doc)),
+        "max_writes_per_minute": 20,
         "ignore_globs": [
             "**/*.lock",
             "**/package-lock.json",

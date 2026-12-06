@@ -6,13 +6,38 @@ from dataclasses import dataclass
 import fnmatch
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 from typing import Any
 
+from skeletons import extract_skeletons_for_files
 from stack_detector import CACHE_RELATIVE_PATH
 
 _ALWAYS_IGNORE_PARTS: frozenset[str] = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_cache"})
+
+
+@dataclass(frozen=True)
+class TokenBreakdown:
+    """Explicit per-document token accounting separating estimated vs measured tokens."""
+
+    mode: str  # deterministic_zero_llm | bootstrap_skeleton | sync_diff | sync_fallback_skeleton
+    diff_tokens: int = 0
+    skeleton_tokens: int = 0
+    existing_doc_tokens: int = 0
+    output_tokens: int = 0
+    measured_llm_tokens: int = 0
+
+    @property
+    def estimated_total(self) -> int:
+        return self.diff_tokens + self.skeleton_tokens + self.existing_doc_tokens + self.output_tokens
+
+    def format_short(self) -> str:
+        return (
+            f"est={self.estimated_total} "
+            f"(diff={self.diff_tokens}, skel={self.skeleton_tokens}, doc={self.existing_doc_tokens}, out={self.output_tokens}) "
+            f"| measured_llm={self.measured_llm_tokens}"
+        )
 
 
 @dataclass(frozen=True)
@@ -40,6 +65,7 @@ class ModuleChangeState:
     reason: str
     estimated_tokens: int
     priority_score: int
+    token_breakdown: TokenBreakdown = TokenBreakdown(mode="deterministic_zero_llm")
 
 
 def _run_git(repo_root: Path, args: list[str]) -> tuple[int, str]:
@@ -133,21 +159,68 @@ def compute_source_hash(repo_root: Path, rel_paths: list[str]) -> str:
     return hasher.hexdigest()[:16]
 
 
-def estimate_module_tokens(repo_root: Path, rel_paths: list[str], kind: str) -> int:
-    """Estimates compact skeleton + prompt token budget (0 LLM tokens for pure deterministic modules)."""
-    if kind == "deterministic":
+def approx_tokens(text: str) -> int:
+    if not text:
         return 0
-    total_chars = 0
-    for rel in rel_paths[:80]:
-        full = repo_root / rel
-        if full.is_file():
-            try:
-                total_chars += min(full.stat().st_size, 12_000)
-            except OSError:
-                pass
-    # Skeleton compression reduces raw input by ~75%
-    skeleton_tokens = max(120, int((total_chars * 0.25) / 4))
-    return min(skeleton_tokens, 6000)
+    return max(1, math.ceil(len(text) / 4))
+
+
+def _estimate_compact_skeleton_tokens(repo_root: Path, rel_paths: list[str]) -> int:
+    skeletons, _ = extract_skeletons_for_files(repo_root, rel_paths[:60])
+    chars = 0
+    for s in skeletons:
+        chars += len(s.path) + 20
+        chars += sum(len(x) + 4 for x in s.classes)
+        chars += sum(len(x) + 4 for x in s.functions)
+        chars += sum(len(x) + 4 for x in s.orm_models)
+        chars += sum(len(x) + 4 for x in s.routes)
+        chars += sum(len(x) + 4 for x in s.business_rules)
+    return max(60, math.ceil(chars / 4)) if chars > 0 else 60
+
+
+def estimate_module_tokens(
+    repo_root: Path,
+    rel_paths: list[str],
+    kind: str,
+    *,
+    remote_exists: bool = False,
+    remote_source_commit: str = "",
+    remote_word_count: int = 0,
+) -> TokenBreakdown:
+    """Computes realistic per-document token breakdown:
+    - deterministic modules -> 0 LLM tokens.
+    - sync with reachable git commit -> bounded git diff + current doc + small patch output (NOT full module!).
+    - bootstrap or unreachable commit -> compact AST/regex skeleton + initial narrative output.
+    """
+    if kind == "deterministic":
+        return TokenBreakdown(mode="deterministic_zero_llm")
+
+    if remote_exists and remote_source_commit:
+        diff_txt, used_diff = get_bounded_git_diff(repo_root, remote_source_commit, rel_paths)
+        if used_diff:
+            diff_tok = approx_tokens(diff_txt) if diff_txt else 20
+            doc_tok = max(80, int(remote_word_count * 1.35)) if remote_word_count > 0 else 200
+            out_tok = min(max(80, diff_tok), 600)
+            return TokenBreakdown(
+                mode="sync_diff",
+                diff_tokens=diff_tok,
+                skeleton_tokens=0,
+                existing_doc_tokens=doc_tok,
+                output_tokens=out_tok,
+                measured_llm_tokens=0,
+            )
+
+    skel_tok = _estimate_compact_skeleton_tokens(repo_root, rel_paths)
+    doc_tok = max(80, int(remote_word_count * 1.35)) if (remote_exists and remote_word_count > 0) else 0
+    out_tok = min(max(200, int(skel_tok * 0.45)), 1200)
+    return TokenBreakdown(
+        mode="sync_fallback_skeleton" if remote_exists else "bootstrap_skeleton",
+        diff_tokens=0,
+        skeleton_tokens=skel_tok,
+        existing_doc_tokens=doc_tok,
+        output_tokens=out_tok,
+        measured_llm_tokens=0,
+    )
 
 
 def compute_priority_score(repo_root: Path, rel_paths: list[str], open_gaps: list[dict[str, Any]], module_name: str) -> int:
@@ -207,11 +280,11 @@ def analyze_modules(
         det_pub = bool(m.get("deterministic_auto_publish", False))
         sources = resolve_module_sources(repo_root, [str(s) for s in m.get("sources", [])], ignore_globs)
         src_hash = compute_source_hash(repo_root, sources)
-        est_tokens = estimate_module_tokens(repo_root, sources, kind)
         prio = compute_priority_score(repo_root, sources, gaps, module_name)
 
         rem = remote_docs_by_path.get(doc_path)
         if rem is None:
+            tb = estimate_module_tokens(repo_root, sources, kind, remote_exists=False)
             results.append(
                 ModuleChangeState(
                     name=name,
@@ -235,8 +308,9 @@ def analyze_modules(
                     needs_update=True,
                     skill_version_drift=False,
                     reason="missing_remote_doc",
-                    estimated_tokens=est_tokens,
+                    estimated_tokens=tb.estimated_total,
                     priority_score=prio,
+                    token_breakdown=tb,
                 )
             )
             continue
@@ -246,6 +320,7 @@ def analyze_modules(
         rem_src_commit = str(meta.get("source_commit", "") or "")
         rem_skill_ver = str(meta.get("skill_version", "") or "")
         rem_tags = tuple(str(t) for t in (rem.get("tags") or ()))
+        rem_words = int(rem.get("word_count", 0) or 0)
 
         skill_drift = bool(rem_skill_ver and rem_skill_ver != current_skill_version)
         if "auto-generated" not in rem_tags:
@@ -264,6 +339,19 @@ def analyze_modules(
         else:
             needs = False
             reason = "up_to_date"
+
+        tb = (
+            estimate_module_tokens(
+                repo_root,
+                sources,
+                kind,
+                remote_exists=True,
+                remote_source_commit=rem_src_commit,
+                remote_word_count=rem_words,
+            )
+            if needs
+            else TokenBreakdown(mode="deterministic_zero_llm")
+        )
 
         results.append(
             ModuleChangeState(
@@ -288,8 +376,9 @@ def analyze_modules(
                 needs_update=needs,
                 skill_version_drift=skill_drift,
                 reason=reason,
-                estimated_tokens=est_tokens if needs else 0,
+                estimated_tokens=tb.estimated_total if needs else 0,
                 priority_score=prio,
+                token_breakdown=tb,
             )
         )
 
