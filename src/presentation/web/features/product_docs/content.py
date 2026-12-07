@@ -482,15 +482,18 @@ PAGES: tuple[DocPage, ...] = (
             ),
             DocSectionBlock(
                 anchor="antigravity",
-                heading="2. Configuración para Antigravity (verificado en agy 1.5.25)",
+                heading="2. Configuración para Antigravity — HTTP y STDIO (verificado en agy 1.5.25)",
                 body=(
-                    "Verificado en vivo con Antigravity CLI (agy 1.5.25) contra el transporte Streamable HTTP (/mcp/), descubriendo "
-                    "las 3 herramientas reales (search_project_context, get_document_full y list_project_structure). "
+                    "Verificado en vivo con Antigravity CLI (agy 1.5.25) tanto por Streamable HTTP (/mcp/) como por STDIO portable "
+                    "(python run_mcp.py en Windows), descubriendo en ambos casos las 3 herramientas reales "
+                    "(search_project_context, get_document_full y list_project_structure). "
                     "En AUTH_MODE=local sobre 127.0.0.1 puedes omitir --header."
                 ),
                 code=(
-                    "# Verificado en agy 1.5.25\n"
-                    "agy mcp add --type http --header \"X-API-Key: cf_live_REEMPLAZAR\" contextforge http://127.0.0.1:8000/mcp/\n"
+                    "# Opcion A — Streamable HTTP (/mcp/) — verificado en agy 1.5.25\n"
+                    "agy mcp add --type http --header \"X-API-Key: cf_live_REEMPLAZAR\" contextforge http://127.0.0.1:8000/mcp/\n\n"
+                    "# Opcion B — STDIO local (run_mcp.py) — verificado en Windows + agy 1.5.25\n"
+                    "agy mcp add --type stdio --env AUTH_MODE=local contextforge python run_mcp.py\n"
                     "agy mcp list"
                 ),
                 code_lang="bash",
@@ -513,11 +516,10 @@ PAGES: tuple[DocPage, ...] = (
             ),
             DocSectionBlock(
                 anchor="cursor",
-                heading="4. Configuración para Cursor (no verificado)",
+                heading="4. Configuración para Cursor y OpenCode (no verificado)",
                 body=(
-                    "Configuración de referencia para .cursor/mcp.json apuntando a /mcp/sse. "
-                    "Estado: no verificado en este entorno (Cursor no instalado en la máquina de pruebas). "
-                    "Nota: el punto de entrada STDIO (run_mcp.py) tampoco está verificado en Windows; usa /mcp/ (HTTP) o /mcp/sse."
+                    "Configuración de referencia para .cursor/mcp.json apuntando a /mcp/sse (equivalente en OpenCode). "
+                    "Estado: no verificado en este entorno (Cursor y OpenCode no instalados en la máquina de pruebas)."
                 ),
                 code=(
                     "{\n"

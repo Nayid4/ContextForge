@@ -111,9 +111,10 @@ def test_all_product_docs_pages_render_without_emojis_and_match_live_mcp_and_ski
     for mode in live_modes:
         assert mode in skill_html, f"Live skill mode {mode} missing from /docs/guias/documentar-con-la-skill"
 
-    # Integration guide includes verified Antigravity status and explicit unverified labels
+    # Integration guide includes verified Antigravity & STDIO status and explicit unverified labels
     ig_html = client.get("/docs/integration-guide").text
     assert "Antigravity (verificado en agy 1.5.25)" in ig_html
+    assert "STDIO (verificado en Windows + agy 1.5.25)" in ig_html
     assert "Claude Code (no verificado)" in ig_html
     assert "Cursor (no verificado)" in ig_html
     assert "/docs/guias/documentar-con-la-skill" in ig_html

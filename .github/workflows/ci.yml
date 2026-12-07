@@ -39,3 +39,31 @@ jobs:
 
       - name: Verify public-API console example
         run: python examples/agent_knowledge_cli.py
+
+  docs-and-drift-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install platform runtime and test tools (headless, no browser)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[web,dev]"
+
+      - name: Verify Context.md, README.md, /docs, MCP tools, skill modes & rate-limit anti-drift
+        run: python scripts/verify_context_drift.py
+
+      - name: Verify landing literal skill CLI outputs & hygiene
+        run: python scripts/capture_literal_skill_outputs.py --check
+
+      - name: Run landing/docs alignment, install_skill & portable MCP STDIO tests
+        run: |
+          pytest tests/unit/test_landing_and_docs_alignment.py \
+                 tests/unit/test_install_skill.py \
+                 tests/unit/test_mcp_stdio_windows.py -q

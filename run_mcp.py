@@ -1,16 +1,17 @@
-"""Punto de entrada STDIO para que Claude Code, Cursor o Antigravity ejecuten el servidor MCP localmente."""
+"""Punto de entrada STDIO portable (Windows, Linux y macOS) para ejecutar el servidor MCP de ContextForge localmente."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
+import sys
 
-# Añadir src al path para importaciones limpias
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+_ROOT = Path(__file__).resolve().parent
+_SRC_DIR = _ROOT / "src"
+for _path in (str(_SRC_DIR), str(_SRC_DIR / "shared")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
-from presentation.mcp.server import mcp_server
+from presentation.mcp.server import mcp_server  # noqa: E402
 
 if __name__ == "__main__":
-    # Ejecuta el protocolo MCP sobre Standard Input/Output (STDIO)
     mcp_server.run(transport="stdio")
-
